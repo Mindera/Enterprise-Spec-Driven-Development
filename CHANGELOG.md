@@ -7,11 +7,44 @@ bumps to (see [AGENTS.md](AGENTS.md)). When a version is merged to `main`, the r
 To move a project to a version, check it out in the toolkit clone and run `espec update`:
 
 ```bash
-git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.32
+git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.33
 ~/espec/bin/espec update /path/to/your/repo
 ```
 
 Entries marked **Action** need something done in projects that update.
+
+## v1.0.33 (2026-11-30)
+
+Security on any repository, rules for working with AI, a process health report, and Azure DevOps:
+
+- **Security beyond mobile.** The tech proposal opens its non-functional requirements with security
+  and privacy: who may do what, which data and where it goes, what could be abused, or why there is no
+  impact. `/espec:inspect-tech-proposal` reports a missing answer as blocking when the change touches
+  authentication, authorisation, personal data, payments, file transfer or another system.
+  `/espec:implementation` runs the checks listed under the new `security.commands` in `config.yaml`
+  on any repository, fixes what the change caused as `S.n` tasks and reports the rest. A command that
+  cannot run is recorded as skipped, never as passed.
+- **Working with AI.** `espec/AGENTS.md` has a new section with the rules every command follows: a
+  person answers for every artifact and gives every approval, nothing sensitive goes into a prompt, a
+  ticket, a spec or a test, only approved assistants are used, a claim is checked before it is relied
+  on, and a suggested dependency is reviewed like any other. `project.md` gains an **AI use** section.
+- **Measuring the process.** `/espec:archive-clean` ends its report with a Process health table
+  counted from the `.espec.yaml` files: changes archived by kind and lane, median days to archive,
+  urgent changes past their date, archives without acceptance, metric outcomes, changes not live and
+  changes that have not moved. Signals about the process, never a ranking of people.
+- **Azure DevOps.** `tickets.system` takes `azure-devops`, with `tickets.azure_devops` for the
+  organisation, the project and the work item type. A work item behaves like a Jira issue; the ticket
+  is written `AB#<id>`. New `product-ai/ticket-templates/azure-boards.md` with the state mapping. The
+  engineering setup guide has an Azure DevOps section with a starting point for the same checks in
+  Azure Pipelines; the toolkit's CI does not exercise that pipeline.
+- Docs: the setup guide, the workflow, guides 06 and 09, the command reference, the README and four
+  FAQ entries.
+- No CLI or validator change.
+- **Action:** run `espec update`. `config.yaml` and `project.md` are yours and are not touched: to use
+  the security checks, add `commands:` under `security:` as in `template/espec/config.yaml`; add the
+  **AI use** section from `template/espec/project.md` and fill it.
+- **Action:** a tech proposal still in review needs the security and privacy line under
+  Non-functional requirements, or the inspection reports it.
 
 ## v1.0.32 (2026-11-30)
 

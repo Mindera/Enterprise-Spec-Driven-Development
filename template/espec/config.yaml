@@ -1,7 +1,7 @@
 # espec configuration. Read by the espec prompts before they write anything.
 
 tickets:
-  system: jira                  # jira | github
+  system: jira                  # jira | github | azure-devops
   jira:
     base_url: https://your-company.atlassian.net
     project_key: PROJ
@@ -9,6 +9,10 @@ tickets:
   github:
     repo: your-org/your-repo
     label: feature-definition   # Label applied to issues that carry feature definitions
+  azure_devops:
+    organization: https://dev.azure.com/your-org
+    project: Your Project
+    feature_work_item_type: User Story   # Work item type that carries feature definitions
 
 review:
   # Code review tool for implementation pull requests. diffcompass | none
@@ -30,6 +34,14 @@ security:
   tool: mobile-security-assessment
   repo: Mindera/AI-Mobile-Security-Assessment
   platforms: []                 # android | ios | kmp. Empty: detected from the repository
+  # Checks /espec:implementation runs on any repository before it writes pull-request.md, in order:
+  # the dependency audit, static analysis or secret scan the project already trusts. A finding in a
+  # file or dependency the change touched is fixed in the change. The rest is reported.
+  commands: []
+  #  - name: dependency audit
+  #    run: npm audit --audit-level=high
+  #  - name: secret scan
+  #    run: gitleaks detect --no-banner
 
 lanes:
   # A pull request that changes code and travels with no change under espec/changes/

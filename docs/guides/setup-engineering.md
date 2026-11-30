@@ -73,14 +73,16 @@ headings. Cite paths." Then correct it. A wrong `project.md` is worse than an em
 
 | Key | Set it to |
 |---|---|
-| `tickets.system` | `jira` or `github` |
+| `tickets.system` | `jira`, `github` or `azure-devops` |
 | `tickets.jira.*` | Base URL, project key, the issue type that carries feature definitions |
 | `tickets.github.*` | `owner/repo` and the label the issue template applies |
+| `tickets.azure_devops.*` | The organisation URL, the project, and the work item type that carries feature definitions. See [Azure DevOps](#azure-devops) |
 | `review.tool` | `diffcompass`, the default, once the team has [DiffCompass](https://github.com/Mindera/diffcompass) installed; the implementation step then prints the review commands. `none` until then, or to turn that off. |
 | `review.base` | The branch DiffCompass compares against before a pull request exists, usually `origin/main`. The security validation uses it too, to tell the files the change touches from the rest. |
 | `security.tool` | `mobile-security-assessment`, the default: the implementation step runs [AI Mobile Security Assessment](https://github.com/Mindera/AI-Mobile-Security-Assessment) on Android, iOS and Kotlin Multiplatform repositories, when the signed-in GitHub user can read its private repository. `none` to turn it off. A non-mobile repository is skipped on its own. |
 | `security.repo` | The tool's repository, `Mindera/AI-Mobile-Security-Assessment`. Change it only for a fork. |
 | `security.platforms` | `[android]`, `[ios]`, `[kmp]` or several. Empty: detected from the repository. |
+| `security.commands` | The security checks the project already trusts, each with a `name` and a `run` line: a dependency audit, a static analysis, a secret scan. The implementation step runs them on any repository before the pull request description, fixes what the change caused and reports the rest. Empty: none. |
 | `lanes.untracked_changes` | What CI does with a pull request that changes code, touches no change folder and does not say `espec: no behaviour change`. `warn`, the default, annotates it. `require` fails it: move there once the team is used to the line. `off` skips the check. See [Small and urgent changes](lanes.md). |
 | `archive.clean.prune_archived_changes_older_than_days` | `0` to keep every archived change. A number of days to have old archive folders listed for pruning. |
 | `context` | Two sentences on the product, the stack, how to run tests. The prompts apply it; they do not paste it. |
@@ -213,10 +215,63 @@ access the step is skipped and the pull request says so. The report it saves, `s
 maps the app's weaknesses, so keep `security.tool: mobile-security-assessment` only in a repository
 private to the team, and `none` elsewhere.
 
+On any repository, mobile or not, list the security checks the project already trusts under
+`security.commands` in `config.yaml`. The implementation step runs them before the pull request
+description, fixes the findings the change caused as `S.n` tasks, and reports the rest. A command that
+is not installed is recorded as skipped, never as passed.
+
 ## Step 11: tell product
 
 Send the product and design leads to [the product setup guide](setup-product.md). Their agents and
 your repository share one format; neither side needs the other's tool.
+
+## Azure DevOps
+
+**Azure Boards as the ticket system.** Set `tickets.system: azure-devops` and fill
+`tickets.azure_devops`. Work items behave like Jira issues: the description starts at `# Feature:` or
+`# Bug:`, with no marker. Templates and the state mapping are in
+[product-ai/ticket-templates/azure-boards.md](../../product-ai/ticket-templates/azure-boards.md).
+Copilot reaches work items through an Azure DevOps MCP server or the `az boards` command line when
+your organisation allows one; otherwise paste the description. Write the ticket as `AB#<id>`.
+
+**Code in Azure Repos.** The prompt files stay in `.github/prompts/`: GitHub Copilot reads them from
+the repository whatever hosts it. The pull request templates move to `.azuredevops/`. The validate
+workflow is a GitHub Actions file, so run the same checks in Azure Pipelines as a build validation
+policy on the default branch. A starting point:
+
+```yaml
+trigger: none
+pool:
+  vmImage: ubuntu-latest
+steps:
+  - checkout: self
+    fetchDepth: 0
+  - script: bash espec/bin/espec validate
+    displayName: espec validate
+  - script: |
+      base="origin/${SYSTEM_PULLREQUEST_TARGETBRANCH#refs/heads/}"
+      if git diff --name-only "$base"...HEAD | grep -q '^espec/specs/' &&
+         ! git diff --name-only --no-renames --diff-filter=AD "$base"...HEAD | grep -q '^espec/changes/archive/'; then
+        echo "##vso[task.logissue type=error]espec/specs/ changed, but no change was archived in this pull request."
+        exit 1
+      fi
+    displayName: Main specs change only through archive, archive-clean or baseline
+    condition: eq(variables['Build.Reason'], 'PullRequest')
+```
+
+The toolkit's own CI runs on GitHub and does not exercise this pipeline: run it on a test pull
+request before you make it a required policy. The check for code that travels with no change reads
+the pull request description, which a pipeline does not receive; it is not part of this starting
+point.
+
+## AI use
+
+Fill the **AI use** section of `espec/project.md`: the assistants your organisation approved and the
+accounts to use, the data that must never be given to one, and who to ask before using a new tool.
+The rules every command follows are in
+[AGENTS.md, Working with AI](../../template/espec/AGENTS.md#working-with-ai): a person answers for
+every artifact and gives every approval, nothing sensitive goes into a prompt, a ticket, a spec or a
+test, and a claim an assistant makes is checked before it is relied on.
 
 ## Updating later
 

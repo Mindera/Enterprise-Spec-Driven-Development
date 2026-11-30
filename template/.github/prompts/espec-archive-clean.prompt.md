@@ -45,8 +45,11 @@ Input: `${input:scope:Capability name to limit the run, or leave empty for all s
      `rollout_note` and its date, oldest first. Never list one of these for pruning either.
 
 4. **Write the report** to `espec/changes/archive/YYYY-MM-DD-archive-clean/cleanup.md` from
-   `espec/templates/cleanup.md`, with the summary counts, one table per capability, and the other
-   findings. Show it in the chat. Stop here and ask the user to confirm, per capability or in full:
+   `espec/templates/cleanup.md`, with the summary counts, one table per capability, the other
+   findings, and the **Process health** table of **Measuring the process** in AGENTS.md: count from
+   the `.espec.yaml` of every change archived since the previous clean report (all of them on the
+   first run) and of the active changes, and copy the previous report's figures next to them. Count
+   only what the files say; a field that is absent is "not recorded", never zero. Show it in the chat. Stop here and ask the user to confirm, per capability or in full:
    "Apply all", "Apply only Keep and Update", "Apply a selection", or "Report only".
 
 5. **Apply** only what was confirmed, one capability at a time:

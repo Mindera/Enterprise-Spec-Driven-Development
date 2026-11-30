@@ -319,3 +319,14 @@ The phases do not change. The hand-off does.
 
 The change name uses the issue number as its key, for example `gh-142-invoice-csv-export`, and
 `.espec.yaml` stores the issue URL under `ticket`.
+
+## When the ticket system is Azure Boards
+
+The phases do not change. A work item behaves like a Jira issue: the definition lives in its
+Description and starts at `# Feature:` (or `# Bug:`), with no marker, and the tools recognise it by
+the work item type in `tickets.azure_devops.feature_work_item_type` and its headings. The ticket is
+written `AB#<id>`, which links commits and pull requests to the work item, and the change name starts
+with the id, for example `4127-invoice-csv-export`. Templates and the state mapping:
+[product-ai/ticket-templates/azure-boards.md](../product-ai/ticket-templates/azure-boards.md). For
+code in Azure Repos and the checks in Azure Pipelines, see
+[Azure DevOps](guides/setup-engineering.md#azure-devops).

@@ -16,7 +16,7 @@ Both ways end on the same ticket. The ticket templates here apply to both.
 | `rovo/` | Two Rovo Agent definitions: Feature Definition, which also writes bug reports, and UI Design. Name, description, starters and the full instructions to paste. | Rovo admins, then PMs and Designers |
 | `m365-copilot/` | The same two agents for Microsoft 365 Copilot agent builder. | M365 admins, then PMs and Designers |
 | `prompts/` | Copy-paste prompts for any chat when creating an agent is not possible: define a feature or report a bug, add the UI design, review a definition or a bug report. | PMs, Designers, reviewers |
-| `ticket-templates/` | The feature definition and the bug report, each as a Jira description template and as a GitHub issue template, plus the ticket workflow. | PMs, Jira and GitHub admins |
+| `ticket-templates/` | The feature definition and the bug report, each as a Jira description template and as a GitHub issue template, plus the ticket workflow. Azure Boards uses the Jira blocks, with its own state mapping. | PMs, Jira and GitHub admins |
 
 ## The one rule
 

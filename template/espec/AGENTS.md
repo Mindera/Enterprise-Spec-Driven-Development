@@ -203,6 +203,12 @@ In the ticket:
   no marker and no header line. A Jira issue is a feature definition when it has the issue type set in
   `tickets.jira.feature_issue_type` and its description has the `## Why`, `## What` and
   `## Acceptance criteria` headings.
+- **Azure Boards** work items behave like Jira issues: the Description field drops HTML comments and
+  the id, the creator and the state live in fields. The description starts at `# Feature:`, and a work
+  item is a feature definition when it has the type set in
+  `tickets.azure_devops.feature_work_item_type` and the same three headings. The whole definition
+  stays in Description, acceptance criteria included, so tools read one field. `.espec.yaml` stores
+  the ticket as `AB#<id>`, and the change name starts with the id: `4127-invoice-csv-export`.
 - The import writes the marker and builds the header line from the ticket: the key, the reporter as
   product owner unless the description names another, the designer named in **UI design** (or `none`
   when it is marked not needed) and the status the readiness check gives. It asks for what it cannot
@@ -270,7 +276,9 @@ separate `design.md` or `ui-design.md`.
 | UC-1, AC-1 | invoice-export › Export current filter › Successful export | 2.1, 2.2, 4.1 |
 
 ## Non-functional requirements
-<!-- Security, privacy, performance targets, observability, accessibility, i18n, resilience. -->
+<!-- Security and privacy first: who may do what, which data and where it goes, what could be abused,
+     or why there is no impact. Then performance targets, observability, accessibility, i18n,
+     resilience. -->
 
 ## Rollout and migration
 <!-- Feature flags, backward compatibility, deployment order, rollback, data migration steps. -->
@@ -479,6 +487,16 @@ differs from the tech proposal or the delta specs without a row in **Proposal ve
 The tour helps the reviewer; it does not replace approval in the pull request.
 
 ### Security validation
+
+Security starts in the proposal. Non-functional requirements opens with security and privacy: who
+may do what, which data is involved and where it goes, what could be abused, or why the change has no
+security or privacy impact. In the short forms that line sits in Approach.
+
+On any repository, `/espec:implementation` runs the checks listed under `security.commands` in
+`config.yaml` before it writes `pull-request.md`: the dependency audit, the static analysis or the
+secret scan the project already trusts. A finding in a file or a dependency the change touched is the
+change's to fix, as an `S.n` task. Anything else is pre-existing and is reported. A command that is
+not installed or cannot run is recorded as skipped, with the reason, never as passed.
 
 When `security.tool` in `config.yaml` is `mobile-security-assessment`, `/espec:implementation` runs
 [AI Mobile Security Assessment](https://github.com/Mindera/AI-Mobile-Security-Assessment) on the
@@ -1282,6 +1300,44 @@ empty.
 - Archive runs after every code pull request of the change is merged.
 - Cloud coding agents and pull request reviewers that run inside one repository cannot see the
   hub or `repos/`. Run the espec commands from a local hub checkout.
+
+## Working with AI
+
+espec runs on AI assistants. These rules hold whichever one is used.
+
+- **A person answers for every artifact.** The author of a pull request answers for code and text an
+  assistant wrote as for their own. Approvals are given by named people: the Approved line of a
+  proposal, a code review, an acceptance, the declaration of an urgent change. An assistant never
+  gives one and never records one nobody gave.
+- **Nothing sensitive goes in.** No secret, credential, personal data or production data in a prompt,
+  a ticket, a spec, a test or an example. Scenarios and tests use invented data. An assistant that
+  finds a secret says where it is, never what it is.
+- **Only the tools the organisation approved**, with the accounts it provides. `project.md` names them
+  under AI use, with the data that must never be given to an assistant and who to ask.
+- **A claim is not evidence.** "Tests pass", "nothing else uses it" and "the dependency exists" are
+  checked: the test ran in this session, the search was made, the package was looked up. Coverage
+  reports are computed from the files.
+- **A dependency an assistant suggests is reviewed like any other**: that it exists under that name,
+  who maintains it, its licence. Code is not pasted from a source whose licence is unknown.
+- **Access is read-only unless asked.** An assistant reads a ticket, a design or a repository it can
+  reach. It writes to one only when a person asks for that write.
+
+## Measuring the process
+
+`/espec:archive-clean` ends its report with a **Process health** section, computed from the
+`.espec.yaml` files of the changes archived since the previous report and of the active ones. It
+counts; it does not judge.
+
+- Changes archived, by kind and by lane, and the median number of days from `created` to `archived`.
+- Urgent changes, and how many passed their `catch_up_by` before the paper was written.
+- Changes archived without acceptance, with open tasks, or without syncing their deltas.
+- Success metrics: met, partly met, not met, not measured, and reviews that are overdue.
+- Changes not live for everyone yet, with the oldest.
+- Changes cancelled, and active changes that have not moved for more than thirty days, by status.
+
+Read the trend from one report to the next, with the team. These are signals about the process, never
+a ranking of people, and none of them is a target: a lane used more or a median that drops is a
+question to ask, not a result to reward.
 
 ## Guardrails for AI assistants
 

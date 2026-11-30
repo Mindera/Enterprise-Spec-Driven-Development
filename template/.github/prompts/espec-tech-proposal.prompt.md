@@ -77,6 +77,9 @@ Input: `${input:source:Change name, ticket key or URL, or a pasted feature defin
    - Every `D-n` decision lists alternatives and why they lost. One that replaces an Active row of
      `espec/decisions.md` adds a **Supersedes** line naming that change and id, and says why the
      earlier reasoning no longer holds. Never contradict an Active decision silently.
+   - Non-functional requirements opens with security and privacy: who may do what, which data is
+     involved and where it goes, what could be abused, or why the change has no impact. In the short
+     forms, the line sits in Approach.
    - Review every `FT-n` from `feature.md` as Accepted or Overridden with a reason. Omit the section
      when there are none.
    - The traceability table covers every `UC-n`, `EC-n` and `AC-n`. Anything that cannot be traced

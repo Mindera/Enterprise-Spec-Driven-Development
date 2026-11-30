@@ -40,6 +40,9 @@ and follow the prompt file.
 - Never edit `espec/specs/` directly. Main specs change only through archive, archive-clean and
   baseline (`/espec-baseline`, the first spec of a capability that exists in the code).
 - Never reduce the scope of a task silently. Surface it and ask.
+- Never write a secret, a credential, personal data or production data into a ticket, a spec, a test
+  or a prompt. Use invented data. A person answers for every artifact and gives every approval
+  (`espec/AGENTS.md`, Working with AI).
 - Scenarios in specs use `#### Scenario:` with four hashes and GIVEN / WHEN / THEN / AND bullets.
 - End `/espec-tech-proposal` and `/espec-implementation` with the coverage report defined in
   `espec/AGENTS.md` (Coverage report), computed from the files on disk: every product id Covered,

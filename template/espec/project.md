@@ -26,8 +26,15 @@ Services, main modules, how data flows, where the boundaries are.
 
 ## Ticketing
 
-- Feature definitions arrive as: Jira Story / GitHub Issue (see `config.yaml`)
+- Feature definitions arrive as: Jira Story / GitHub Issue / Azure Boards User Story (see `config.yaml`)
 - Where tech proposals are reviewed: pull request / ticket comment / design review meeting
+
+## AI use
+
+- Approved assistants and the accounts to use:
+- Data that must never be given to an assistant: secrets, credentials, personal data, production data,
+  and:
+- Who to ask before using a new tool or model:
 
 ## Things engineers always get wrong here
 

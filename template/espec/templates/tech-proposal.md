@@ -41,7 +41,9 @@
 
 ## Non-functional requirements
 
-<!-- Security, privacy, performance targets, observability, accessibility, i18n, resilience. -->
+<!-- Security and privacy first: who may do what, which data and where it goes, what could be abused,
+     or why there is no impact. Then performance targets, observability, accessibility, i18n,
+     resilience. -->
 
 ## Rollout and migration
 

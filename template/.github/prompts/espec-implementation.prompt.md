@@ -77,9 +77,16 @@ Input: `${input:change:Change name (leave empty to pick from the active changes)
    observed in the task line (environment, result), and check it only when it passes. When the user is
    QA or asks for verification only, skip to this group and do not touch application code.
 
-9. **Validate security (mobile apps, optional).** When every task is checked, or before a pull
-   request is written early, and `security.tool` in `config.yaml` is `mobile-security-assessment`,
-   follow the **Security validation** section of AGENTS.md. With `none`, skip the step.
+9. **Validate security.** When every task is checked, or before a pull request is written early,
+   follow the **Security validation** section of AGENTS.md. With no `security.commands` and
+   `security.tool: none` in `config.yaml`, skip the step.
+   - **Project checks.** Run each entry under `security.commands`, in order, from the repository
+     root. A finding in a file or a dependency this change touched becomes an `S.n` task under
+     `## Security`: fix it and run the command again. Any other finding is pre-existing: report it,
+     do not fix it here. A command that is missing or cannot run is "skipped: <reason>", never
+     passed. Record each command and its outcome in the **Security validation** section (step 10).
+   - **Mobile assessment.** The remaining bullets apply only when `security.tool` is
+     `mobile-security-assessment`.
    - **Access first.** Run `gh repo view <security.repo>`. When the GitHub CLI is missing, not signed
      in, or the command fails, the user has no access to the private tool: say "Security validation
      skipped: no access to <security.repo>", attach nothing, and go to step 10. Never ask for

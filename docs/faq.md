@@ -241,12 +241,39 @@ it modifies. See [Baseline an existing capability](guides/baseline.md).
 
 ## Jira or GitHub Issues?
 
-Either. Set `tickets.system` in `espec/config.yaml`. Jira pairs well with Rovo, which can write the
+Either, or Azure Boards. Set `tickets.system` in `espec/config.yaml`. Jira pairs well with Rovo, which can write the
 description through Jira actions. GitHub Issues pairs well with M365 Copilot plus the issue template
 and label, and with the Copilot coding agent, which reads `.github/copilot-instructions.md` and opens
 a tech proposal pull request first. Pick whatever product already uses. The format of the feature
 definition and everything from phase 2 onward is identical. See
-[workflow.md](workflow.md#when-the-ticket-system-is-github-issues).
+[workflow.md](workflow.md#when-the-ticket-system-is-github-issues). Azure Boards work items behave
+like Jira issues, and code in Azure Repos runs the same checks in a pipeline: see
+[Azure DevOps](guides/setup-engineering.md#azure-devops).
+
+## We are not a mobile app. Is there a security step?
+
+Yes, two. The tech proposal opens its non-functional requirements with security and privacy: who may
+do what, which data is involved and where it goes, what could be abused, or why there is no impact.
+The inspection treats a missing answer as blocking when the change touches authentication, personal
+data, payments, file transfer or another system. And the implementation step runs the checks you list
+under `security.commands` in `config.yaml` (a dependency audit, a static analysis, a secret scan)
+before the pull request description: it fixes what the change caused and reports the rest.
+
+## What are the rules for using AI here?
+
+A person answers for every artifact and gives every approval. Nothing sensitive goes into a prompt, a
+ticket, a spec or a test: no secrets, no personal data, no production data. Only the assistants the
+organisation approved are used, and `espec/project.md` names them. A claim an assistant makes is
+checked before anyone relies on it, and a dependency it suggests is reviewed like any other. The
+full list is in [AGENTS.md, Working with AI](../template/espec/AGENTS.md#working-with-ai).
+
+## How do we know the process is working?
+
+`/espec:archive-clean` ends its report with a Process health table, counted from the `.espec.yaml`
+files: changes archived by kind and lane, the median time from start to archive, urgent changes that
+missed their date, changes archived without acceptance, how the success metrics turned out, and
+changes that are not live or have not moved. Compare one report with the next, with the team. They
+are signals about the process, never a ranking of people.
 
 ## What happens when the ticket and feature.md differ?
 
