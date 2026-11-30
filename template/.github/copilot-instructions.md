@@ -37,7 +37,8 @@ and follow the prompt file.
   change folder in one pull request, and an urgent fix ships with an `.espec.yaml` that says when its
   paper is due. A pull request that changes no behaviour says `espec: no behaviour change` in its
   description.
-- Never edit `espec/specs/` directly. Main specs change only through archive and archive-clean.
+- Never edit `espec/specs/` directly. Main specs change only through archive, archive-clean and
+  baseline (`/espec-baseline`, the first spec of a capability that exists in the code).
 - Never reduce the scope of a task silently. Surface it and ask.
 - Scenarios in specs use `#### Scenario:` with four hashes and GIVEN / WHEN / THEN / AND bullets.
 - End `/espec-tech-proposal` and `/espec-implementation` with the coverage report defined in

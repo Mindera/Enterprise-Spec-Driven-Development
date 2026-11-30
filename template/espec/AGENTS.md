@@ -45,10 +45,15 @@ confirms. `/espec:design-context` is that design step on its own: for frames tha
 after the definition, or after a ticket written in Rovo or M365 Copilot is imported. It writes nothing
 else.
 
+`/espec:baseline` is for a codebase that is older than its specs: it writes the first main spec of
+one capability from the code and its tests, with evidence, and only on confirmation (see **Baseline
+rules**).
+
 GitHub Copilot prompt files cannot contain `:` in their name, so in Copilot Chat the commands are typed
 with a dash: `/espec-feature-definition`, `/espec-tech-proposal`, `/espec-implementation`,
 `/espec-archive`, `/espec-archive-clean`, `/espec-inspect-feature-definition`, `/espec-assess`,
-`/espec-inspect-tech-proposal`, `/espec-review`, `/espec-design-context`. The colon form is the canonical name used in documentation.
+`/espec-inspect-tech-proposal`, `/espec-review`, `/espec-design-context`, `/espec-baseline`. The colon
+form is the canonical name used in documentation.
 
 GitHub Copilot CLI does not load prompt files. For it, and for Claude Code, every prompt file has a thin
 command wrapper at `.claude/commands/espec-<name>.md`, typed the same way (`/espec-assess PROJ-123`).
@@ -1117,6 +1122,26 @@ The goal is a `espec/specs/` folder that describes only what the system does tod
 10. Keep `espec/decisions.md` true: list the archived changes whose decisions it lacks and add them on
     confirmation, mark the rows of a purged capability Retired, and never delete a row, also when its
     change folder is pruned.
+
+## Baseline rules (`/espec:baseline`)
+
+A capability that exists in the code and has no main spec gets its first spec from a baseline: what
+the code does today, with evidence. It is how a project that adopts espec on an existing codebase
+gets its specs, one capability at a time, starting with the one the next change will touch.
+
+1. One capability per run. A capability that already has a main spec is never baselined again:
+   archive-clean corrects it and changes modify it.
+2. Every scenario cites the code that implements it and the test that exercises it, or says there is
+   none, and is marked Observed or Inferred.
+3. The spec says what the code does, not what it should do. Behaviour that looks unintended, that the
+   documentation claims and the code does not show, or that nothing confirms is not written as a
+   requirement: it is a question for an owner in the report.
+4. The report goes to `changes/archive/YYYY-MM-DD-baseline-<capability>/baseline.md` and holds the
+   evidence, the questions, what was not read and the full proposed spec. Nothing is written to
+   `espec/specs/` until the user confirms.
+5. On confirmation the spec is created and `espec validate` runs; the report records both. The pull
+   request carries the spec and the report, and the reviewer reads one against the other.
+6. A baseline changes no code, no tests and no existing spec.
 
 ## Coverage report
 

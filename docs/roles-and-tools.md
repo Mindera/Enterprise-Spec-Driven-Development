@@ -170,10 +170,10 @@ agents in Rovo or M365.
 3. Commit. Prompt files are read from the repository, so the whole team gets the commands on their
    next pull. The `espec-validate` workflow now checks `espec/` on every pull request.
 4. Restart the IDE so the prompt files under `.github/prompts/` are picked up. In Copilot Chat the
-   ten commands then appear: `/espec-feature-definition`, `/espec-tech-proposal`,
+   eleven commands then appear: `/espec-feature-definition`, `/espec-tech-proposal`,
    `/espec-implementation`, `/espec-archive`, `/espec-archive-clean`, the read-only
    `/espec-inspect-feature-definition`, `/espec-assess` and `/espec-inspect-tech-proposal`,
-   `/espec-review`, and `/espec-design-context`. If they do not appear, check that prompt files are enabled in the IDE's Copilot
+   `/espec-review`, `/espec-design-context` and `/espec-baseline`. If they do not appear, check that prompt files are enabled in the IDE's Copilot
    settings.
 5. Enable an MCP server when the organisation allows it: the Atlassian MCP server for Jira, or the
    GitHub MCP server for GitHub Issues. With one of them the tech proposal fetches the ticket by key

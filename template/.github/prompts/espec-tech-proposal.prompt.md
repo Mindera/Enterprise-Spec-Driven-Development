@@ -64,6 +64,9 @@ Input: `${input:source:Change name, ticket key or URL, or a pasted feature defin
    the behaviour and reuse their exact names and paths. Check the archived changes that touched
    those capabilities: one whose `rollout` in `.espec.yaml` is not `live` describes behaviour that is
    in the specs and on the main branch but not yet in front of users. Name it in Context.
+   A capability that has behaviour in the code and no main spec: say so and suggest
+   `/espec:baseline <capability>` first, so the delta can say MODIFIED where this change alters what
+   exists. Continue without it when the user prefers; the delta then holds ADDED requirements only.
    Read the rows of `espec/decisions.md` for those capabilities, when the file exists: an Active
    decision is followed, or replaced in the open (step 5).
 

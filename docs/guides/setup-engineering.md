@@ -127,10 +127,10 @@ Write the approvers' names in `espec/project.md` under Ticketing too, so the com
 ## Step 6: check the commands in Copilot Chat
 
 1. Pull `main` and restart the IDE.
-2. Open Copilot Chat, switch to **Agent** mode, and type `/espec-`. The ten commands appear:
+2. Open Copilot Chat, switch to **Agent** mode, and type `/espec-`. The eleven commands appear:
    `/espec-feature-definition`, `/espec-tech-proposal`, `/espec-implementation`, `/espec-archive`,
    `/espec-archive-clean`, `/espec-inspect-feature-definition`, `/espec-assess`,
-   `/espec-inspect-tech-proposal`, `/espec-review`, `/espec-design-context`.
+   `/espec-inspect-tech-proposal`, `/espec-review`, `/espec-design-context`, `/espec-baseline`.
 3. If they do not appear, check that prompt files are enabled in your IDE's or Terminal's Copilot
    settings and that `.github/prompts/` is in the prompt file locations. The Copilot documentation
    for your IDE or Terminal covers prompt file support; the prompt files are plain Markdown and can be
@@ -271,7 +271,7 @@ espec/bin/espec validate
 ```
 
 - Prints "Main specs: none yet" (or your specs) and `0 failures`.
-- `/espec-` shows ten commands in Copilot Chat in agent mode.
+- `/espec-` shows eleven commands in Copilot Chat in agent mode.
 - The `espec-validate` workflow ran on the init pull request.
 - `espec/project.md` has no placeholder text left and the Tests line names a command that works.
 - `espec/bin/espec version` prints the toolkit version you installed.
