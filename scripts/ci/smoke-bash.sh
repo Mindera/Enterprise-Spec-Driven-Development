@@ -23,10 +23,22 @@ done
 
 cd "$WORK"
 
-# A fresh change still holds template placeholders, so validate must fail on it.
+# doctor passes on a fresh project, says what is still to fill in, and fails on a missing file.
+./espec/bin/espec doctor | grep 'project.md still holds the template text' >/dev/null
+./espec/bin/espec doctor | grep 'tickets.system is jira' >/dev/null
+mv espec/templates/tasks.md tasks.md.away
+if ./espec/bin/espec doctor >/dev/null; then echo "expected doctor to fail on a missing template"; exit 1; fi
+mv tasks.md.away espec/templates/tasks.md
+
+# A fresh change is a draft: only .espec.yaml is checked. Once it says defined, the placeholders
+# left from the template fail validation.
 ./espec/bin/espec new proj-1-smoke --ticket PROJ-1 --title "Smoke" >/dev/null
+grep -q '^status: draft' espec/changes/proj-1-smoke/.espec.yaml
+./espec/bin/espec validate proj-1-smoke >/dev/null
+sed 's/^status: draft/status: defined/' espec/changes/proj-1-smoke/.espec.yaml > espec.yaml.new
+mv espec.yaml.new espec/changes/proj-1-smoke/.espec.yaml
 if ./espec/bin/espec validate proj-1-smoke >/dev/null; then
-  echo "expected validate to fail on a blank change"; exit 1
+  echo "expected validate to fail on a defined change that still holds placeholders"; exit 1
 fi
 rm -rf espec/changes/proj-1-smoke
 
@@ -65,6 +77,10 @@ mkdir -p espec/changes/archive/2026-01-15-proj-5-dep espec/changes/proj-6-dep
 sed 's/^depends_on: .*/depends_on: [proj-5-dep, "proj-6-dep"]/' espec/changes/bill-171-fix-jpy-amounts-in-export/.espec.yaml > espec.yaml.new
 mv espec.yaml.new espec/changes/bill-171-fix-jpy-amounts-in-export/.espec.yaml
 ./espec/bin/espec validate bill-171-fix-jpy-amounts-in-export >/dev/null
+# list names the dependencies, and the archived changes that are not live for everyone yet.
+printf 'status: archived\nrollout: partial\nrollout_note: "flag on for staff"\n' > espec/changes/archive/2026-01-15-proj-5-dep/.espec.yaml
+./espec/bin/espec list | grep 'bill-171-fix-jpy-amounts-in-export.*needs proj-5-dep' >/dev/null
+./espec/bin/espec list | grep '2026-01-15-proj-5-dep.*partial.*flag on for staff' >/dev/null
 rm -rf espec/changes/bill-171-fix-jpy-amounts-in-export espec/changes/archive/2026-01-15-proj-5-dep espec/changes/proj-6-dep
 
 # The small lane starts from the short definition template.
@@ -173,5 +189,12 @@ out=$("$ROOT/bin/espec" update .)
 printf '%s\n' "$out" | grep 'unchanged' >/dev/null
 printf '%s\n' "$out" | grep 'created    .claude/commands/espec-assess.md' >/dev/null \
   || { echo "expected update to restore the espec-assess wrapper"; exit 1; }
+
+# update reports a managed file the toolkit no longer ships, and leaves it in place.
+touch .github/prompts/espec-gone.prompt.md
+"$ROOT/bin/espec" update . | grep 'orphaned   .github/prompts/espec-gone.prompt.md' >/dev/null \
+  || { echo "expected update to report the orphaned prompt file"; exit 1; }
+test -f .github/prompts/espec-gone.prompt.md
+rm .github/prompts/espec-gone.prompt.md
 
 echo "bash CLI smoke test passed"

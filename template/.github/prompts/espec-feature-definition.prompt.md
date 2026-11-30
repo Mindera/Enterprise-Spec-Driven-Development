@@ -135,8 +135,8 @@ Run the checklist after the design step, not before: the UI design section and a
 2. Write `espec/changes/<change-name>/feature.md` with the full document, starting with the marker.
    Then run the design step when it applies, and the review checklist on the result.
 3. Write `espec/changes/<change-name>/.espec.yaml` from `espec/templates/espec.yaml` with
-   `status: defined` when the definition is ready, otherwise leave the status line in `feature.md` as
-   `Draft` and still write the file.
+   `status: defined` when the definition is ready. Otherwise write `status: draft`, leave the status
+   line in `feature.md` as `Draft`, and say what is still missing.
 4. Print the document once more in a single Markdown block so it can be pasted into the ticket. For
    Jira (`tickets.system` in config.yaml), print it from `# Feature:` down, without the marker and the
    header line: Jira drops the marker and holds the rest in fields. When the ticket system is reachable

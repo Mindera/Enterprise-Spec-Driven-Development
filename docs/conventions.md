@@ -353,7 +353,7 @@ ticket: BILL-142                 # Jira key or GitHub issue URL
 title: Export invoices as CSV
 kind: feature                    # feature | bug
 lane: standard                   # standard | small | urgent
-status: proposed                 # defined | proposed | in-progress | implemented | archived | cancelled
+status: proposed                 # draft | defined | proposed | in-progress | implemented | archived | cancelled
 created: 2026-10-24
 owners:
   product: <name>
@@ -365,6 +365,7 @@ depends_on: []                   # changes this one builds on, on one line: [pro
 
 | Status | Set by | Meaning |
 |---|---|---|
+| `draft` | `espec new`, Phase 1 | The folder exists and the definition is still being written. `espec validate` checks `.espec.yaml` only |
 | `defined` | Phase 1 | `feature.md` exists and is Ready for tech proposal |
 | `proposed` | Phase 2 | `tech-proposal.md`, `specs/` (or `skip_specs: true`) and `tasks.md` exist. Approval is the **Status: Approved** line in `tech-proposal.md`, which implementation checks. A later change to a decision, scope or behaviour sets it back to In review |
 | `in-progress` | Phase 3 | At least one task is checked. An urgent change starts here |
@@ -379,6 +380,9 @@ work and when), or `archived_without_acceptance` with the reason, and `metrics_r
 the definition's success metrics can be read. Archive-clean lists a change once that date has passed
 and records the answer as `metrics_reviewed` and `metrics_outcome`. See
 [Product acceptance and success metrics](../template/espec/AGENTS.md#product-acceptance-and-success-metrics).
+
+Deferred work keeps an address: archive records the tickets or changes that carry it as `follow_ups`,
+and pauses on a deferred item that names none.
 
 Merged is not live, so archive also records `rollout` (`pending`, `partial` or `live`) and
 `rollout_note`: who has the change and what the next step waits for. A change turned off later

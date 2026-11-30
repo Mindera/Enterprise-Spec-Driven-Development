@@ -42,12 +42,16 @@ Usage: espec.ps1 <command> [arguments]
 
   init [dir]                 Copy the espec template into a repository (never overwrites existing files)
   update [dir]               Refresh the managed files: prompts, command wrappers, instructions, workflow, AGENTS.md,
-                             templates, espec/bin, espec/LICENSE.md and espec/.toolkit-version
+                             templates, espec/bin, espec/LICENSE.md and espec/.toolkit-version. Reports managed
+                             files the toolkit no longer ships; never deletes them
                              (init and update run from the toolkit checkout; the other commands work from espec/bin in a project)
   new <name> [options] [dir] Start a change under espec/changes/<name>
                              (options: --ticket KEY, --title "Title", --kind feature|bug,
                              --lane small|urgent, --declared-by NAME for the urgent lane)
-  list [dir]                 Show active changes with status, ticket, task progress and lane
+  list [dir]                 Show active changes with status, ticket, task progress, lane and dependencies,
+                             and the archived changes that are not live for everyone yet
+  doctor [dir]               Check that a project is set up: the files espec needs, project.md and config.yaml
+                             filled in, the validate workflow, CODEOWNERS
   validate [name] [dir]      Check one change, or every active change, plus the main specs
   stamp <name> [--rebase] [dir]
                              Record in each MODIFIED and REMOVED requirement of a change the version of the main
@@ -178,8 +182,24 @@ function Invoke-Update([string]$Dir) {
       Write-Output "  updated    $rel"
     }
   }
+  # A managed file the toolkit no longer ships stays in the project: say so, never delete it.
+  foreach ($rel in @(Get-Orphans $Dir)) {
+    Write-Output "  orphaned   $rel (not in the toolkit any more: delete it unless the project added it)"
+  }
   Write-ToolkitRecord $Dir
   Write-Output 'Done. copilot-instructions.md, CODEOWNERS, project.md, config.yaml, specs/ and changes/ were not touched.'
+}
+
+# Files in Dir that match the managed patterns and that the toolkit does not ship.
+function Get-Orphans([string]$Dir) {
+  $base = (Resolve-Path -LiteralPath $Dir).Path
+  $found = @()
+  foreach ($spec in @(@('.github/prompts', 'espec-*.prompt.md'), @('.claude/commands', 'espec-*.md'), @('.github/workflows', 'espec-*.yml'), @('espec/templates', '*'), @('espec/bin', '*'))) {
+    $folder = Join-Path $base $spec[0]
+    if (-not (Test-Path -LiteralPath $folder -PathType Container)) { continue }
+    $found += @(Get-ChildItem -LiteralPath $folder -File -Filter $spec[1])
+  }
+  return @($found | ForEach-Object { Get-RelativePath $base $_.FullName } | Where-Object { -not (Test-Path -LiteralPath (Join-Path $TemplateDir $_) -PathType Leaf) } | Sort-Object)
 }
 
 function Invoke-Version([string]$Dir) {
@@ -305,6 +325,8 @@ function Invoke-List([string]$Dir) {
     $tasks = if (Test-Path -LiteralPath $tasksFile) { Get-TaskCounts $tasksFile } else { 'no tasks' }
     $lane = Get-ChangeLane $c.FullName
     if ($lane -ceq 'urgent') { $lane = "urgent, paper due $(Get-YamlValue $meta 'catch_up_by')" }
+    $deps = (Get-YamlValue $meta 'depends_on').Trim().TrimStart('[').TrimEnd(']')
+    if ($deps) { $lane = "$lane; needs $deps" }
     Write-Output ($fmt -f $c.Name, $status, $ticket, $tasks, $lane)
   }
   if ($changes.Count -eq 0) { Write-Output '(no active changes)' }
@@ -313,6 +335,78 @@ function Invoke-List([string]$Dir) {
   if (Test-Path -LiteralPath $archiveDir) { $archived = @(Get-ChildItem -LiteralPath $archiveDir -Directory).Count }
   Write-Output ''
   Write-Output "$($changes.Count) active change(s), $archived archived."
+  # Merged is not live: name the archived changes that are still rolling out, or were turned off.
+  $first = $true
+  if (Test-Path -LiteralPath $archiveDir) {
+    foreach ($a in @(Get-ChildItem -LiteralPath $archiveDir -Directory | Sort-Object Name)) {
+      $ameta = Join-Path $a.FullName '.espec.yaml'
+      $r = Get-YamlValue $ameta 'rollout'
+      if (@('pending', 'partial', 'withdrawn') -cnotcontains $r) { continue }
+      if ($first) { Write-Output ''; Write-Output 'Archived, not live for everyone yet:'; $first = $false }
+      $note = (Get-YamlValue $ameta 'rollout_note').Trim('"')
+      Write-Output ('  {0,-44} {1,-10} {2}' -f $a.Name, $r, $note)
+    }
+  }
+}
+
+# ---------------------------------------------------------------- doctor
+
+# Is the project set up? The files espec needs, the two files the team fills in, and the pieces that
+# make validation and approval binding. Only a missing file is a failure.
+function Invoke-Doctor([string]$Dir) {
+  Require-Project $Dir
+  Write-Output "espec doctor: $Dir"
+  foreach ($f in 'espec/AGENTS.md', 'espec/project.md', 'espec/config.yaml', 'espec/bin/espec', 'espec/templates/feature.md', 'espec/templates/tech-proposal.md', 'espec/templates/tasks.md', 'espec/templates/espec.yaml', 'espec/templates/pull-request.md') {
+    if (Test-Path -LiteralPath (Join-Path $Dir $f) -PathType Leaf) { Add-Pass $f }
+    else { Add-Fail "$f is missing. Run espec update from the toolkit" }
+  }
+  $recorded = Join-Path $Dir 'espec/.toolkit-version'
+  if (Test-Path -LiteralPath $recorded) { Add-Pass "toolkit version v$(Get-VersionText $recorded)" }
+  else { Add-Warning 'espec/.toolkit-version is missing: run espec update from the toolkit to record the version' }
+  $promptDir = Join-Path $Dir '.github/prompts'
+  $prompts = @()
+  if (Test-Path -LiteralPath $promptDir -PathType Container) {
+    $prompts = @(Get-ChildItem -LiteralPath $promptDir -File -Filter 'espec-*.prompt.md' | Sort-Object Name)
+  }
+  foreach ($p in $prompts) {
+    $cmdName = $p.Name -replace '\.prompt\.md$', ''
+    if (-not (Test-Path -LiteralPath (Join-Path $Dir ".claude/commands/$cmdName.md") -PathType Leaf)) {
+      Add-Warning ".claude/commands/$cmdName.md is missing: GitHub Copilot CLI and Claude Code cannot run /$cmdName"
+    }
+  }
+  if ($prompts.Count -gt 0) { Add-Pass "$($prompts.Count) command prompt files in .github/prompts" }
+  else { Add-Fail 'no espec prompt files in .github/prompts. Run espec update from the toolkit' }
+  if (Test-Path -LiteralPath (Join-Path $Dir '.github/workflows/espec-validate.yml') -PathType Leaf) { Add-Pass 'the validate workflow is in .github/workflows' }
+  else { Add-Warning '.github/workflows/espec-validate.yml is missing: nothing validates pull requests' }
+  $project = Join-Path $Dir 'espec/project.md'
+  if ((Test-Path -LiteralPath $project -PathType Leaf) -and (@(Get-Lines $project) -join "`n").Contains('What this repository is, who uses it')) {
+    Add-Warning 'espec/project.md still holds the template text: fill it in'
+  }
+  $config = Join-Path $Dir 'espec/config.yaml'
+  if (Test-Path -LiteralPath $config -PathType Leaf) {
+    $lines = @(Get-Lines $config)
+    if (($lines -join "`n") -cmatch 'your-company|your-org/your-repo|Describe the product in two sentences') {
+      Add-Warning 'espec/config.yaml still holds template values: set the ticket system and the context'
+    }
+    $sys = ''; $inTickets = $false
+    foreach ($l in $lines) {
+      if ($l -cmatch '^tickets:') { $inTickets = $true; continue }
+      if ($inTickets -and $l -cmatch '^[^ \t#]') { $inTickets = $false }
+      if ($inTickets -and $l -cmatch '^[ \t]+system:[ \t]*(.*)$') { $sys = ($Matches[1] -replace '[ \t]+#.*$', '').Trim(); break }
+    }
+    if (@('jira', 'github', 'azure-devops') -ccontains $sys) { Add-Pass "tickets.system is $sys" }
+    else { Add-Warning "tickets.system in espec/config.yaml is '$sys': use jira, github or azure-devops" }
+  }
+  $owners = ''
+  foreach ($candidate in 'CODEOWNERS', '.github/CODEOWNERS', 'docs/CODEOWNERS') {
+    if (Test-Path -LiteralPath (Join-Path $Dir $candidate) -PathType Leaf) { $owners = $candidate }
+  }
+  if (-not $owners) { Add-Warning 'no CODEOWNERS file: nothing makes the Approved line of a tech proposal binding' }
+  elseif ((@(Get-Lines (Join-Path $Dir $owners)) -join "`n").Contains('espec')) { Add-Pass "$owners names owners for espec paths" }
+  else { Add-Warning "$owners names no owner for espec paths: add the tech proposal approvers" }
+  Write-Output ''
+  Write-Output "$($script:Checks) checks, $($script:Fails) failures"
+  if ($script:Fails -gt 0) { exit 1 }
 }
 
 # ---------------------------------------------------------------- validate
@@ -539,8 +633,8 @@ function Test-Meta([string]$Change) {
   $f = Join-Path $Change '.espec.yaml'
   if (-not (Test-Path -LiteralPath $f)) { Add-Fail '.espec.yaml missing'; return }
   $status = Get-YamlValue $f 'status'
-  if (@('defined', 'proposed', 'in-progress', 'implemented', 'archived', 'cancelled') -ccontains $status) { Add-Pass ".espec.yaml: status is '$status'" }
-  else { Add-Fail ".espec.yaml: status '$status' must be one of defined, proposed, in-progress, implemented, archived, cancelled" }
+  if (@('draft', 'defined', 'proposed', 'in-progress', 'implemented', 'archived', 'cancelled') -ccontains $status) { Add-Pass ".espec.yaml: status is '$status'" }
+  else { Add-Fail ".espec.yaml: status '$status' must be one of draft, defined, proposed, in-progress, implemented, archived, cancelled" }
   $kind = Get-YamlValue $f 'kind'
   if (@('', 'feature', 'bug') -cnotcontains $kind) { Add-Fail ".espec.yaml: kind '$kind' must be feature or bug" }
   Test-Lane $Change
@@ -795,6 +889,10 @@ function Invoke-Stamp([string[]]$Arguments) {
 function Test-Change([string]$Change, [string]$Dir) {
   Write-Output "Change: $(Split-Path -Leaf $Change)"
   Test-Meta $Change
+  if ((Get-YamlValue (Join-Path $Change '.espec.yaml') 'status') -ceq 'draft') {
+    Write-Output '  - draft: the definition is still being written, nothing else is checked until status is defined'
+    return
+  }
   if ((Get-ChangeLane $Change) -ceq 'urgent' -and -not (Test-Path -LiteralPath (Join-Path $Change 'feature.md'))) {
     Write-Output '  - urgent lane: the paper is not written yet, nothing else to check'
     return
@@ -949,6 +1047,7 @@ switch ($Command.ToLowerInvariant()) {
   'update'   { Invoke-Update (Get-FirstOrDot $arguments) }
   'new'      { Invoke-New $arguments }
   'list'     { Invoke-List (Get-FirstOrDot $arguments) }
+  'doctor'   { Invoke-Doctor (Get-FirstOrDot $arguments) }
   'validate' { Invoke-Validate $arguments }
   'stamp'    { Invoke-Stamp $arguments }
   'repos'    { Invoke-Repos $arguments }

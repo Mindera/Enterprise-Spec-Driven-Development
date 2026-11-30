@@ -1,7 +1,7 @@
 ticket: BILL-171
 title: Exported yen amounts carry two decimals
 kind: bug
-status: defined                  # defined | proposed | in-progress | implemented | archived | cancelled
+status: defined                  # draft | defined | proposed | in-progress | implemented | archived | cancelled
 created: 2026-11-09
 owners:
   product: Mariana Costa

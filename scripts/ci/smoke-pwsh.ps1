@@ -23,11 +23,33 @@ try {
 
   Push-Location $Work
   try {
-    # A fresh change still holds template placeholders, so validate must fail on it.
+    # doctor passes on a fresh project, says what is still to fill in, and fails on a missing file.
+    $global:LASTEXITCODE = 1
+    $doctor = (& $cli doctor) -join "`n"
+    if ($LASTEXITCODE -ne 0) { throw "doctor failed on a fresh project:`n$doctor" }
+    if ($doctor -notmatch 'project\.md still holds the template text') { throw "doctor did not report the unfilled project.md:`n$doctor" }
+    if ($doctor -notmatch 'tickets\.system is jira') { throw "doctor did not read tickets.system:`n$doctor" }
+    $tasksTemplate = Join-Path $Work 'espec/templates/tasks.md'
+    $tasksAway = Join-Path $Work 'tasks.md.away'
+    Move-Item -LiteralPath $tasksTemplate -Destination $tasksAway
+    $global:LASTEXITCODE = 0
+    & $cli doctor | Out-Null
+    if ($LASTEXITCODE -eq 0) { throw 'expected doctor to fail on a missing template' }
+    Move-Item -LiteralPath $tasksAway -Destination $tasksTemplate
+
+    # A fresh change is a draft: only .espec.yaml is checked. Once it says defined, the placeholders
+    # left from the template fail validation.
     & $cli new proj-1-smoke --ticket PROJ-1 --title Smoke | Out-Null
+    $draftMeta = Join-Path $Work 'espec/changes/proj-1-smoke/.espec.yaml'
+    $draftText = [System.IO.File]::ReadAllText($draftMeta)
+    if ($draftText -notmatch '(?m)^status: draft') { throw 'new did not start the change as a draft' }
+    $global:LASTEXITCODE = 1
+    & $cli validate proj-1-smoke | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'a draft change failed validation' }
+    [System.IO.File]::WriteAllText($draftMeta, ($draftText -replace '(?m)^status: draft', 'status: defined'))
     $global:LASTEXITCODE = 0
     & $cli validate proj-1-smoke | Out-Null
-    if ($LASTEXITCODE -eq 0) { throw 'expected validate to fail on a blank change' }
+    if ($LASTEXITCODE -eq 0) { throw 'expected validate to fail on a defined change that still holds placeholders' }
     Remove-Item -Recurse -Force (Join-Path $Work 'espec/changes/proj-1-smoke')
 
     # init records the toolkit version and licence in the project.
@@ -77,6 +99,11 @@ try {
     $global:LASTEXITCODE = 1
     & $cli validate bill-171-fix-jpy-amounts-in-export | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'a change whose dependencies exist failed validation' }
+    # list names the dependencies, and the archived changes that are not live for everyone yet.
+    [System.IO.File]::WriteAllText((Join-Path $depArchived '.espec.yaml'), "status: archived`nrollout: partial`nrollout_note: `"flag on for staff`"`n")
+    $listed = (& $cli list) -join "`n"
+    if ($listed -notmatch 'bill-171-fix-jpy-amounts-in-export.*needs proj-5-dep') { throw "list did not show the dependencies:`n$listed" }
+    if ($listed -notmatch '2026-01-15-proj-5-dep\s+partial\s+flag on for staff') { throw "list did not show the archived change that is not live:`n$listed" }
     Remove-Item -Recurse -Force $bug
     Remove-Item -Recurse -Force $depArchived
     Remove-Item -Recurse -Force $depActive
@@ -223,6 +250,14 @@ try {
   if ($LASTEXITCODE -ne 0) { throw "update from the toolkit failed:`n$upd" }
   if ($upd -notmatch 'unchanged') { throw "update did not report unchanged files:`n$upd" }
   if ($upd -notmatch 'created    \.claude[/\\]commands[/\\]espec-assess\.md') { throw "update did not restore the espec-assess wrapper:`n$upd" }
+
+  # update reports a managed file the toolkit no longer ships, and leaves it in place.
+  $gone = Join-Path $Work '.github/prompts/espec-gone.prompt.md'
+  [System.IO.File]::WriteAllText($gone, '')
+  $upd = (& (Join-Path $Root 'bin/espec.ps1') update $Work) -join "`n"
+  if ($upd -notmatch 'orphaned   \.github[/\\]prompts[/\\]espec-gone\.prompt\.md') { throw "update did not report the orphaned prompt file:`n$upd" }
+  if (-not (Test-Path -LiteralPath $gone)) { throw 'update deleted a file it only reports' }
+  Remove-Item -LiteralPath $gone
 
   Write-Output 'PowerShell CLI smoke test passed'
 } catch {

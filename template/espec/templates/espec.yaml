@@ -2,7 +2,7 @@ ticket: <PROJ-123 or issue URL>
 title: <title>
 kind: feature                    # feature | bug
 lane: standard                   # standard | small | urgent (see AGENTS.md, Lanes)
-status: defined                  # defined | proposed | in-progress | implemented | archived | cancelled
+status: draft                    # draft | defined | proposed | in-progress | implemented | archived | cancelled
 created: <YYYY-MM-DD>
 owners:
   product: <name>
@@ -15,6 +15,7 @@ depends_on: []                   # changes this one builds on, on one line: [pro
 # archived: <YYYY-MM-DD>                  # set by /espec:archive
 # archived_with_open_tasks: <reason>      # set by /espec:archive when archiving early
 # archived_without_sync: <reason>         # set by /espec:archive when the deltas were not applied
+# follow_ups: [<ticket or change>]        # set by /espec:archive: where the deferred work continues
 # accepted_by: <name>                     # set by /espec:archive: who accepted the result
 # accepted: <YYYY-MM-DD>                  # the date of the acceptance
 # archived_without_acceptance: <reason>   # set by /espec:archive when nobody accepted

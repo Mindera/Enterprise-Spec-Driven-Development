@@ -7,11 +7,40 @@ bumps to (see [AGENTS.md](AGENTS.md)). When a version is merged to `main`, the r
 To move a project to a version, check it out in the toolkit clone and run `espec update`:
 
 ```bash
-git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.33
+git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.34
 ~/espec/bin/espec update /path/to/your/repo
 ```
 
 Entries marked **Action** need something done in projects that update.
+
+## v1.0.34 (2026-11-30)
+
+The smaller items left from the review:
+
+- **`draft` status.** `espec new` starts a change at `status: draft`, and `espec validate` checks only
+  `.espec.yaml` on a draft, so a definition in progress can be committed. A change at `defined` is
+  checked as before. `/espec:feature-definition` writes `draft` until the definition is ready.
+- **`espec doctor`** checks that a project is set up: the files espec needs, a wrapper for every prompt
+  file, the validate workflow, `project.md` and `config.yaml` filled in, a valid `tickets.system`, and
+  a CODEOWNERS file that names owners for espec paths. A missing file fails; the rest are warnings.
+- **`espec update`** reports as `orphaned` a file in the project that matches a managed pattern and
+  that the toolkit no longer ships. It never deletes one.
+- **`espec list`** shows what each change depends on, and names the archived changes that are not
+  live for everyone yet, with their rollout and note.
+- **Deferred work keeps an address.** Every item deferred in `pull-request.md`, and every task still
+  open, names where it continues: a ticket, another change, or "dropped" with who agreed.
+  `/espec:archive` pauses on one that does not, and records the destinations as `follow_ups` in
+  `.espec.yaml` and in the release note. `/espec:review` reports an item with no destination.
+- **Checks on the toolkit itself**, in `scripts/ci/check-docs.py`: every copy of the product boundary,
+  the readiness check and the bug readiness check in the product pack still holds the terms of the
+  rule in `AGENTS.md`; every section of `AGENTS.md` a prompt points to exists; every `/espec` command
+  named in the docs is a prompt file; each prompt has its front matter, input, guardrails and
+  consecutive steps; each wrapper shows its prompt's input hint. These are static checks: they catch
+  drift, not what an assistant does with a prompt.
+- CLI, bash and PowerShell, for the first four items. Both smoke tests cover them.
+- **Action:** run `espec update`. A change created from now on starts at `draft`: set
+  `status: defined` when its definition is ready, or let `/espec:feature-definition` do it. Existing
+  changes are unaffected.
 
 ## v1.0.33 (2026-11-30)
 
