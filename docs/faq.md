@@ -106,6 +106,15 @@ back to `proposed`. Code reverted after the archive reverts the archive commit t
 changes built on it, gets a new change whose delta removes the requirements. The four cases are in
 [When a change is rolled back](guides/08-archive.md#when-a-change-is-rolled-back).
 
+## Why was it built this way? Nobody remembers.
+
+`espec/decisions.md` does. At archive, every technology decision of the change (`D-n`), and every
+forced note the proposal overrode, becomes one row: what was chosen, what was rejected and why, for
+which capability. The next tech proposal reads those rows before it decides, and either follows an
+Active decision or supersedes it by name, with its reason. The full reasoning stays in the archived
+`tech-proposal.md`. A project that already has an archive fills the log by running
+`/espec:archive-clean`, which lists the decisions that are missing.
+
 ## Two changes edit the same requirement at the same time?
 
 Both deltas copy the requirement as it was when each proposal was written, so the second archive

@@ -52,6 +52,12 @@ A change with `lane: small` in `.espec.yaml` gets the short proposal and no asse
 code travels in the same pull request. For `lane: urgent` the command writes the record of a fix that
 already merged. Both are in [Small and urgent changes](lanes.md).
 
+Before it decides anything, the command reads `espec/decisions.md`: the technology decisions of every
+archived change, one row each. A decision that is Active for a capability you touch is followed. When
+you have a reason to go another way, say so in the open: the new `D-n` carries a **Supersedes** line
+naming the earlier change and id, and why its reasoning no longer holds. A proposal that quietly
+contradicts an Active decision is a blocking finding in [the inspection](05-inspect-tech-proposal.md).
+
 It then works through ten steps and announces each. Where to pay attention:
 
 1. **Resolve and check readiness.** It prints the checklist again. If something is ❌, decide now

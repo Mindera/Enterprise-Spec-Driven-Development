@@ -64,12 +64,16 @@ Input: `${input:source:Change name, ticket key or URL, or a pasted feature defin
    the behaviour and reuse their exact names and paths. Check the archived changes that touched
    those capabilities: one whose `rollout` in `.espec.yaml` is not `live` describes behaviour that is
    in the specs and on the main branch but not yet in front of users. Name it in Context.
+   Read the rows of `espec/decisions.md` for those capabilities, when the file exists: an Active
+   decision is followed, or replaced in the open (step 5).
 
 5. **Write `tech-proposal.md`** from `espec/templates/tech-proposal.md`, following the Tech proposal
    format in AGENTS.md. In particular:
    - Context opens with the technical assessment it builds on: date, outcome, where it is, and what
      resolved each of its blocking findings.
-   - Every `D-n` decision lists alternatives and why they lost.
+   - Every `D-n` decision lists alternatives and why they lost. One that replaces an Active row of
+     `espec/decisions.md` adds a **Supersedes** line naming that change and id, and says why the
+     earlier reasoning no longer holds. Never contradict an Active decision silently.
    - Review every `FT-n` from `feature.md` as Accepted or Overridden with a reason. Omit the section
      when there are none.
    - The traceability table covers every `UC-n`, `EC-n` and `AC-n`. Anything that cannot be traced

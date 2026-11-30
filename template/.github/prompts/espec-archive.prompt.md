@@ -82,7 +82,10 @@ Input: `${input:change:Change name (leave empty to pick from the active changes)
    that is now missing is the expected result, not a conflict. Any mismatch with the plan: report and
    stop before moving.
 
-6. **Move the change.** Target is `espec/changes/archive/YYYY-MM-DD-<change-name>/` using today's
+6. **Move the change.** First add the change's decisions to `espec/decisions.md`, as **Decision log**
+   in AGENTS.md says: one row per `D-n` and per forced note the proposal overrode, newest first,
+   creating the file from `espec/templates/decisions.md` when it is missing. Set the Status of every
+   row a `D-n` supersedes. A cancelled change adds no rows. Then move: the target is `espec/changes/archive/YYYY-MM-DD-<change-name>/` using today's
    date, unless the name already starts with a date. Refuse to overwrite an existing folder. Set
    `status: archived` and `archived: YYYY-MM-DD` in `.espec.yaml` before moving. A cancelled change
    keeps `status: cancelled` and gets no `archived` date.
@@ -107,6 +110,7 @@ Input: `${input:change:Change name (leave empty to pick from the active changes)
 **Tasks:** 12/12 complete | archived with 2 open tasks: <reason>
 **Accepted:** <name>, <YYYY-MM-DD> | archived without acceptance: <reason>
 **Rollout:** live | partial: <who has it> | pending: <what it waits for>
+**Decisions:** <n> added to espec/decisions.md, <m> superseded | none
 **Metrics review due:** <YYYY-MM-DD> | no success metrics
 ```
 

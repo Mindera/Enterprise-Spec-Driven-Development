@@ -31,6 +31,8 @@
 - **Why:**
 - **Alternatives considered:**
 
+<!-- When a decision replaces one in espec/decisions.md, add: - **Supersedes:** change-name, D-n, and why. -->
+
 ## Traceability
 
 | Product id | Spec requirement / scenario | Tasks |

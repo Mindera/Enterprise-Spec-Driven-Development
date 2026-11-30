@@ -71,6 +71,8 @@ Follow the phases in order.
    [`specs/invoice-list/spec.md`](specs/invoice-list/spec.md) show the main specs under `espec/specs/` after
    `/espec:archive` folded the deltas in: the new capability created from the delta's purpose and added
    requirements, and the existing capability with its modified requirement replaced in place.
+   [`decisions.md`](decisions.md) shows `espec/decisions.md` after the same archive: one row for each
+   of the proposal's three decisions and one for the forced note it overrode.
 
 9. **Phase 4, archive clean.**
    [`archive-clean/cleanup.md`](archive-clean/cleanup.md) is a sample report from `/espec:archive-clean` run
@@ -183,6 +185,7 @@ examples/
 │   ├── tech-proposal.md                  # coverage report printed by /espec:tech-proposal
 │   └── implementation.md                 # coverage report printed by /espec:implementation
 ├── acceptance-request.md                 # the ticket comment product answers before archive
+├── decisions.md                          # espec/decisions.md after /espec:archive
 └── archive-clean/
     └── cleanup.md                        # sample /espec:archive-clean report
 ```

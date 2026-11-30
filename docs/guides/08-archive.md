@@ -122,6 +122,15 @@ plan, a role, a market) is behaviour and belongs in the requirement.
 [Archive clean](09-archive-clean.md) lists the changes that are not `live` yet and asks where they
 stand.
 
+### The decision log
+
+Before the folder moves, the command copies the change's technology decisions to
+`espec/decisions.md`: one row per `D-n`, and one per forced note the proposal overrode, with what was
+chosen, what was rejected and why, and the capabilities concerned. It creates the file on the first
+archive. A `D-n` that superseded an earlier decision marks that row Superseded. The full reasoning
+stays in the archived `tech-proposal.md`; the log is what the next proposal reads. See
+[examples/decisions.md](../../examples/decisions.md).
+
 ### The release note
 
 It starts from the `## Release note` section of `pull-request.md` and updates it for anything that
