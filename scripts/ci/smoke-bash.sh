@@ -160,6 +160,40 @@ rm -rf espec/specs/*
 cp -R "$ROOT/examples/specs/." espec/specs/
 ./espec/bin/espec validate >/dev/null
 
+# The small-lane example is one pull request: the short definition, the short proposal, a delta stamped
+# against the specs as the archive of BILL-142 left them, the tasks and the description.
+cp -R "$ROOT/examples/changes/bill-176-rename-export-button" espec/changes/
+./espec/bin/espec validate bill-176-rename-export-button >/dev/null
+./espec/bin/espec list | grep 'bill-176-rename-export-button.*implemented.*small' >/dev/null
+# Until the reviewer sets the status line to Approved, validate fails it: that is the gate.
+SP=espec/changes/bill-176-rename-export-button/tech-proposal.md
+cp "$SP" "$SP.bak"
+sed 's/\*\*Status:\*\* Approved/**Status:** In review/' "$SP.bak" > "$SP"
+if out=$(./espec/bin/espec validate bill-176-rename-export-button); then
+  echo "expected validate to hold the small-lane example until it is approved"; exit 1
+fi
+printf '%s\n' "$out" | grep -F "status line must be Approved" >/dev/null \
+  || { echo "expected the small-lane example to fail on the status line"; exit 1; }
+rm -rf espec/changes/bill-176-rename-export-button
+
+# The urgent-lane example is the record written after the fix: a bug report, the short proposal and
+# the tasks, with no delta and no pull-request.md. Its date has passed, so validate fails it on the
+# deadline alone and says what is late. With the date ahead the record is valid.
+cp -R "$ROOT/examples/changes/bill-180-fix-export-timeout" espec/changes/
+UM=espec/changes/bill-180-fix-export-timeout/.espec.yaml
+if out=$(./espec/bin/espec validate bill-180-fix-export-timeout); then
+  echo "expected validate to fail the urgent example on its date"; exit 1
+fi
+printf '%s\n' "$out" | grep -F "The record is written: get it approved and close it with /espec-archive bill-180-fix-export-timeout" >/dev/null \
+  || { echo "expected the overdue urgent example to point to the archive"; exit 1; }
+printf '%s\n' "$out" | grep -E '^[0-9]+ checks, 1 failures$' >/dev/null \
+  || { echo "expected the urgent example to fail on its date only"; exit 1; }
+sed 's/^catch_up_by: [0-9-]*/catch_up_by: 2999-12-31/' "$UM" > espec.yaml.new
+mv espec.yaml.new "$UM"
+./espec/bin/espec validate bill-180-fix-export-timeout >/dev/null
+./espec/bin/espec list | grep 'bill-180-fix-export-timeout.*in-progress.*5/6.*urgent, paper due 2999-12-31' >/dev/null
+rm -rf espec/changes/bill-180-fix-export-timeout
+
 # repos: nothing to do without a list, clones then fast-forwards the listed repos, rejects bad names.
 ./espec/bin/espec repos | grep 'No repos listed' >/dev/null
 SRC="$WORK.src"

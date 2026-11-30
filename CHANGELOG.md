@@ -7,11 +7,35 @@ bumps to (see [AGENTS.md](AGENTS.md)). When a version is merged to `main`, the r
 To move a project to a version, check it out in the toolkit clone and run `espec update`:
 
 ```bash
-git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.34
+git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.35
 ~/espec/bin/espec update /path/to/your/repo
 ```
 
 Entries marked **Action** need something done in projects that update.
+
+## v1.0.35 (2026-11-30)
+
+Worked examples for the two shorter lanes, on the same fictional product as the main example:
+
+- **A small change**, `examples/changes/bill-176-rename-export-button/`: a wording change shown as the
+  one pull request looked when it merged. The short definition, the short proposal with the four
+  conditions of the lane in Context, a stamped delta for the one requirement that quotes the label,
+  the tasks and the pull request description.
+- **An urgent fix**, at its two moments. `examples/urgent-fix-pull-request.md` is the pull request
+  that fixed production, from the urgent template, with the `.espec.yaml` that `espec new` wrote.
+  `examples/changes/bill-180-fix-export-timeout/` is the record written four days later: a bug report,
+  the short proposal with the root cause and the merged pull request, and the tasks, with the proper
+  fix left open and naming the ticket where it continues.
+- `examples/README.md` walks through both, and the [lanes guide](docs/guides/lanes.md) links them. The
+  guide's urgent command now names the ticket that holds the bug report, with the incident named in
+  the pull request.
+- **`espec validate` says what is late on an overdue urgent change.** When the record is already
+  written it now points to the approval and `/espec:archive`. Before, it always said to write the
+  record. Nothing else about the deadline changes: it fails until the change is archived. Bash and
+  PowerShell.
+- Both smoke tests validate the two examples, check that the small one fails until its proposal is
+  Approved, and check that the urgent one fails on its date alone.
+- **Action:** run `espec update` to get the clearer message. Nothing else to do.
 
 ## v1.0.34 (2026-11-30)
 

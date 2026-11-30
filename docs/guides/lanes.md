@@ -18,6 +18,10 @@ Rules: [AGENTS.md, Lanes](../../template/espec/AGENTS.md#lanes). A pull request 
 behaviour at all (a refactor, a dependency update, tooling, tests, documentation) needs none of this:
 see [No behaviour change](#no-behaviour-change).
 
+Both lanes have a worked example, with every file filled in:
+[a small change](../../examples/README.md#a-small-change) and
+[an urgent fix](../../examples/README.md#an-urgent-fix).
+
 ## The small lane
 
 ### Does it qualify?
@@ -74,12 +78,14 @@ engineering manager.
 1. Record the debt, in the fix branch:
 
    ```bash
-   espec/bin/espec new bill-180-fix-export-timeout --kind bug --lane urgent --declared-by "Priya Raghavan" --ticket INC-204
+   espec/bin/espec new bill-180-fix-export-timeout --kind bug --lane urgent --declared-by "Priya Raghavan" --ticket BILL-180
    ```
 
-   It writes `.espec.yaml` and nothing else, with `catch_up_by` one week ahead.
+   It writes `.espec.yaml` and nothing else, with `catch_up_by` one week ahead. The ticket is the one
+   that will hold the bug report. The incident, INC-204 here, is named in the pull request.
 2. Fix it. Open the pull request with `?template=espec-urgent-fix.md` on the compare URL: who
-   declared it, what is broken, what the fix changes, how to roll back.
+   declared it, what is broken, what the fix changes, how to roll back
+   ([example](../../examples/urgent-fix-pull-request.md)).
 3. Someone other than the author reviews it before merge. A test that reproduces the problem goes in
    with the fix when there is time for one. Otherwise it is the first task of the catch-up.
 
@@ -94,7 +100,8 @@ engineering manager.
 ### The deadline
 
 `espec list` shows every urgent change with its date. `espec validate` passes until that date and
-fails after it, on every pull request, until the paper is written. When a week is not enough, move
+fails after it, on every pull request, until the change is archived. The message says what is late:
+writing the record, or getting it approved and archived. When a week is not enough, move
 `catch_up_by` in a pull request and say why in its description: the extension is then reviewed like
 anything else.
 

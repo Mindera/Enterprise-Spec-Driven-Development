@@ -8,6 +8,9 @@ export the invoices that match the current list filters.
 Every file here is in the exact format described in `template/espec/AGENTS.md`, so you can use it as a
 reference for what each phase produces and how the pieces reference each other.
 
+Three smaller changes to the same product follow it: [a bug report](#a-bug-report),
+[a small change](#a-small-change) in the small lane and [an urgent fix](#an-urgent-fix) in the urgent lane.
+
 ## How to read it
 
 Follow the phases in order.
@@ -124,6 +127,62 @@ Its [`.espec.yaml`](changes/bill-171-fix-jpy-amounts-in-export/.espec.yaml) says
 `status: defined`. No assessment follows: `/espec:tech-proposal` picks it up from here. The CI smoke test
 validates it as a bug, and checks that the same text fails as a feature definition.
 
+## A small change
+
+[`changes/bill-176-rename-export-button/`](changes/bill-176-rename-export-button/pull-request.md) is a
+change in the **small lane**: three weeks after the export shipped, users read the number on the button
+as exports waiting, so the label changes from "Export CSV (1,284)" to "Export 1,284 invoices as CSV". It
+is shown as the one pull request looked when it merged. Rules:
+[AGENTS.md, Lanes](../template/espec/AGENTS.md#lanes).
+
+- [`feature.md`](changes/bill-176-rename-export-button/feature.md) is the short definition: Why, What,
+  Out of scope, three acceptance criteria and Open questions. No use cases, no edge cases, no UI design
+  section. For a wording change, What holds the old text and the new one.
+- [`tech-proposal.md`](changes/bill-176-rename-export-button/tech-proposal.md) has five sections. Context
+  opens with the four conditions of the lane, each with the reason it holds, which is the first thing
+  the reviewer checks. The security line sits in Approach.
+- [`specs/invoice-list/spec.md`](changes/bill-176-rename-export-button/specs/invoice-list/spec.md) is a
+  delta like any other. The main spec quotes the label, so a small change still changes the spec: one
+  scenario rewritten, one added, the whole requirement carried and stamped.
+- [`tasks.md`](changes/bill-176-rename-export-button/tasks.md) and
+  [`pull-request.md`](changes/bill-176-rename-export-button/pull-request.md) are the usual ones, short.
+  How to review tells the reviewer what approving means here: setting the status line of the proposal
+  to Approved in the same pull request approves the definition, the plan and the code at once.
+
+[`.espec.yaml`](changes/bill-176-rename-export-button/.espec.yaml) says `lane: small` and
+`status: implemented`. The CI smoke test validates the folder against the specs in `examples/specs/`, and
+checks that it fails while the status line still reads In review: that failure is the gate.
+
+## An urgent fix
+
+Two files show a change in the **urgent lane**, at its two moments. A release cut every large export
+off after 30 seconds, and the person on call declared an emergency.
+
+1. **The day of the fix.** [`urgent-fix-pull-request.md`](urgent-fix-pull-request.md) is the pull request
+   that fixed production: the command that recorded the debt, the `.espec.yaml` it wrote, and the
+   description from the urgent template, with who declared it, what was broken, what the fix does not
+   fix and how to roll back. The change folder held nothing else that day.
+2. **The paper, four days later.**
+   [`changes/bill-180-fix-export-timeout/`](changes/bill-180-fix-export-timeout/tech-proposal.md) is the
+   record `/espec:tech-proposal` wrote from the merged pull request, as approved and before archive.
+   [`feature.md`](changes/bill-180-fix-export-timeout/feature.md) is a bug report with no cause in it.
+   [`tech-proposal.md`](changes/bill-180-fix-export-timeout/tech-proposal.md) is the short proposal as a
+   record: Context names the merged pull request and the root cause, Approach says what was changed and
+   what is owed. [`tasks.md`](changes/bill-180-fix-export-timeout/tasks.md) has the fix checked, the two
+   tests owed and written during the catch-up checked, and the proper fix open with where it continues.
+
+Things worth noticing:
+
+- There is no delta and no `pull-request.md`. The fix restored behaviour the main specs already
+  describe, so [`.espec.yaml`](changes/bill-180-fix-export-timeout/.espec.yaml) says `skip_specs: true`
+  and the Traceability table names the scenarios. The fix had already merged, so Context names it.
+- Task 2.3 stays open on purpose. It names its destination, BILL-184, and who agreed. The archive asks
+  about it, then records `archived_with_open_tasks` and `follow_ups: [BILL-184]`.
+- The date in `catch_up_by` has passed, so `espec validate` fails this folder today, and says that the
+  record is written and waits to be closed. That is the deadline doing its job: in the story the change
+  was archived on 2026-11-24, two days early. The CI smoke test checks that failure, then moves the
+  date ahead and validates the rest.
+
 ## Coverage reports
 
 [`coverage/tech-proposal.md`](coverage/tech-proposal.md) and
@@ -169,9 +228,21 @@ examples/
 │   │   │   └── invoice-list/spec.md      # delta: one modified requirement of an existing capability
 │   │   ├── tasks.md                      # phase 2, tracked through phase 3
 │   │   └── pull-request.md               # phase 3: the PR body, proposal versus implementation
-│   └── bill-171-fix-jpy-amounts-in-export/ # a bug, reported and ready for its tech proposal
-│       ├── .espec.yaml                   # kind: bug
-│       └── feature.md                    # the bug report
+│   ├── bill-171-fix-jpy-amounts-in-export/ # a bug, reported and ready for its tech proposal
+│   │   ├── .espec.yaml                   # kind: bug
+│   │   └── feature.md                    # the bug report
+│   ├── bill-176-rename-export-button/    # small lane: one pull request, as merged
+│   │   ├── .espec.yaml                   # lane: small
+│   │   ├── feature.md                    # the short definition
+│   │   ├── tech-proposal.md              # the short proposal, with the four conditions
+│   │   ├── specs/invoice-list/spec.md    # delta: one modified requirement
+│   │   ├── tasks.md
+│   │   └── pull-request.md
+│   └── bill-180-fix-export-timeout/      # urgent lane: the record written after the fix
+│       ├── .espec.yaml                   # lane: urgent, declared_by, catch_up_by
+│       ├── feature.md                    # the bug report, written after
+│       ├── tech-proposal.md              # the short proposal as a record: root cause, merged fix
+│       └── tasks.md                      # what shipped checked, what is owed open
 ├── specs/                                # espec/specs/ after /espec:archive
 │   ├── invoice-export/spec.md
 │   └── invoice-list/spec.md
@@ -185,6 +256,7 @@ examples/
 │   ├── tech-proposal.md                  # coverage report printed by /espec:tech-proposal
 │   └── implementation.md                 # coverage report printed by /espec:implementation
 ├── acceptance-request.md                 # the ticket comment product answers before archive
+├── urgent-fix-pull-request.md            # urgent lane: the pull request that fixed production
 ├── decisions.md                          # espec/decisions.md after /espec:archive
 └── archive-clean/
     └── cleanup.md                        # sample /espec:archive-clean report

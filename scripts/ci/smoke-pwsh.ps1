@@ -218,6 +218,41 @@ try {
     & $cli validate | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'worked example failed validation against the archived specs' }
 
+    # The small-lane example is one pull request: the short definition, the short proposal, a delta stamped
+    # against the specs as the archive of BILL-142 left them, the tasks and the description.
+    Copy-Item -Recurse -LiteralPath (Join-Path $Root 'examples/changes/bill-176-rename-export-button') -Destination (Join-Path $Work 'espec/changes')
+    $global:LASTEXITCODE = 1
+    & $cli validate bill-176-rename-export-button | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'the small-lane example failed validation' }
+    if (((& $cli list) -join "`n") -notmatch 'bill-176-rename-export-button.*implemented.*small') { throw 'list did not show the small-lane example' }
+    # Until the reviewer sets the status line to Approved, validate fails it: that is the gate.
+    $sp = Join-Path $Work 'espec/changes/bill-176-rename-export-button/tech-proposal.md'
+    $spText = [System.IO.File]::ReadAllText($sp)
+    [System.IO.File]::WriteAllText($sp, $spText.Replace('**Status:** Approved', '**Status:** In review'))
+    $global:LASTEXITCODE = 0
+    $out = (& $cli validate bill-176-rename-export-button) -join "`n"
+    if ($LASTEXITCODE -eq 0) { throw 'expected validate to hold the small-lane example until it is approved' }
+    if (-not $out.Contains('status line must be Approved')) { throw "expected the small-lane example to fail on the status line:`n$out" }
+    Remove-Item -Recurse -Force (Join-Path $Work 'espec/changes/bill-176-rename-export-button')
+
+    # The urgent-lane example is the record written after the fix: a bug report, the short proposal and
+    # the tasks, with no delta and no pull-request.md. Its date has passed, so validate fails it on the
+    # deadline alone and says what is late. With the date ahead the record is valid.
+    Copy-Item -Recurse -LiteralPath (Join-Path $Root 'examples/changes/bill-180-fix-export-timeout') -Destination (Join-Path $Work 'espec/changes')
+    $um = Join-Path $Work 'espec/changes/bill-180-fix-export-timeout/.espec.yaml'
+    $global:LASTEXITCODE = 0
+    $out = (& $cli validate bill-180-fix-export-timeout) -join "`n"
+    if ($LASTEXITCODE -eq 0) { throw 'expected validate to fail the urgent example on its date' }
+    if (-not $out.Contains('The record is written: get it approved and close it with /espec-archive bill-180-fix-export-timeout')) { throw "expected the overdue urgent example to point to the archive:`n$out" }
+    if ($out -notmatch '(?m)^\d+ checks, 1 failures\s*$') { throw "expected the urgent example to fail on its date only:`n$out" }
+    $umText = [System.IO.File]::ReadAllText($um)
+    [System.IO.File]::WriteAllText($um, ($umText -replace '(?m)^catch_up_by: [0-9-]*', 'catch_up_by: 2999-12-31'))
+    $global:LASTEXITCODE = 1
+    & $cli validate bill-180-fix-export-timeout | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'the urgent-lane example failed validation with its date ahead' }
+    if (((& $cli list) -join "`n") -notmatch 'bill-180-fix-export-timeout.*in-progress.*5/6.*urgent, paper due 2999-12-31') { throw 'list did not show the urgent-lane example' }
+    Remove-Item -Recurse -Force (Join-Path $Work 'espec/changes/bill-180-fix-export-timeout')
+
     # repos: nothing to do without a list, clones then fast-forwards the listed repos, rejects bad names.
     if (((& $cli repos) -join "`n") -notmatch 'No repos listed') { throw 'repos did not report an empty list' }
     $src = "$Work.src"

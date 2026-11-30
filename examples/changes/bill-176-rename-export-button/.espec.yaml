@@ -1,0 +1,11 @@
+ticket: BILL-176
+title: Say how many invoices the export button exports
+kind: feature
+lane: small                      # standard | small | urgent (see AGENTS.md, Lanes)
+status: implemented              # draft | defined | proposed | in-progress | implemented | archived | cancelled
+created: 2026-11-16
+owners:
+  product: Mariana Costa
+  engineering: Inês Carvalho
+  qa: Daniel Okafor
+skip_specs: false                # true only when the main specs need no change (see AGENTS.md)

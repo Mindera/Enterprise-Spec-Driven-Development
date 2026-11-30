@@ -686,7 +686,12 @@ function Test-Lane([string]$Change) {
   if ($due -cnotmatch '^[0-9]{4}-[0-9]{2}-[0-9]{2}$') {
     Add-Fail '.espec.yaml: urgent lane needs catch_up_by, the date the paper is due, as YYYY-MM-DD'
   } elseif ([string]::CompareOrdinal($today, $due) -gt 0) {
-    Add-Fail ".espec.yaml: urgent lane: the paper was due on $due. Write it with /espec-tech-proposal $(Split-Path -Leaf $Change), or move catch_up_by in a reviewed pull request"
+    # The debt is open until the archive: once the record exists, what is late is closing it.
+    if (Test-Path -LiteralPath (Join-Path $Change 'tech-proposal.md')) {
+      Add-Fail ".espec.yaml: urgent lane: the paper was due on $due. The record is written: get it approved and close it with /espec-archive $(Split-Path -Leaf $Change), or move catch_up_by in a reviewed pull request"
+    } else {
+      Add-Fail ".espec.yaml: urgent lane: the paper was due on $due. Write it with /espec-tech-proposal $(Split-Path -Leaf $Change), or move catch_up_by in a reviewed pull request"
+    }
   } else {
     Add-Pass ".espec.yaml: urgent lane, paper due by $due"
   }
