@@ -7,11 +7,33 @@ bumps to (see [AGENTS.md](AGENTS.md)). When a version is merged to `main`, the r
 To move a project to a version, check it out in the toolkit clone and run `espec update`:
 
 ```bash
-git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.30
+git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.31
 ~/espec/bin/espec update /path/to/your/repo
 ```
 
 Entries marked **Action** need something done in projects that update.
+
+## v1.0.31 (2026-11-30)
+
+How big a change may be, how to split it, and how changes depend on each other:
+
+- `espec/AGENTS.md` has a new section, **Size, splitting and dependencies**. Signals that a change is
+  too big: more than three capabilities, more than about thirty tasks, acceptance criteria that could
+  ship on their own, work for more than one team. A split is by what a user can do, never by layer,
+  and it happens on the ticket: one ticket, one definition, one change.
+- `/espec:assess` proposes slices under Alternatives for product when it sees the signals.
+  `/espec:tech-proposal` says so when the proposal it is writing shows them and asks whether to
+  continue or go back for a split; it never splits or trims on its own.
+  `/espec:inspect-tech-proposal` reports a signal as an advisory finding.
+- `.espec.yaml` takes `depends_on: [change-a, change-b]`, on one line: the active changes this one
+  builds on. The tech proposal names each in Context, `/espec:implementation` pauses on a dependency
+  that is not implemented, and `/espec:archive` refuses to archive a change before its dependencies.
+- CLI, bash and PowerShell: `espec validate` fails a `depends_on` entry that is neither an active nor
+  an archived change, and a change that depends on itself. Both smoke tests cover it.
+- Docs: the workflow, guides 03 and 04, the command reference, the conventions page and two FAQ
+  entries.
+- **Action:** run `espec update`. Nothing new fails `espec validate` for changes without a
+  `depends_on` line.
 
 ## v1.0.30 (2026-11-30)
 

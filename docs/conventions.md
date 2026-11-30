@@ -360,6 +360,7 @@ owners:
   engineering: <name>
   qa: <name>
 skip_specs: false                # true only when the main specs need no change
+depends_on: []                   # changes this one builds on, on one line: [proj-12-a]
 ```
 
 | Status | Set by | Meaning |
@@ -384,6 +385,9 @@ Merged is not live, so archive also records `rollout` (`pending`, `partial` or `
 becomes `withdrawn`; one whose code was removed while later changes built on it becomes `reverted`.
 The main specs describe the code on the main branch and carry no rollout state. See
 [Merged, live and rolled back](../template/espec/AGENTS.md#merged-live-and-rolled-back).
+
+`depends_on` names the active changes this one builds on. The change is implemented and archived
+after them, and `espec validate` fails a name that is neither an active nor an archived change.
 
 `lane` says how the change travels. `standard`, the default when the line is absent, is the four
 phases. `small` takes a short definition (Why, What, Out of scope, Acceptance criteria) and a short

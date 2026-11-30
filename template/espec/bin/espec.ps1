@@ -544,6 +544,28 @@ function Test-Meta([string]$Change) {
   $kind = Get-YamlValue $f 'kind'
   if (@('', 'feature', 'bug') -cnotcontains $kind) { Add-Fail ".espec.yaml: kind '$kind' must be feature or bug" }
   Test-Lane $Change
+  Test-Depends $Change
+}
+
+# depends_on: [a, b] names the changes this one builds on. Each must exist, active or archived.
+function Test-Depends([string]$Change) {
+  $raw = Get-YamlValue (Join-Path $Change '.espec.yaml') 'depends_on'
+  if (-not $raw) { return }
+  $changes = Split-Path -Parent $Change
+  $self = Split-Path -Leaf $Change
+  $archive = Join-Path $changes 'archive'
+  foreach ($part in $raw.Trim().TrimStart('[').TrimEnd(']').Split(',')) {
+    $name = $part.Trim().Trim('"', "'")
+    if (-not $name) { continue }
+    if ($name -ceq $self) { Add-Fail '.espec.yaml: depends_on names the change itself'; continue }
+    $found = Test-Path -LiteralPath (Join-Path $changes $name) -PathType Container
+    if (-not $found -and (Test-Path -LiteralPath $archive -PathType Container)) {
+      $pattern = '^[0-9]{4}-[0-9]{2}-[0-9]{2}-' + [regex]::Escape($name) + '$'
+      $found = @(Get-ChildItem -LiteralPath $archive -Directory | Where-Object { $_.Name -cmatch $pattern }).Count -gt 0
+    }
+    if ($found) { Add-Pass ".espec.yaml: depends on $name" }
+    else { Add-Fail ".espec.yaml: depends_on names '$name', which is neither an active nor an archived change" }
+  }
 }
 
 # standard, small or urgent. A change without the line is in the standard lane.

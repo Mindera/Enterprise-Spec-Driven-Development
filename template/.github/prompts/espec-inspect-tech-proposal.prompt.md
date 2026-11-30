@@ -73,6 +73,14 @@ Input: `${input:change:Change name under espec/changes/ (leave empty to pick fro
     findings with Blocking or Advisory, the verdict, and the comment for the ticket. When the user asks,
     save it to `espec/changes/<change-name>/inspections/YYYY-MM-DD-inspect-tech-proposal.md`.
 
+## Size and dependencies
+
+Check the size signals of **Size, splitting and dependencies** in AGENTS.md against the files: the
+capabilities under `specs/`, the task count without the QA group, the teams named. A signal that
+holds is an advisory finding that names the slices you see; the split is product's decision. A change
+in `depends_on` that Context does not name, or a delta against a requirement that a dependency adds
+or modifies, is a blocking finding. So is a dependency that depends back on this change.
+
 ## Lanes
 
 Read `lane:` in `.espec.yaml`. In the small and the urgent lane the definition and the proposal take

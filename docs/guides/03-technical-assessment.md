@@ -124,6 +124,7 @@ discovery: the loop above, until the outcome is Ready.
 
 | Symptom | Cause | Fix |
 |---|---|---|
+| The feature is too big for one change | It spans more than three capabilities, or several of its acceptance criteria could ship on their own | The assessment proposes slices under Alternatives for product: which use cases and criteria go in each. Product splits the ticket; each slice gets its own definition. Never split by layer |
 | The assessment reads like a tech proposal | The investigation turned into design | Cut everything that chooses a solution. Keep what exists, what is unknown, what product must decide |
 | "The code already does X" turns out to be wrong | Copilot assumed | Ask for the path and the test, open them. Record assumptions as assumptions |
 | `/espec-` does not list `assess` | The repository was initialised with a toolkit older than v1.0.3 | Run `espec update` from the toolkit ([Updating later](setup-engineering.md#updating-later)) |

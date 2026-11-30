@@ -114,6 +114,20 @@ Input: `${input:source:Change name, ticket key or URL, or a pasted feature defin
    "Review the tech proposal. When approved, start a new chat or session and run
    `/espec:implementation <change-name>` there, so this conversation does not steer the code."
 
+## Size and dependencies
+
+Follow **Size, splitting and dependencies** in AGENTS.md.
+
+- After writing `tasks.md`, check the size signals: more than three capabilities, more than about
+  thirty tasks without the QA group, acceptance criteria that could ship on their own, work for more
+  than one team. When one holds, say which, propose the slices (by what a user can do, never by
+  layer) and ask whether to continue or to take the split to product. Never split on your own, and
+  never trim scope to fit.
+- `depends_on` in `.espec.yaml` lists the active changes this one builds on. Read each one's
+  `tech-proposal.md` and deltas, name it in Context with what this change needs from it, and add it
+  to `depends_on` when the user confirms a dependency you found. Do not write a delta against a
+  requirement a dependency adds or modifies: say that it waits for that change's archive.
+
 ## Lanes
 
 Read `lane:` in `.espec.yaml` (absent means standard) and follow **Lanes** in AGENTS.md.

@@ -28,6 +28,8 @@ Input: `${input:change:Change name (leave empty to pick from the active changes)
    one pull request carries the change folder and the code. Say so, and say that the reviewer approves
    by setting the status line to Approved in that pull request, which `espec validate` waits for.
    Never set the line yourself.
+   Dependencies: for every change in `depends_on`, read its `.espec.yaml`. One that is not
+   `implemented` or archived is a pause: name it and ask whether to wait or to build on its branch.
    Then compare the ticket, on every run. When a tool can reach the ticket named in `.espec.yaml`,
    fetch its description and compare it with `feature.md` from `# Feature:` down (a Jira description
    has no marker and no header line). Identical: say so, with the date. Different: show the

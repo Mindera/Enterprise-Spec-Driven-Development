@@ -239,6 +239,16 @@ Format and rules: [Bug fixes](../template/espec/AGENTS.md#bug-fixes). Ticket tem
 [GitHub Issues](../product-ai/ticket-templates/github-issue-bug-report.md). A worked report:
 [examples/changes/bill-171-fix-jpy-amounts-in-export/feature.md](../examples/changes/bill-171-fix-jpy-amounts-in-export/feature.md).
 
+## Size and dependencies
+
+A change is the unit of approval, review, acceptance and archive, so it has to stay readable. More
+than three capabilities, more than about thirty tasks, acceptance criteria that could ship on their
+own, or work for more than one team are signals to split. A split is by what a user can do, never by
+layer, and it happens on the ticket: the assessment proposes slices, product splits the ticket, and
+each slice gets its own definition and its own change. A change that builds on another active change
+names it in `.espec.yaml` as `depends_on`; it is implemented and archived after it. See
+[Size, splitting and dependencies](../template/espec/AGENTS.md#size-splitting-and-dependencies).
+
 ## Lanes
 
 The four phases are the standard lane. Two shorter lanes exist for changes that should not wait for

@@ -115,6 +115,21 @@ Active decision or supersedes it by name, with its reason. The full reasoning st
 `tech-proposal.md`. A project that already has an archive fills the log by running
 `/espec:archive-clean`, which lists the decisions that are missing.
 
+## How big can a change be?
+
+Small enough to be read in one sitting and accepted by trying it. More than three capabilities, more
+than about thirty tasks, acceptance criteria that could ship on their own, or work for more than one
+team are signals to split. Split by what a user can do, never by layer, and split the ticket: the
+assessment proposes the slices, product decides, and each slice gets its own definition and change.
+
+## This change needs another one that is not merged yet. What now?
+
+Name it: `depends_on: [proj-12-export-core]` in `.espec.yaml`, on one line. The tech proposal says
+what it needs from that change, implementation waits until it is implemented, and archive runs after
+it. `espec validate` fails a name that is neither an active nor an archived change. Two changes that
+edit the same requirement cannot both validate: the second writes its delta once the first is
+archived.
+
 ## Two changes edit the same requirement at the same time?
 
 Both deltas copy the requirement as it was when each proposal was written, so the second archive
