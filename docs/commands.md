@@ -2,7 +2,8 @@
 
 Five commands, one per step of the workflow, three read-only commands (a technical assessment and two
 inspections), a review command that starts the DiffCompass tour, a design-context command that
-runs the design step of the feature definition on its own, plus an optional CLI. Canonical names use a colon.
+runs the design step of the feature definition on its own, a baseline command for a codebase that is
+older than its specs, plus an optional CLI. Canonical names use a colon.
 In GitHub Copilot Chat the same command is typed with a dash, because prompt file names cannot
 contain `:`. Rovo and M365 Copilot have no slash commands. There the command is an agent you
 @-mention or a prompt you paste.
@@ -37,6 +38,7 @@ Only phase 1 runs in Rovo and M365 Copilot. Phases 2 to 4 need the repository an
 | `/espec:inspect-tech-proposal` | before 3 | QA, Engineering Manager, Architect | Change name | Nothing. A report and a ticket comment in the chat |
 | `/espec:review` | after 3 | Reviewer | Pull request number or URL, branch or change name. In a spec hub: code pull request URL and change name | Nothing. Launches the DiffCompass tour |
 | `/espec:design-context` | 1, before 2 | PM, Designer or developer, when the frames arrive after the definition | Change name, ticket key or Figma frame URLs | The design step of `/espec:feature-definition` on its own: the **UI design** and **Open questions** sections of `feature.md`. The ticket only on yes |
+| `/espec:baseline` | setup | Developer, on a capability that has code and no spec | Capability name, optionally the paths to read | A report under `espec/changes/archive/`. On confirmation, `espec/specs/<capability>/spec.md` |
 
 Every command ends with a usage line, such as `Usage: 3 premium requests (GitHub Copilot)`, so
 developers see what each run cost. When the tool does not show usage to the agent, the line says so
@@ -221,6 +223,23 @@ tour from `repos/<name>` and prints a brief to paste into the tour's Ask panel.
 
 It writes what people see and do, not component names, code or tokens. The tech proposal reads the
 linked frames for those.
+
+## /espec:baseline
+
+| | |
+|---|---|
+| GitHub Copilot | `/espec-baseline <capability> [paths or screens]` |
+| Prompt file | [template/.github/prompts/espec-baseline.prompt.md](../template/.github/prompts/espec-baseline.prompt.md) |
+| Who runs it | A developer who knows the capability, on a codebase that is older than its specs. One capability per run, starting with the one the next change touches. |
+| Input | A capability name in kebab-case, optionally followed by the paths or screens to read. |
+| Reads | `AGENTS.md`, `project.md`, `config.yaml`, the code and the tests of the capability. Runs the tests when the project's test command allows. |
+| Writes | `espec/changes/archive/YYYY-MM-DD-baseline-<capability>/baseline.md` from `espec/templates/baseline.md`: the evidence table, the questions for an owner, what was not read, the full proposed spec. On confirmation: `espec/specs/<capability>/spec.md`. |
+| Pauses when | The capability already has a spec, or an active change adds it: stops. After listing the entry points: asks what is missing. After the report: "Write the spec", "Write it without the Inferred scenarios" or "Report only". |
+| Output | The report, then on confirmation the spec and the result of `espec validate`. |
+
+The spec says what the code does today, not what it should do. Behaviour that looks unintended is a
+question for an owner and a bug report, never a requirement. Walkthrough:
+[Baseline an existing capability](guides/baseline.md).
 
 ## The espec CLI (optional)
 

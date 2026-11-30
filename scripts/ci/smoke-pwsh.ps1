@@ -11,7 +11,7 @@ try {
   Get-Content -Raw -LiteralPath (Join-Path $Work '.diffcompass.json') | ConvertFrom-Json | Out-Null
   Get-Content -Raw -LiteralPath (Join-Path $Work 'espec/templates/code-repo.diffcompass.json') | ConvertFrom-Json | Out-Null
   $prompts = @(Get-ChildItem -LiteralPath (Join-Path $Work '.github/prompts') -File)
-  if ($prompts.Count -ne 10) { throw "expected 10 prompt files, got $($prompts.Count)" }
+  if ($prompts.Count -ne 11) { throw "expected 11 prompt files, got $($prompts.Count)" }
   # Every prompt file has a command wrapper for GitHub Copilot CLI and Claude Code.
   foreach ($p in $prompts) {
     $wrapper = Join-Path $Work (".claude/commands/" + ($p.Name -replace '\.prompt\.md$', '.md'))
@@ -19,7 +19,7 @@ try {
     if (-not (Select-String -LiteralPath $wrapper -Pattern '^disable-model-invocation: true$' -Quiet)) { throw "$wrapper lacks disable-model-invocation" }
   }
   $wrappers = @(Get-ChildItem -LiteralPath (Join-Path $Work '.claude/commands') -File)
-  if ($wrappers.Count -ne 10) { throw "expected 10 command wrappers, got $($wrappers.Count)" }
+  if ($wrappers.Count -ne 11) { throw "expected 11 command wrappers, got $($wrappers.Count)" }
 
   Push-Location $Work
   try {

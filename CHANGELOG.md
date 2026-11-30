@@ -7,11 +7,35 @@ bumps to (see [AGENTS.md](AGENTS.md)). When a version is merged to `main`, the r
 To move a project to a version, check it out in the toolkit clone and run `espec update`:
 
 ```bash
-git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.31
+git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.32
 ~/espec/bin/espec update /path/to/your/repo
 ```
 
 Entries marked **Action** need something done in projects that update.
+
+## v1.0.32 (2026-11-30)
+
+A command to baseline a capability that is older than its specs:
+
+- **`/espec:baseline <capability>`** writes the first main spec of a capability that exists in the
+  code and has none. It lists the entry points, reads the code and the tests, and drafts one
+  requirement per behaviour. Every scenario cites the code that implements it and the test that
+  exercises it, and is marked Observed or Inferred. Behaviour that looks unintended, or that nothing
+  confirms, becomes a question for an owner, never a requirement.
+- It writes a report to `espec/changes/archive/YYYY-MM-DD-baseline-<capability>/baseline.md` with the
+  evidence, the questions, what was not read and the full proposed spec, and creates
+  `espec/specs/<capability>/spec.md` only on confirmation. The pull request carries both, so the CI
+  rule that main specs are never edited by hand still holds.
+- New files: the prompt `espec-baseline.prompt.md`, its command wrapper for GitHub Copilot CLI and
+  Claude Code, and `templates/baseline.md`. `espec/AGENTS.md` has a **Baseline rules** section. There
+  are now eleven commands.
+- `/espec:tech-proposal` suggests a baseline when it meets a capability that has behaviour in the code
+  and no main spec.
+- Docs: a new guide, `docs/guides/baseline.md`, the command reference, the setup guide, and the FAQ
+  entry on migrating an existing codebase, which now uses the command.
+- No CLI change. The smoke tests expect eleven prompt files and wrappers.
+- **Action:** run `espec update`, then restart the IDE: `/espec-baseline` appears with the other
+  commands.
 
 ## v1.0.31 (2026-11-30)
 

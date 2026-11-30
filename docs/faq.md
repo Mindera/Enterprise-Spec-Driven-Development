@@ -227,19 +227,17 @@ format check in CI.
 
 ## How do we migrate an existing codebase?
 
-Do not try to spec everything at once. Pick the capability the next feature will touch and write its
-baseline using the same evidence approach archive-clean uses: every requirement cites the code and
-tests that prove it. Do it as a change so the rule "never edit `espec/specs/` by hand" still holds:
+Do not try to spec everything at once. Pick the capability the next change will touch and run
+`/espec:baseline <capability>`. It reads the code and the tests, drafts one requirement per behaviour
+with the code and the test behind every scenario, sets aside what looks unintended as questions for
+an owner, and writes a report with the full proposed spec. On your confirmation it creates
+`espec/specs/<capability>/spec.md`. The pull request carries the spec and the report, so the rule
+"never edit `espec/specs/` by hand" still holds, and the next change writes MODIFIED and ADDED against
+a spec that exists.
 
-1. Create a change named `baseline-<capability>` with `espec/bin/espec new` or by hand.
-2. Ask Copilot to draft `specs/<capability>/spec.md` as a delta with a `## Purpose` and ADDED
-   requirements, from the code and tests. Review every requirement against the evidence.
-3. Put one task per scenario in `tasks.md`: "verify the code does this today". Check them as you
-   confirm.
-4. Archive. The main spec now exists, and the next real change writes MODIFIED and ADDED against it.
-
-Repeat capability by capability. A capability with no main spec yet is created by the first tech
-proposal that touches it, so the baseline can also grow as features arrive.
+Repeat capability by capability, as changes arrive. A capability with no main spec can also be
+created by the first tech proposal that touches it; the baseline is what lets that proposal say what
+it modifies. See [Baseline an existing capability](guides/baseline.md).
 
 ## Jira or GitHub Issues?
 

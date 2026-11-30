@@ -74,7 +74,8 @@ Three things to notice:
   the tech proposal, its inspection, the start of every implementation run, the code review and the
   archive, so a ticket edited after approval is seen before it is built on or closed.
 - Engineering never edits `espec/specs/` by hand. Main specs change only when a change is archived,
-  or when archive-clean runs and the user confirms its verdicts.
+  when archive-clean runs and the user confirms its verdicts, or when `/espec:baseline` writes the
+  first spec of a capability that already exists in the code, with evidence and on confirmation.
 - The next tech proposal starts by reading the main specs. That loop is what keeps the specs true.
 
 ## Phase 1: AI Assisted Feature Definition

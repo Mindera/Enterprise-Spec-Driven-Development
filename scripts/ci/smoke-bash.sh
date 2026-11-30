@@ -12,14 +12,14 @@ test -x "$WORK/espec/bin/espec"
 test -f "$WORK/.github/workflows/espec-validate.yml"
 python3 -m json.tool "$WORK/.diffcompass.json" >/dev/null
 python3 -m json.tool "$WORK/espec/templates/code-repo.diffcompass.json" >/dev/null
-[ "$(ls "$WORK/.github/prompts" | wc -l)" -eq 10 ] || { echo "expected 10 prompt files"; exit 1; }
+[ "$(ls "$WORK/.github/prompts" | wc -l)" -eq 11 ] || { echo "expected 11 prompt files"; exit 1; }
 # Every prompt file has a command wrapper for GitHub Copilot CLI and Claude Code.
 for p in "$WORK"/.github/prompts/espec-*.prompt.md; do
   n=$(basename "$p" .prompt.md)
   grep -q "^disable-model-invocation: true$" "$WORK/.claude/commands/$n.md" \
     || { echo "expected .claude/commands/$n.md with disable-model-invocation"; exit 1; }
 done
-[ "$(ls "$WORK/.claude/commands" | wc -l)" -eq 10 ] || { echo "expected 10 command wrappers"; exit 1; }
+[ "$(ls "$WORK/.claude/commands" | wc -l)" -eq 11 ] || { echo "expected 11 command wrappers"; exit 1; }
 
 cd "$WORK"
 
