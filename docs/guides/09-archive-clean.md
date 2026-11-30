@@ -85,6 +85,14 @@ one stands and tell the command: it updates `rollout` and `rollout_note` in the 
 `.espec.yaml`. A change that has sat at `pending` for months is a finding in itself: its behaviour is
 in the specs and on the main branch, and no user has it.
 
+The report ends with **Process health**: a table counted from the `.espec.yaml` files of the changes
+archived since the previous report and of the active ones, next to the previous report's figures.
+Changes archived by kind and lane, the median days from created to archived, urgent changes that
+missed their date, changes archived without acceptance or with open tasks, how the success metrics
+turned out, what is not live yet, and active changes that have not moved in thirty days. Read it with
+the team as a trend. It is about the process, never about people, and none of its numbers is a
+target.
+
 The report is written to `espec/changes/archive/YYYY-MM-DD-archive-clean/cleanup.md` and shown in
 the chat. Then it stops.
 

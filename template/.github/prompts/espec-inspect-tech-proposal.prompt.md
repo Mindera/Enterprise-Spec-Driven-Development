@@ -73,6 +73,14 @@ Input: `${input:change:Change name under espec/changes/ (leave empty to pick fro
     findings with Blocking or Advisory, the verdict, and the comment for the ticket. When the user asks,
     save it to `espec/changes/<change-name>/inspections/YYYY-MM-DD-inspect-tech-proposal.md`.
 
+## Security and privacy
+
+The proposal says who may do what, which data is involved and where it goes, and what could be
+abused, or why the change has no security or privacy impact: under Non-functional requirements, or in
+Approach for the short forms. Missing on a change that touches authentication, authorisation,
+personal data, payments, files users upload or download, or an interface to another system: a
+blocking finding. Missing elsewhere: advisory.
+
 ## Size and dependencies
 
 Check the size signals of **Size, splitting and dependencies** in AGENTS.md against the files: the
