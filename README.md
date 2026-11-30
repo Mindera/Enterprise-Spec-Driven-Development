@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="./VERSION"><img alt="Version: v1.0.29" src="https://img.shields.io/badge/version-v1.0.29-orange.svg?style=flat-square"></a>
+  <a href="./VERSION"><img alt="Version: v1.0.30" src="https://img.shields.io/badge/version-v1.0.30-orange.svg?style=flat-square"></a>
   <a href="./LICENSE.md"><img alt="License: Sustainable Use 1.0" src="https://img.shields.io/badge/License-Sustainable%20Use%201.0-blue.svg?style=flat-square"></a>
   <img alt="GitHub Copilot" src="https://img.shields.io/badge/Developers-GitHub%20Copilot-24292f?style=flat-square">
   <img alt="Rovo" src="https://img.shields.io/badge/Product-Rovo-0052cc?style=flat-square">
@@ -168,7 +168,9 @@ the specs by hand. It closes the loop with product first: phase 3
 ends with an acceptance request on the ticket, the archive waits for product's "Accepted", and every
 success metric in the definition gets a date on which someone reads the number. `archive-clean` goes
 further: it searches the specs for anything the code no longer does, proposes keep, update or purge
-with evidence, applies what you confirm, and lists the changes whose metrics are due for review.
+with evidence, applies what you confirm, and lists the changes whose metrics are due for review. The technology
+decisions of every archived change go into one decision log, so the next proposal builds on them
+instead of deciding again.
 
 Three read-only commands sit between the phases. `/espec:inspect-feature-definition` checks a ticket
 for missing information before engineering starts: hows outside the forced notes, use cases and edge
@@ -296,7 +298,7 @@ Your repo also gets its own copy of the validator in `espec/bin` and a GitHub Ac
 runs it on every pull request, so format rules are checked without any dependency
 on this toolkit. Then name your tech proposal approvers in CODEOWNERS
 ([engineering setup, step 5](docs/guides/setup-engineering.md#step-5-protect-approval-and-the-main-specs)).
-To pin a version, check out its tag (`git -C ~/espec checkout v1.0.29`) before `init` or `update`.
+To pin a version, check out its tag (`git -C ~/espec checkout v1.0.30`) before `init` or `update`.
 
 ### Product and design
 
@@ -358,6 +360,7 @@ your-repo/
     ├── project.md                         # Your stack, teams, traps
     ├── config.yaml                        # Ticket system, review and security tools, rules, archive settings
     ├── specs/<capability>/spec.md         # The system as it is today
+    ├── decisions.md                       # Technology decisions, one row each, written at archive
     ├── changes/<change-name>/             # feature.md · tech-proposal.md · specs/ · tasks.md · pull-request.md
     │   ├── security-report.md             # Mobile apps: the security findings, only when there are some
     │   └── inspections/                   # The assessment the proposal builds on; other reports on request
@@ -384,7 +387,7 @@ Questions, bugs and ideas go to [GitHub Issues](https://github.com/Mindera/Enter
 Pull requests are welcome. Keep the README simple and the prompts shorter than the documents they
 produce.
 
-The current version is **v1.0.29**, kept in [`VERSION`](VERSION). Every change bumps the last number
+The current version is **v1.0.30**, kept in [`VERSION`](VERSION). Every change bumps the last number
 (`vX.Y.Z` → `vX.Y.Z+1`) and adds an entry to the [changelog](CHANGELOG.md); every version merged to
 `main` is tagged and released. See [`AGENTS.md`](AGENTS.md) for the rules every contributor and every
 AI assistant follows.

@@ -73,6 +73,12 @@ ticket. It never fills in a number itself, and a change still waiting for its re
 for pruning. A metric that was not met is a product decision, not a defect: the comment asks what
 follows.
 
+The report also keeps `espec/decisions.md` true. It lists the archived changes whose decisions are
+missing from the log, with the rows it would add: confirm them and they are added. That is how a
+project that adopts the log later fills it from its archive. Rows of a purged capability become
+Retired, rows of a reverted change become Reverted, and no row is ever deleted, also when the change
+folder it came from is pruned.
+
 The same goes for rollouts. The report lists the archived changes whose `rollout` is `pending`,
 `partial` or `withdrawn`, oldest first, each with its note. Ask whoever runs the release where each
 one stands and tell the command: it updates `rollout` and `rollout_note` in the archived

@@ -7,11 +7,36 @@ bumps to (see [AGENTS.md](AGENTS.md)). When a version is merged to `main`, the r
 To move a project to a version, check it out in the toolkit clone and run `espec update`:
 
 ```bash
-git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.29
+git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.30
 ~/espec/bin/espec update /path/to/your/repo
 ```
 
 Entries marked **Action** need something done in projects that update.
+
+## v1.0.30 (2026-11-30)
+
+Technology decisions survive the archive:
+
+- **Decision log.** `espec/decisions.md` holds one row per technology decision (`D-n`) and per forced
+  note a proposal overrode: what was chosen, what was rejected and why, the capabilities, the source
+  change and a status. `espec/AGENTS.md` has a new section, **Decision log**, with the rules.
+- `/espec:archive` writes the rows before it moves the folder, and creates the file from the new
+  `templates/decisions.md` on the first archive.
+- `/espec:tech-proposal` reads the rows for the capabilities it touches before it decides. It follows
+  an Active decision or supersedes it in the open: the new `D-n` carries a **Supersedes** line naming
+  the earlier change and id, and why. At archive the earlier row becomes Superseded.
+- `/espec:inspect-tech-proposal` reports a `D-n` that contradicts an Active decision without
+  superseding it as a blocking finding.
+- `/espec:archive-clean` lists the archived changes whose decisions are missing from the log and adds
+  them on confirmation, marks the rows of a purged capability Retired and of a reverted change
+  Reverted, and keeps the rows when a change folder is pruned. No row is ever deleted.
+- Worked example: `examples/decisions.md`.
+- Docs: the workflow, guides 04, 08 and 09, the command reference, the conventions page, the README
+  and a FAQ entry.
+- No CLI or validator change.
+- **Action:** run `espec update`. To fill the log from changes already archived, run
+  `/espec:archive-clean` and confirm the rows it lists. Until then the log starts with the next
+  archive.
 
 ## v1.0.29 (2026-11-27)
 

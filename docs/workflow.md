@@ -150,7 +150,7 @@ the old one and says which blocking findings were resolved and how.
 | Command | `/espec:tech-proposal` |
 | Who | Developer writes. QA contributes the test strategy. Engineering Manager or Architect reviews. |
 | Tool | GitHub Copilot: `/espec-tech-proposal <ticket key, URL or change name>`. |
-| Inputs | The ticket (fetched through an Atlassian or GitHub MCP server, or pasted), the technical assessment (its saved report, or the comment on the ticket), `espec/project.md`, `espec/config.yaml`, the main specs in `espec/specs/`, and the code. |
+| Inputs | The ticket (fetched through an Atlassian or GitHub MCP server, or pasted), the technical assessment (its saved report, or the comment on the ticket), `espec/project.md`, `espec/config.yaml`, the main specs in `espec/specs/`, the decision log `espec/decisions.md`, and the code. |
 | Outputs | `espec/changes/<change-name>/` holding `feature.md` (imported), `tech-proposal.md`, delta specs under `specs/<capability>/spec.md`, `tasks.md`, the assessment it builds on under `inspections/`, and `.espec.yaml` with `status: proposed`. In the chat, a coverage report: how much of the feature definition the proposal covers, id by id. |
 | Exit criteria | **Approved**: the reviewer sets the status line in `tech-proposal.md` to Approved. Every `FT-n` is marked Accepted or Overridden. The traceability table covers every UC, EC and AC. Every blocking finding of the technical assessment is resolved and every dependency it listed has a home in the proposal. No blocking Question for Product is open. Every MODIFIED and REMOVED requirement carries a base stamp (`espec stamp`). `/espec:inspect-tech-proposal` returns Approve. |
 | Hand-off | **Questions for Product** are pasted as a ticket comment. Product answers in the ticket and updates the description. Engineering re-imports and revises. |
@@ -197,7 +197,7 @@ approval.
 | Who | Developer. |
 | Tool | GitHub Copilot: `/espec-archive <change-name>` and `/espec-archive-clean [capability]`. |
 | Inputs | An implemented change, merged and accepted by product on the ticket. For clean: every main spec, the archive, the code and the tests. |
-| Outputs | Archive: main specs updated from the deltas, the change folder moved to `espec/changes/archive/YYYY-MM-DD-<change-name>/`, a release note. Clean: `cleanup.md` with keep / update / purge verdicts and evidence, applied only on confirmation. |
+| Outputs | Archive: main specs updated from the deltas, the change folder moved to `espec/changes/archive/YYYY-MM-DD-<change-name>/`, the change's technology decisions added to `espec/decisions.md`, a release note. Clean: `cleanup.md` with keep / update / purge verdicts and evidence, applied only on confirmation. |
 | Exit criteria | **Archived**: `.espec.yaml` says `archived`, names who accepted the result and when (or why it was archived without acceptance), says where the change is live (`rollout`), and holds the date the success metrics are due. No delta headings remain in the main specs, every requirement still has a scenario. |
 | Hand-off | The release note is pasted as a ticket comment: what shipped, which specs changed, what was deferred, who accepted, and the success metrics to check after release with their dates. The ticket is closed. |
 

@@ -392,6 +392,24 @@ holds only `.espec.yaml`, with `declared_by` and `catch_up_by`, until the record
 written, and `espec validate` fails once that date has passed. See
 [Lanes](../template/espec/AGENTS.md#lanes) and [Small and urgent changes](guides/lanes.md).
 
+## Decision log
+
+`espec/decisions.md` holds one row per technology decision (`D-n`) and per overridden forced note of
+every archived change: date, what was decided, what was chosen, what was rejected and why, the
+capabilities, the source change and id, and a status.
+
+| Status | Meaning |
+|---|---|
+| Active | The decision holds. A tech proposal follows it, or supersedes it in the open |
+| Superseded by `<change>, D-n` | A later decision replaced it. Set at that change's archive |
+| Reverted | The change that took it was rolled back |
+| Retired | The capability it was about is gone |
+
+Archive writes the rows, the tech proposal reads them before deciding, the inspection reports a
+`D-n` that contradicts an Active row without a **Supersedes** line as blocking, and archive-clean
+adds rows that are missing. A row is never deleted. See
+[Decision log](../template/espec/AGENTS.md#decision-log-especdecisionsmd).
+
 ## Archive merge order and conflicts
 
 Archive applies each delta to its main spec in a fixed order, so that one delta can rename a

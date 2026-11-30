@@ -43,7 +43,10 @@ Input: `${input:change:Change name under espec/changes/ (leave empty to pick fro
    review with Accepted or Overridden and a reason. An overridden note must say how the need behind it
    is met.
 
-6. **Check the decisions.** Every `D-n` lists alternatives and why they lost. A decision that restates
+6. **Check the decisions.** Read `espec/decisions.md` when it exists. A `D-n` that contradicts an
+   Active row for the same capability without a **Supersedes** line is a blocking finding; one that
+   supersedes without saying why the earlier reasoning no longer holds is advisory. Every `D-n` lists
+   alternatives and why they lost. A decision that restates
    the choice as its reason is a finding.
 
 7. **Check constraints and metrics.** Every item under Constraints and Success metrics in `feature.md`

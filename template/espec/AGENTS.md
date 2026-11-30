@@ -64,6 +64,7 @@ espec/
 ├── .toolkit-version              # The toolkit version, written by init and update
 ├── project.md                    # Project context: stack, conventions, ticketing, teams
 ├── config.yaml                   # Ticket system, rules, archive settings
+├── decisions.md                  # Technology decisions, one row each, written at archive
 ├── specs/                        # The system as it is today (one folder per capability)
 │   └── <capability>/
 │       └── spec.md
@@ -249,6 +250,7 @@ separate `design.md` or `ui-design.md`.
 - **Choice:** <what>
 - **Why:** <reason>
 - **Alternatives considered:** <what else and why not>
+- **Supersedes:** <change-name, D-n: only when this replaces a decision in espec/decisions.md, with why>
 
 ## Forced technical notes review
 <!-- One row per FT-n in feature.md. Omit the section when there are none. -->
@@ -990,6 +992,33 @@ A rollback is never a hand edit of `espec/specs/`. The change that was rolled ba
 it is the record of what was tried. Its success metrics are recorded as not measured, with the
 reason.
 
+## Decision log (`espec/decisions.md`)
+
+A tech proposal explains why the system is built the way it is. Once archived, that reasoning sits in
+one folder among many, and the next proposal decides again without it. The decision log keeps it in
+reach: one line per technology decision, written at archive.
+
+```markdown
+| Date | Decision | Chosen | Rejected, and why | Capabilities | Source | Status |
+|------|----------|--------|-------------------|--------------|--------|--------|
+| 2026-10-24 | Where invoice exports run | The existing PostgreSQL job queue | Synchronous streaming (blocks for minutes); a message broker (a new surface for one job type) | invoice-export | bill-142-invoice-csv-export, D-1 | Active |
+```
+
+- `/espec:archive` adds one row per `D-n` of the change, and one per forced note the proposal
+  overrode, newest first. It creates the file from `templates/decisions.md` when it does not exist.
+  Source names the change and the id; the archived `tech-proposal.md` holds the full reasoning.
+- `/espec:tech-proposal` reads the rows for the capabilities it touches before it decides anything. It
+  follows an Active decision, or replaces it in the open: the new `D-n` says "Supersedes <change>,
+  D-n" and why the earlier reasoning no longer holds. At archive the earlier row's Status becomes
+  "Superseded by <change>, D-n".
+- `/espec:inspect-tech-proposal` reports a `D-n` that contradicts an Active decision without
+  superseding it as a blocking finding.
+- Status is Active, Superseded by a named change and id, Reverted (the change was rolled back) or
+  Retired (the capability is gone). A row is never deleted, also when its change folder is pruned.
+- A cancelled change adds no rows. `/espec:archive-clean` lists the archived changes whose decisions
+  are missing from the log and adds them on confirmation. That is also how a project that adopts the
+  log later fills it.
+
 ## Archive rules (`/espec:archive`)
 
 1. Refuse to archive with unchecked tasks unless the user confirms and the reason is recorded.
@@ -1018,6 +1047,7 @@ reason.
    due, as **Product acceptance and success metrics** says. Never record an acceptance nobody gave.
 10. Record where the change is live as `rollout` and `rollout_note`, as **Merged, live and rolled
     back** says. A change whose code was reverted is not archived as shipped: follow **Rolling back**.
+11. Add the change's decisions to `espec/decisions.md`, as **Decision log** says.
 
 ## Archive clean rules (`/espec:archive-clean`)
 
@@ -1043,6 +1073,9 @@ The goal is a `espec/specs/` folder that describes only what the system does tod
    stands now, and record only what the user answers. Code behind a flag that is off is still
    evidence for Keep. A requirement whose change is `rollout: reverted` and whose code is gone is a
    Purge, with that change as the evidence.
+10. Keep `espec/decisions.md` true: list the archived changes whose decisions it lacks and add them on
+    confirmation, mark the rows of a purged capability Retired, and never delete a row, also when its
+    change folder is pruned.
 
 ## Coverage report
 
