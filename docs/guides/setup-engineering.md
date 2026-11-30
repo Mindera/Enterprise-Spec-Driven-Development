@@ -303,6 +303,10 @@ go into `config.yaml` (rules and context), `project.md`, and `copilot-instructio
 does change a toolkit file must mark it as modified, as the [licence](../../LICENSE.md) requires, and
 re-apply the change after every update.
 
+A file the toolkit renamed or dropped stays in your repository. `update` reports each one as
+`orphaned` and never deletes it: remove it yourself, unless it is a prompt or a template your team
+added.
+
 `update` also never brings new lines into the files that are yours after init. After an update,
 compare `config.yaml` and `copilot-instructions.md` with the same files in `~/espec/template/` and copy
 in what is new by hand; the changelog's **Action** entries say when.
@@ -322,8 +326,15 @@ in what is new by hand; the changelog's **Action** entries say when.
 ## Verify the setup
 
 ```bash
+espec/bin/espec doctor
+```
+
+```bash
 espec/bin/espec validate
 ```
+
+- `doctor` reports every file espec needs as present, and warns about what is still to fill in:
+  `project.md`, `config.yaml`, a CODEOWNERS file for the approvers.
 
 - Prints "Main specs: none yet" (or your specs) and `0 failures`.
 - `/espec-` shows eleven commands in Copilot Chat in agent mode.

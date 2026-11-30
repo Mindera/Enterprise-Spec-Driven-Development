@@ -40,6 +40,7 @@
 | Urgent changes past their catch_up_by | | |
 | Archived without acceptance | | |
 | Archived with open tasks | | |
+| Archived with deferred work and no follow-up | | |
 | Success metrics: met, partly met, not met, not measured | | |
 | Metrics reviews overdue | | |
 | Changes not live for everyone yet (oldest) | | |

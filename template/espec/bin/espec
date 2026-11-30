@@ -31,12 +31,16 @@ Usage: espec <command> [arguments]
 
   init [dir]                 Copy the espec template into a repository (never overwrites existing files)
   update [dir]               Refresh the managed files: prompts, command wrappers, instructions, workflow, AGENTS.md,
-                             templates, espec/bin, espec/LICENSE.md and espec/.toolkit-version
+                             templates, espec/bin, espec/LICENSE.md and espec/.toolkit-version. Reports managed
+                             files the toolkit no longer ships; never deletes them
                              (init and update run from the toolkit checkout; the other commands work from espec/bin in a project)
   new <name> [options] [dir] Start a change under espec/changes/<name>
                              (options: --ticket KEY, --title "Title", --kind feature|bug,
                              --lane small|urgent, --declared-by NAME for the urgent lane)
-  list [dir]                 Show active changes with status, ticket, task progress and lane
+  list [dir]                 Show active changes with status, ticket, task progress, lane and dependencies,
+                             and the archived changes that are not live for everyone yet
+  doctor [dir]               Check that a project is set up: the files espec needs, project.md and config.yaml
+                             filled in, the validate workflow, CODEOWNERS
   validate [name] [dir]      Check one change, or every active change, plus the main specs
   stamp <name> [--rebase] [dir]
                              Record in each MODIFIED and REMOVED requirement of a change the version of the main
@@ -147,8 +151,23 @@ cmd_update() {
       echo "  updated    $rel"
     fi
   done
+  # A managed file the toolkit no longer ships stays in the project: say so, never delete it.
+  orphans "$dir" | while IFS= read -r rel; do
+    echo "  orphaned   $rel (not in the toolkit any more: delete it unless the project added it)"
+  done
   record_toolkit "$dir"
   echo "Done. copilot-instructions.md, CODEOWNERS, project.md, config.yaml, specs/ and changes/ were not touched."
+}
+
+# orphans DIR: files in DIR that match the managed patterns and that the toolkit does not ship.
+orphans() {
+  local dir="$1" f rel
+  for f in "$dir"/.github/prompts/espec-*.prompt.md "$dir"/.claude/commands/espec-*.md \
+           "$dir"/.github/workflows/espec-*.yml "$dir"/espec/templates/* "$dir"/espec/bin/*; do
+    [ -f "$f" ] || continue
+    rel="${f#"$dir"/}"
+    [ -f "$TEMPLATE_DIR/$rel" ] || echo "$rel"
+  done
 }
 
 cmd_version() {
@@ -256,7 +275,7 @@ cmd_new() {
 }
 
 cmd_list() {
-  local dir="${1:-.}" d name status ticket tasks lane n=0 archived=0
+  local dir="${1:-.}" d name status ticket tasks lane deps r note first=1 n=0 archived=0
   need_project "$dir"
   printf '%-36s %-13s %-18s %-9s %s\n' NAME STATUS TICKET TASKS LANE
   for d in "$dir"/espec/changes/*/; do
@@ -268,6 +287,8 @@ cmd_list() {
     if [ -f "$d/tasks.md" ]; then tasks=$(task_counts "$d/tasks.md" | awk '{ print $1 "/" $2 }'); else tasks="no tasks"; fi
     lane=$(change_lane "$d")
     [ "$lane" != urgent ] || lane="urgent, paper due $(yaml_value "$d/.espec.yaml" catch_up_by)"
+    deps=$(yaml_value "$d/.espec.yaml" depends_on); deps=${deps#\[}; deps=${deps%\]}
+    [ -z "$deps" ] || lane="$lane; needs $deps"
     printf '%-36s %-13s %-18s %-9s %s\n' "$name" "${status:-?}" "${ticket:--}" "$tasks" "$lane"
     n=$((n + 1))
   done
@@ -275,6 +296,67 @@ cmd_list() {
   for d in "$dir"/espec/changes/archive/*/; do [ ! -d "$d" ] || archived=$((archived + 1)); done
   echo
   echo "$n active change(s), $archived archived."
+  # Merged is not live: name the archived changes that are still rolling out, or were turned off.
+  for d in "$dir"/espec/changes/archive/*/; do
+    [ -d "$d" ] || continue
+    r=$(yaml_value "$d/.espec.yaml" rollout)
+    case "$r" in pending|partial|withdrawn) ;; *) continue ;; esac
+    if [ "$first" -eq 1 ]; then echo; echo "Archived, not live for everyone yet:"; first=0; fi
+    note=$(yaml_value "$d/.espec.yaml" rollout_note); note=${note#\"}; note=${note%\"}
+    printf '  %-44s %-10s %s\n' "$(basename "$d")" "$r" "$note"
+  done
+}
+
+# ---------------------------------------------------------------- doctor
+
+# doctor DIR: is the project set up? The files espec needs, the two files the team fills in, and the
+# pieces that make validation and approval binding. Only a missing file is a failure.
+cmd_doctor() {
+  local dir="${1:-.}" f p n=0 sys
+  need_project "$dir"
+  echo "espec doctor: $dir"
+  for f in espec/AGENTS.md espec/project.md espec/config.yaml espec/bin/espec espec/templates/feature.md \
+           espec/templates/tech-proposal.md espec/templates/tasks.md espec/templates/espec.yaml \
+           espec/templates/pull-request.md; do
+    if [ -f "$dir/$f" ]; then ok "$f"; else bad "$f is missing. Run espec update from the toolkit"; fi
+  done
+  if [ -f "$dir/espec/.toolkit-version" ]; then
+    ok "toolkit version v$(tr -d '\r\n' < "$dir/espec/.toolkit-version")"
+  else
+    warn "espec/.toolkit-version is missing: run espec update from the toolkit to record the version"
+  fi
+  for p in "$dir"/.github/prompts/espec-*.prompt.md; do
+    [ -f "$p" ] || continue
+    n=$((n + 1)); f=$(basename "$p" .prompt.md)
+    [ -f "$dir/.claude/commands/$f.md" ] ||
+      warn ".claude/commands/$f.md is missing: GitHub Copilot CLI and Claude Code cannot run /$f"
+  done
+  if [ "$n" -gt 0 ]; then ok "$n command prompt files in .github/prompts"
+  else bad "no espec prompt files in .github/prompts. Run espec update from the toolkit"; fi
+  if [ -f "$dir/.github/workflows/espec-validate.yml" ]; then ok "the validate workflow is in .github/workflows"
+  else warn ".github/workflows/espec-validate.yml is missing: nothing validates pull requests"; fi
+  if [ -f "$dir/espec/project.md" ] && grep -q 'What this repository is, who uses it' "$dir/espec/project.md"; then
+    warn "espec/project.md still holds the template text: fill it in"
+  fi
+  if [ -f "$dir/espec/config.yaml" ]; then
+    if grep -Eq 'your-company|your-org/your-repo|Describe the product in two sentences' "$dir/espec/config.yaml"; then
+      warn "espec/config.yaml still holds template values: set the ticket system and the context"
+    fi
+    sys=$(awk '/^tickets:/ { t = 1; next } t && /^[^ \t#]/ { t = 0 }
+      t && /^[ \t]+system:/ { sub(/^[ \t]+system:[ \t]*/, ""); sub(/[ \t]+#.*$/, ""); sub(/[ \t\r]+$/, ""); print; exit }' "$dir/espec/config.yaml")
+    case "$sys" in
+      jira|github|azure-devops) ok "tickets.system is $sys" ;;
+      *) warn "tickets.system in espec/config.yaml is '$sys': use jira, github or azure-devops" ;;
+    esac
+  fi
+  f=""
+  for p in CODEOWNERS .github/CODEOWNERS docs/CODEOWNERS; do [ ! -f "$dir/$p" ] || f="$p"; done
+  if [ -z "$f" ]; then warn "no CODEOWNERS file: nothing makes the Approved line of a tech proposal binding"
+  elif grep -q 'espec' "$dir/$f"; then ok "$f names owners for espec paths"
+  else warn "$f names no owner for espec paths: add the tech proposal approvers"; fi
+  echo
+  echo "$CHECKS checks, $FAILS failures"
+  [ "$FAILS" -eq 0 ] || exit 1
 }
 
 # ---------------------------------------------------------------- validate
@@ -480,8 +562,8 @@ validate_meta() {
   if [ ! -f "$f" ]; then bad ".espec.yaml missing"; return 0; fi
   status=$(yaml_value "$f" status)
   case "$status" in
-    defined|proposed|in-progress|implemented|archived|cancelled) ok ".espec.yaml: status is '$status'" ;;
-    *) bad ".espec.yaml: status '$status' must be one of defined, proposed, in-progress, implemented, archived, cancelled" ;;
+    draft|defined|proposed|in-progress|implemented|archived|cancelled) ok ".espec.yaml: status is '$status'" ;;
+    *) bad ".espec.yaml: status '$status' must be one of draft, defined, proposed, in-progress, implemented, archived, cancelled" ;;
   esac
   case "$(yaml_value "$f" kind)" in
     ""|feature|bug) ;;
@@ -710,6 +792,10 @@ validate_change() {
   local c="$1" dir="$2" specs spec
   echo "Change: $(basename "$c")"
   validate_meta "$c"
+  if [ "$(yaml_value "$c/.espec.yaml" status)" = draft ]; then
+    echo "  - draft: the definition is still being written, nothing else is checked until status is defined"
+    return 0
+  fi
   if [ "$(change_lane "$c")" = urgent ] && [ ! -f "$c/feature.md" ]; then
     echo "  - urgent lane: the paper is not written yet, nothing else to check"
     return 0
@@ -853,6 +939,7 @@ case "$cmd" in
   update)   cmd_update "$@" ;;
   new)      cmd_new "$@" ;;
   list)     cmd_list "$@" ;;
+  doctor)   cmd_doctor "$@" ;;
   validate) cmd_validate "$@" ;;
   stamp)    cmd_stamp "$@" ;;
   repos)    cmd_repos "$@" ;;

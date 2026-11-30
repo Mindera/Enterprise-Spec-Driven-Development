@@ -127,7 +127,9 @@ Input: `${input:change:Change name (leave empty to pick from the active changes)
    endpoint, data model element, rollout step and forced note gets a row, "As proposed" or the
    difference with its reason. One row per acceptance criterion under Behaviour delivered, each with
    the file a reviewer opens first and the test and `Q.n` task that verify it. A reader must be able to
-   understand the change without opening the code. Print the file, and the command to use it:
+   understand the change without opening the code. Every item you list as deferred, and every task
+   still open, names where it continues: a ticket, another change, or "dropped" with who agreed. Ask
+   for the destination; write "no destination yet" when the user has none, never invent a ticket. Print the file, and the command to use it:
    `gh pr create --body-file espec/changes/<change-name>/pull-request.md`.
 
 11. **Assess coverage.** Re-read `feature.md`, `tech-proposal.md`, every file under `specs/`,

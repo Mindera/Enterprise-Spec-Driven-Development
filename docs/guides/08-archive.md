@@ -105,6 +105,13 @@ It then reads the Success metrics of `feature.md` and asks for a date wherever t
 none. The latest date goes to `.espec.yaml` as `metrics_review_due`.
 [Archive clean](09-archive-clean.md) lists the change when that date has passed.
 
+### Deferred work
+
+Every item the pull request description lists as deferred, and every task still open, has to say
+where it continues: a ticket, another change, or "dropped" with who agreed. The command pauses on one
+that does not, records the destinations as `follow_ups` in `.espec.yaml`, and lists them in the
+release note. Work that was left undone stays findable after the change is closed.
+
 ### Where it is live
 
 Merged is not live. The command reads the Rollout section of `pull-request.md` and asks where the

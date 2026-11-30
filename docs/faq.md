@@ -130,6 +130,13 @@ it. `espec validate` fails a name that is neither an active nor an archived chan
 edit the same requirement cannot both validate: the second writes its delta once the first is
 archived.
 
+## Something is off with our setup. Where do I look?
+
+Run `espec/bin/espec doctor`. It checks that the files espec needs are there, that every command has
+its wrapper, that the validate workflow is in place, that `project.md` and `config.yaml` are filled
+in, and that a CODEOWNERS file names the approvers. After an update, `espec update` also reports
+files the toolkit no longer ships as orphaned, so you can remove them.
+
 ## Two changes edit the same requirement at the same time?
 
 Both deltas copy the requirement as it was when each proposal was written, so the second archive

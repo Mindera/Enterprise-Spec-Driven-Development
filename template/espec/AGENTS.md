@@ -89,7 +89,7 @@ espec/
 │       └── YYYY-MM-DD-archive-clean/
 │           └── cleanup.md
 ├── templates/                    # Blank files the commands start from
-└── bin/                          # espec validate, new, list, stamp, repos, version (copied by init, refreshed by update)
+└── bin/                          # espec validate, new, list, doctor, stamp, repos, version (copied by init, refreshed by update)
 ```
 
 `<capability>` is a kebab-case name for a durable system behaviour (`invoice-export`, `user-auth`),
@@ -920,7 +920,7 @@ ticket: PROJ-123                 # Jira key or GitHub issue URL
 title: Export invoices as CSV
 kind: feature                    # feature | bug
 lane: standard                   # standard | small | urgent (see Lanes)
-status: defined                  # defined | proposed | in-progress | implemented | archived | cancelled
+status: defined                  # draft | defined | proposed | in-progress | implemented | archived | cancelled
 created: 2026-10-24
 owners:
   product: <name>
@@ -933,6 +933,7 @@ catch_up_by: 2026-10-31          # urgent lane only: the date the paper is due
 archived: 2026-11-02             # set by /espec:archive
 archived_with_open_tasks: ""     # set by /espec:archive when the user chose to archive early, with the reason
 archived_without_sync: ""        # set by /espec:archive when the deltas were not applied, with the reason
+follow_ups: []                   # set by /espec:archive: the tickets or changes that carry the deferred work
 accepted_by: <name>              # set by /espec:archive: who accepted the result
 accepted: 2026-11-01             # the date of the acceptance
 archived_without_acceptance: ""  # set by /espec:archive when nobody accepted, with the reason
@@ -945,6 +946,8 @@ cancelled: 2026-11-02            # set by /espec:archive when the change will no
 cancelled_reason: ""             # why, set together with cancelled
 ```
 
+- `draft`: the change folder exists and the definition is still being written. `espec new` starts
+  here. `espec validate` checks `.espec.yaml` and nothing else, so a draft can be committed.
 - `defined`: `feature.md` exists and is marked Ready for tech proposal.
 - `proposed`: `tech-proposal.md`, `specs/` (or `skip_specs`) and `tasks.md` exist. Approval is the
   **Status: Approved** line in `tech-proposal.md`, set by the reviewer. Implementation does not start
@@ -1011,6 +1014,18 @@ Reply "Accepted", or say which criterion is not as defined.
   is never listed for pruning.
 - A metric that was not met is a product decision, not a defect. The comment asks product what
   follows: nothing, a new ticket, or a rollback.
+
+### Deferred work and spikes
+
+Work a change leaves undone does not disappear at archive.
+
+- Every item deferred in `pull-request.md`, and every task still open, names where it continues: a
+  ticket, another change, or "dropped", with who agreed. `/espec:implementation` asks for it when it
+  writes the description, and `/espec:review` reports an item that has none.
+- `/espec:archive` pauses on a deferred item with no destination. It records the destinations in
+  `.espec.yaml` as `follow_ups`, on one line, and lists them in the release note.
+- A spike the proposal runs as a task records its result in the task line. A result that changes a
+  decision sets the proposal back to In review, like any change to an approved design.
 
 ## Merged, live and rolled back
 

@@ -33,7 +33,8 @@ Input: `${input:source:Change name, ticket key or URL, or a pasted feature defin
 2. **Check readiness.** Re-read `feature.md` from disk. When a tool can reach the ticket named in
    `.espec.yaml`, compare its description with `feature.md` from `# Feature:` down; when they differ,
    show the difference and ask which wins before going on: the ticket's text replaces `feature.md`, or
-   `feature.md` is printed to put back on the ticket. Run the review checklist from the feature
+   `feature.md` is printed to put back on the ticket. A change at `status: draft` is not ready by
+   definition: say so. Run the review checklist from the feature
    definition prompt, or the bug readiness check from AGENTS.md for a bug. When the definition is not
    Ready for tech proposal, list the gaps and ask whether to continue anyway. When continuing, every
    gap becomes a line under **Questions for Product**.

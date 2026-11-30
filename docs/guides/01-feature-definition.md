@@ -127,7 +127,8 @@ A developer with an idea and no product owner yet runs, in Copilot Chat:
 ```
 
 Draft mode runs the same interview. The result is stored at
-`espec/changes/<change-name>/feature.md` with a `.espec.yaml`. Paste it into a ticket so product can
+`espec/changes/<change-name>/feature.md` with a `.espec.yaml`. Until the definition is ready the
+change is at `status: draft`, which `espec validate` accepts, so work in progress can be committed. Paste it into a ticket so product can
 own it. A definition nobody from product has read is still a draft, whatever the status line says.
 
 The same command with a ticket key or URL runs Import mode: it fetches the ticket (or asks for a

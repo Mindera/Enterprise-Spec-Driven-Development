@@ -29,6 +29,10 @@ Input: `${input:change:Change name (leave empty to pick from the active changes)
      not built: name it in the release note as not part of this change, which needs a change of its
      own. A stale ticket: offer to update its description from `feature.md`, on yes only. The ticket
      is never closed on a description that differs from what shipped without someone having seen it.
+   - **Deferred work.** Every item deferred in `pull-request.md`, and every task still open, names
+     where it continues: a ticket, another change, or "dropped" with who agreed. One with no
+     destination is a pause: ask. Record the tickets and changes as `follow_ups: [a, b]` in
+     `.espec.yaml`, on one line, and list them in the release note.
    - **Dependencies.** A change in `depends_on` that is still under `espec/changes/` and not
      archived: stop and say which. This change is archived after it.
    - **Acceptance.** Look for the acceptance of the result, as **Product acceptance and success
