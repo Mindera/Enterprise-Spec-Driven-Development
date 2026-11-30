@@ -9,6 +9,7 @@ owners:
   engineering: <name>
   qa: <name>
 skip_specs: false                # true only when the main specs need no change (see AGENTS.md)
+depends_on: []                   # changes this one builds on, on one line: [proj-12-a, proj-15-b]
 # declared_by: <name>                     # urgent lane: who declared the emergency
 # catch_up_by: <YYYY-MM-DD>               # urgent lane: the date the paper is due
 # archived: <YYYY-MM-DD>                  # set by /espec:archive

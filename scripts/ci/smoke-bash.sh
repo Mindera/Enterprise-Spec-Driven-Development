@@ -55,6 +55,18 @@ echo "lane: small" >> espec/changes/bill-171-fix-jpy-amounts-in-export/.espec.ya
 ./espec/bin/espec validate bill-171-fix-jpy-amounts-in-export >/dev/null
 rm -rf espec/changes/bill-171-fix-jpy-amounts-in-export
 
+# depends_on must name a change that exists, active or archived.
+cp -R "$ROOT/examples/changes/bill-171-fix-jpy-amounts-in-export" espec/changes/
+echo "depends_on: [no-such-change]" >> espec/changes/bill-171-fix-jpy-amounts-in-export/.espec.yaml
+if ./espec/bin/espec validate bill-171-fix-jpy-amounts-in-export >/dev/null; then
+  echo "expected validate to fail on a dependency that does not exist"; exit 1
+fi
+mkdir -p espec/changes/archive/2026-01-15-proj-5-dep espec/changes/proj-6-dep
+sed 's/^depends_on: .*/depends_on: [proj-5-dep, "proj-6-dep"]/' espec/changes/bill-171-fix-jpy-amounts-in-export/.espec.yaml > espec.yaml.new
+mv espec.yaml.new espec/changes/bill-171-fix-jpy-amounts-in-export/.espec.yaml
+./espec/bin/espec validate bill-171-fix-jpy-amounts-in-export >/dev/null
+rm -rf espec/changes/bill-171-fix-jpy-amounts-in-export espec/changes/archive/2026-01-15-proj-5-dep espec/changes/proj-6-dep
+
 # The small lane starts from the short definition template.
 ./espec/bin/espec new proj-3-small --lane small >/dev/null
 grep -q '^lane: small' espec/changes/proj-3-small/.espec.yaml

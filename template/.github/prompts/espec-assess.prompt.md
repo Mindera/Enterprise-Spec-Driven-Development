@@ -51,6 +51,10 @@ Input: `${input:source:Ticket key or URL, a pasted feature definition, or a chan
    way to meet a use case, or where a Forced technical note conflicts with an outcome in the
    definition, describe each option and what product would gain and give up: time, scope, behaviour
    the user sees. Do not pick one.
+   When the feature shows the size signals of **Size, splitting and dependencies** in AGENTS.md (more
+   than three capabilities, acceptance criteria that could ship on their own, work for more than one
+   team), propose slices here: which `UC-n` and `AC-n` go in each and what each delivers alone. A
+   slice is something a user can do, never a layer. Splitting the ticket is product's decision.
 
 6. **List criteria that cannot be met as written.** An acceptance criterion or constraint that the
    repository or the platform cannot satisfy as stated gets an outcome rephrasing product can accept,

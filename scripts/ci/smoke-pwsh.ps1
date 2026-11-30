@@ -62,6 +62,25 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'expected the short definition to validate in the small lane' }
     Remove-Item -Recurse -Force $bug
 
+    # depends_on must name a change that exists, active or archived.
+    Copy-Item -Recurse -LiteralPath (Join-Path $Root 'examples/changes/bill-171-fix-jpy-amounts-in-export') -Destination (Join-Path $Work 'espec/changes')
+    [System.IO.File]::AppendAllText($bugMeta, "depends_on: [no-such-change]`n")
+    $global:LASTEXITCODE = 0
+    & $cli validate bill-171-fix-jpy-amounts-in-export | Out-Null
+    if ($LASTEXITCODE -eq 0) { throw 'expected validate to fail on a dependency that does not exist' }
+    $depArchived = Join-Path $Work 'espec/changes/archive/2026-01-15-proj-5-dep'
+    $depActive = Join-Path $Work 'espec/changes/proj-6-dep'
+    New-Item -ItemType Directory -Force -Path $depArchived | Out-Null
+    New-Item -ItemType Directory -Force -Path $depActive | Out-Null
+    $depText = [System.IO.File]::ReadAllText($bugMeta)
+    [System.IO.File]::WriteAllText($bugMeta, ($depText -replace '(?m)^depends_on: \[[^\]]*\]', 'depends_on: [proj-5-dep, "proj-6-dep"]'))
+    $global:LASTEXITCODE = 1
+    & $cli validate bill-171-fix-jpy-amounts-in-export | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'a change whose dependencies exist failed validation' }
+    Remove-Item -Recurse -Force $bug
+    Remove-Item -Recurse -Force $depArchived
+    Remove-Item -Recurse -Force $depActive
+
     # The small lane starts from the short definition template.
     & $cli new proj-3-small --lane small | Out-Null
     $smallDir = Join-Path $Work 'espec/changes/proj-3-small'

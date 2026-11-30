@@ -488,6 +488,26 @@ validate_meta() {
     *) bad ".espec.yaml: kind '$(yaml_value "$f" kind)' must be feature or bug" ;;
   esac
   validate_lane "$1"
+  validate_depends "$1"
+}
+
+# depends_on: [a, b] names the changes this one builds on. Each must exist, active or archived.
+validate_depends() {
+  local f="$1/.espec.yaml" changes self raw name d found
+  changes=$(dirname "$1"); self=$(basename "$1")
+  raw=$(yaml_value "$f" depends_on); raw=${raw#\[}; raw=${raw%\]}
+  [ -n "$raw" ] || return 0
+  while IFS= read -r name; do
+    [ -n "$name" ] || continue
+    if [ "$name" = "$self" ]; then bad ".espec.yaml: depends_on names the change itself"; continue; fi
+    found=0
+    [ ! -d "$changes/$name" ] || found=1
+    for d in "$changes"/archive/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-"$name"; do [ ! -d "$d" ] || found=1; done
+    if [ "$found" -eq 1 ]; then ok ".espec.yaml: depends on $name"
+    else bad ".espec.yaml: depends_on names '$name', which is neither an active nor an archived change"; fi
+  done <<EOF
+$(printf '%s\n' "$raw" | tr ',' '\n' | sed "s/^[[:space:]\"']*//; s/[[:space:]\"']*\$//")
+EOF
 }
 
 # change_lane CHANGE: standard, small or urgent. A change without the line is in the standard lane.

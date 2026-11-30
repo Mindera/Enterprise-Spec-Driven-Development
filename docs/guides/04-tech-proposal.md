@@ -162,6 +162,9 @@ the reviewer. Approval is the reviewer setting the status line in `tech-proposal
 
 | Symptom | Cause | Fix |
 |---|---|---|
+| The command says the change is too big | More than three capabilities, more than about thirty tasks, or criteria that could ship alone | Take the slices it proposes to product. Continue as one change only when the pieces cannot be accepted separately |
+| This change needs another one that is not merged yet | Two changes in flight | Add it to `depends_on` in `.espec.yaml`, on one line. The proposal names it in Context; implementation and archive wait for it. Keep the two deltas to different requirements |
+| `espec validate`: "depends_on names ..., which is neither an active nor an archived change" | A typo, or the other change was renamed | Use the folder name under `espec/changes/`, without the archive date |
 | The AI started writing application code | It drifted out of the planning rule | Stop it. Discard the code. The prompt forbids it; remind it and continue |
 | The proposal ignores what the assessment raised | The assessment stayed on the ticket and the command could not read it | Paste the assessment when the command asks, or save it under `inspections/` first. Re-run with the change name |
 | A dependency is "confirmed" with no name next to it | The AI took the code as the commitment | Ask who confirmed it and when. Nobody: it goes back under Risks with the owner to ask |
