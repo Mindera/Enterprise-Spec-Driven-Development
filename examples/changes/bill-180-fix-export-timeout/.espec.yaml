@@ -1,0 +1,13 @@
+ticket: BILL-180
+title: Large exports fail since release 2026.11.4
+kind: bug
+lane: urgent                     # standard | small | urgent (see AGENTS.md, Lanes)
+status: in-progress              # draft | defined | proposed | in-progress | implemented | archived | cancelled
+created: 2026-11-19
+owners:
+  product: Mariana Costa
+  engineering: Priya Raghavan
+  qa: Daniel Okafor
+skip_specs: true                 # the fix restores behaviour the main specs already describe
+declared_by: Priya Raghavan      # urgent lane: who declared the emergency
+catch_up_by: 2026-11-26          # urgent lane: the date the paper is due
