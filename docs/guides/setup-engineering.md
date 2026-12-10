@@ -228,6 +228,7 @@ by hand.
 
 [DiffCompass](https://github.com/Mindera/diffcompass) gives reviewers a guided tour of the diff.
 Install it per the README, check with `diffcompass doctor`, and keep `review.tool: diffcompass`.
+A reviewer who does not have it yet is offered the install by `/espec-review`.
 [`.diffcompass.json`](../../template/.diffcompass.json) already tells its agent to read the change
 folder first and to flag drift from the tech proposal. Add project rules under
 `analysis.instructions`. Without DiffCompass, set `review.tool: none` and follow

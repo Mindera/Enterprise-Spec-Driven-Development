@@ -208,8 +208,8 @@ to the status of their result (see [Ticket moves](#ticket-moves)). Fixes go thro
 | Who runs it | The reviewer of the implementation pull request. The author, to preview the tour before asking for review. |
 | Input | A pull request number or URL, a branch, or a change name. Empty input uses the current branch, and its open pull request when there is one. In a [spec hub](guides/setup-spec-hub.md): the code pull request URL, then the change name. |
 | Reads | `AGENTS.md`, `config.yaml` (`review.tool`, `review.base`), `.diffcompass.json`, and for the change the diff touches: `.espec.yaml`, `tasks.md` and `pull-request.md`. |
-| Writes | Nothing. Runs `diffcompass pr <number> --open` for a pull request, or `diffcompass --base <review.base> --open` for a branch. |
-| Pauses when | `review.tool` is `none`: points to the manual review. `diffcompass doctor` fails: points to the install instructions. A change name matches more than one branch or pull request: asks which. |
+| Writes | Nothing in the repository. Runs `diffcompass pr <number> --open` for a pull request, or `diffcompass --base <review.base> --open` for a branch. |
+| Pauses when | `review.tool` is `none`: points to the manual review. DiffCompass is not installed: shows its install command and offers to run it, then carries on after a yes. `diffcompass doctor` fails: shows its output and stops. A change name matches more than one branch or pull request: asks which. |
 | Output | The command it ran, the change folder, warnings (status not `implemented`, unchecked tasks, `pull-request.md` missing a section or different from the pull request body, a ticket description that differs from `feature.md`, security findings in touched files, or a skipped security validation), and what to check in the first pass. |
 
 It never approves, comments on or edits the pull request. The decision stays with the reviewer, in

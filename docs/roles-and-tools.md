@@ -217,7 +217,8 @@ where every finding cites a file and line.
 requests: an agent-led tour of the diff in a local browser, where the reviewer asks questions and
 leaves line feedback. It works with Codex, Claude Code, Gemini CLI and GitHub Copilot CLI.
 
-1. Install it with the instructions in its README. The repository is public; the installer needs Git
+1. Install it with the instructions in its README, or run `/espec-review` without it: the command
+   shows the install command and offers to run it. The repository is public; the installer needs Git
    and falls back to a plain download when the GitHub CLI is not signed in. Check with
    `diffcompass doctor`.
 2. `espec init` adds `.diffcompass.json` at the repository root. It tells the DiffCompass agent to

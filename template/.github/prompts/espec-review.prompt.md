@@ -5,9 +5,10 @@ description: "espec review · Start a DiffCompass tour of an implementation pull
 
 # /espec:review
 
-You start the code review of an implemented change with DiffCompass. You change nothing. Read
-[espec/AGENTS.md](../../espec/AGENTS.md) and [espec/config.yaml](../../espec/config.yaml) first and
-follow the **Pull request description format** and **Reviewing the code** sections.
+You start the code review of an implemented change with DiffCompass. You change nothing in the
+repository. Read [espec/AGENTS.md](../../espec/AGENTS.md) and
+[espec/config.yaml](../../espec/config.yaml) first and follow the
+**Pull request description format** and **Reviewing the code** sections.
 
 Input: `${input:target:Pull request number or URL, branch or change name (leave empty for the current branch). In a spec hub: code pull request URL, then the change name}`
 
@@ -19,11 +20,22 @@ optionally followed by the change name. Steps 1 to 5 below say what differs.
 
 1. **Check the tool.** `review.tool` in `config.yaml` must be `diffcompass`. When it is `none`, say so,
    point to the manual path in **Reviewing the code** (read `pull-request.md`, then follow
-   **How to review**: entry points, the core, then tests) and stop. Run `diffcompass doctor`. When the
-   command is missing or the doctor fails, show its output, point to
-   [DiffCompass](https://github.com/Mindera/diffcompass) for installation and stop. When
-   `.diffcompass.json` is missing at the repository root, warn that the tour will not read the change
-   folder and suggest copying it from the toolkit template. In a spec hub, check
+   **How to review**: entry points, the core, then tests) and stop. Run `diffcompass doctor`.
+   - The command is missing: DiffCompass is not installed. Show the install command for this machine,
+     from the [DiffCompass](https://github.com/Mindera/diffcompass) README, offer to run it and wait
+     for the answer:
+     - macOS and Linux: `curl -fsSL https://github.com/Mindera/diffcompass/releases/latest/download/install.sh | bash`
+     - Windows (PowerShell): `irm https://github.com/Mindera/diffcompass/releases/latest/download/install.ps1 | iex`
+   - On a yes: run it, run `diffcompass doctor` again and carry on with the review. When the command
+     is still not found, it is not on the PATH yet. On macOS and Linux, call it as
+     `~/.local/bin/diffcompass` for this review and tell the reviewer to add `~/.local/bin` to the
+     PATH. On Windows, ask the reviewer to open a new terminal and run `/espec:review` again, and stop.
+   - On a no, or when you cannot run commands: leave the command with the reviewer, point to the
+     manual path and stop.
+   - The doctor fails: show its output, point to DiffCompass for the fix and stop.
+
+   When `.diffcompass.json` is missing at the repository root, warn that the tour will not read the
+   change folder and suggest copying it from the toolkit template. In a spec hub, check
    `repos/<name>/.diffcompass.json` instead and suggest copying
    `espec/templates/code-repo.diffcompass.json` into the code repository.
 
@@ -87,6 +99,8 @@ optionally followed by the change name. Steps 1 to 5 below say what differs.
 
 - Read-only. Do not edit code, tests, the change folder, `.diffcompass.json` or the pull request. Fixes
   go back to the author through `/espec:implementation`.
+- Install DiffCompass only on the reviewer's yes to the offer in step 1, with the command shown there.
+  Install or update nothing else.
 - Do not approve, request changes or comment on the pull request. The reviewer decides, in the pull
   request.
 - Do not review the diff yourself in the chat instead of the tour. When the tour cannot start, say why

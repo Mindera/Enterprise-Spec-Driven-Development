@@ -636,8 +636,11 @@ Rules:
 When `review.tool` in `config.yaml` is `diffcompass`, the reviewer walks the diff with
 [DiffCompass](https://github.com/Mindera/diffcompass): `diffcompass pr <number> --open` for a pull
 request, `diffcompass --base <review.base> --open` for a branch. `/espec:review` resolves the target,
-checks `pull-request.md` and runs the right one. `.diffcompass.json` at the repository root tells its agent to read the change folder first, follow **How to review**, and flag code that
-differs from the tech proposal or the delta specs without a row in **Proposal versus implementation**.
+checks `pull-request.md` and runs the right one. When DiffCompass is not installed, it shows the
+install command and offers to run it: it installs only on a yes, and nothing else.
+`.diffcompass.json` at the repository root tells its agent to read the change folder first, follow
+**How to review**, and flag code that differs from the tech proposal or the delta specs without a row
+in **Proposal versus implementation**.
 The tour helps the reviewer; it does not replace approval in the pull request.
 
 ### Security validation

@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="./VERSION"><img alt="Version: v1.0.37" src="https://img.shields.io/badge/version-v1.0.37-orange.svg?style=flat-square"></a>
+  <a href="./VERSION"><img alt="Version: v1.0.38" src="https://img.shields.io/badge/version-v1.0.38-orange.svg?style=flat-square"></a>
   <a href="./LICENSE.md"><img alt="License: Sustainable Use 1.0" src="https://img.shields.io/badge/License-Sustainable%20Use%201.0-blue.svg?style=flat-square"></a>
   <img alt="GitHub Copilot" src="https://img.shields.io/badge/Developers-GitHub%20Copilot-24292f?style=flat-square">
   <img alt="Rovo" src="https://img.shields.io/badge/Product-Rovo-0052cc?style=flat-square">
@@ -235,7 +235,7 @@ The statuses, what each means and how the moves are guarded: [On the ticket boar
 Code review is integrated with [DiffCompass](https://github.com/Mindera/diffcompass), a local,
 agent-led walkthrough of a pull request in the browser. The reviewer runs `/espec:review` and gets a
 guided tour of the diff that already knows the change folder: the tech proposal, the delta specs, the
-tasks and `pull-request.md`.
+tasks and `pull-request.md`. When DiffCompass is not installed yet, the command offers to install it.
 
 <p align="center">
   <a href="docs/guides/07-code-review.md"><img src="assets/diffcompass-demo.gif" alt="DiffCompass tour of a pull request: Briefing, guided tour, diagrams, dry runs and findings" width="800"></a>
@@ -343,7 +343,7 @@ Your repo also gets its own copy of the validator in `espec/bin` and a GitHub Ac
 runs it on every pull request, so format rules are checked without any dependency
 on this toolkit. Then name your tech proposal approvers in CODEOWNERS
 ([engineering setup, step 5](docs/guides/setup-engineering.md#step-5-protect-approval-and-the-main-specs)).
-To pin a version, check out its tag (`git -C ~/espec checkout v1.0.37`) before `init` or `update`.
+To pin a version, check out its tag (`git -C ~/espec checkout v1.0.38`) before `init` or `update`.
 
 ### Product and design
 
@@ -433,7 +433,7 @@ Questions, bugs and ideas go to [GitHub Issues](https://github.com/Mindera/Enter
 Pull requests are welcome. Keep the README simple and the prompts shorter than the documents they
 produce.
 
-The current version is **v1.0.37**, kept in [`VERSION`](VERSION). Every change bumps the last number
+The current version is **v1.0.38**, kept in [`VERSION`](VERSION). Every change bumps the last number
 (`vX.Y.Z` → `vX.Y.Z+1`) and adds an entry to the [changelog](CHANGELOG.md); every version merged to
 `main` is tagged and released. See [`AGENTS.md`](AGENTS.md) for the rules every contributor and every
 AI assistant follows.
