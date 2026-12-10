@@ -29,6 +29,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "doctor failed on a fresh project:`n$doctor" }
     if ($doctor -notmatch 'project\.md still holds the template text') { throw "doctor did not report the unfilled project.md:`n$doctor" }
     if ($doctor -notmatch 'tickets\.system is jira') { throw "doctor did not read tickets.system:`n$doctor" }
+    if ($doctor -notmatch 'analytics\.follow_up is disabled') { throw "doctor did not read analytics.follow_up:`n$doctor" }
     $tasksTemplate = Join-Path $Work 'espec/templates/tasks.md'
     $tasksAway = Join-Path $Work 'tasks.md.away'
     Move-Item -LiteralPath $tasksTemplate -Destination $tasksAway
@@ -208,6 +209,37 @@ try {
     if ($LASTEXITCODE -eq 0) { throw 'expected validate to fail without the Security validation section' }
     if (-not $out.Contains('## Security validation')) { throw "expected the missing Security validation section to be named:`n$out" }
     [System.IO.File]::WriteAllText($pr, $prText)
+
+    # A feature says whether it is released behind a feature flag. An Analytics section that still says
+    # Requested holds the change: the definition waits for the Analytics team, unless the ticket says
+    # otherwise. A missing answer is a warning, also when the project turned the follow-up on.
+    $fd = Join-Path $Work 'espec/changes/bill-142-invoice-csv-export/feature.md'
+    $fdText = [System.IO.File]::ReadAllText($fd)
+    $analytics = "`n## Analytics`n**Analytics ticket:** ANA-45 $([char]0x00B7) **Status:** "
+    $global:LASTEXITCODE = 1
+    $out = (& $cli validate) -join "`n"
+    if ($LASTEXITCODE -ne 0 -or -not $out.Contains('feature.md: Feature flag is answered')) { throw "expected the feature flag answer to be read:`n$out" }
+    [System.IO.File]::WriteAllText($fd, $fdText + $analytics + "Requested`n")
+    $global:LASTEXITCODE = 0
+    $out = (& $cli validate) -join "`n"
+    if ($LASTEXITCODE -eq 0) { throw 'expected validate to hold a definition that waits for analytics' }
+    if (-not $out.Contains('feature.md: Analytics is Requested')) { throw "expected the waiting Analytics section to be named:`n$out" }
+    [System.IO.File]::WriteAllText($fd, $fdText + $analytics + "In parallel. Mariana Costa: the renewals cannot wait`n")
+    $global:LASTEXITCODE = 1
+    $out = (& $cli validate) -join "`n"
+    if ($LASTEXITCODE -ne 0 -or -not $out.Contains('feature.md: Analytics is In parallel')) { throw "expected In parallel to let the definition go on:`n$out" }
+    [System.IO.File]::WriteAllText($fd, ($fdText -replace '(?m)^- \*\*Required:\*\*.*$', ''))
+    $config = Join-Path $Work 'espec/config.yaml'
+    $configText = [System.IO.File]::ReadAllText($config)
+    [System.IO.File]::WriteAllText($config, ($configText -replace '(?m)^  follow_up: disabled', '  follow_up: enabled'))
+    $global:LASTEXITCODE = 1
+    $out = (& $cli validate) -join "`n"
+    if ($LASTEXITCODE -ne 0) { throw "a missing answer is a warning, not a failure:`n$out" }
+    if (-not $out.Contains("'## Feature flag' does not say whether a flag is required")) { throw "expected a warning for a definition with no feature flag answer:`n$out" }
+    if (-not $out.Contains("analytics.follow_up is enabled and there is no '## Analytics' section")) { throw "expected a warning for a missing Analytics section when the follow-up is on:`n$out" }
+    if (((& $cli doctor) -join "`n") -notmatch 'analytics\.follow_up is enabled') { throw 'doctor did not read analytics.follow_up: enabled' }
+    [System.IO.File]::WriteAllText($config, $configText)
+    [System.IO.File]::WriteAllText($fd, $fdText)
 
     # After the archive the main specs hold the delta's text, which counts as already applied.
     Remove-Item -Recurse -Force (Join-Path $Work 'espec/specs/invoice-list'), (Join-Path $Work 'espec/specs/invoice-export') -ErrorAction SilentlyContinue

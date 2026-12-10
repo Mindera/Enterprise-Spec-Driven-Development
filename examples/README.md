@@ -19,8 +19,11 @@ Follow the phases in order.
    [`changes/bill-142-invoice-csv-export/feature.md`](changes/bill-142-invoice-csv-export/feature.md) is what
    the product manager and the designer produced with `/espec:feature-definition` and pasted into
    the Jira ticket. It says what and why, never how: use cases `UC-n`, edge cases `EC-n`, acceptance criteria
-   `AC-n`, the designer's states and copy, constraints as outcomes. Note the one place where product insisted
-   on a how: it is quarantined under **Forced technical notes** as `FT-1` instead of leaking into the rest.
+   `AC-n`, the designer's states and copy, constraints as outcomes. Its **Feature flag** section says the
+   export ships behind a new flag, shared with nothing, and who turns it on; the designs existed, so no
+   prototype was needed, and this project leaves the analytics follow-up off. Note the one place where
+   product insisted on a how: it is quarantined under **Forced technical notes** as `FT-1` instead of
+   leaking into the rest.
    [`.espec.yaml`](changes/bill-142-invoice-csv-export/.espec.yaml) links the folder to the ticket and tracks
    its status.
 

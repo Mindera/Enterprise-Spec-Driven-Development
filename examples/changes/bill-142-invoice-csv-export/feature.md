@@ -309,6 +309,17 @@ UI design owner: Tomasz Nowak. Design file: Figma › Ledgerly › Invoices › 
 - **Timing.** Needed before the January 2027 close. It must be in the Q4 2026 release train (code freeze
   5 December 2026).
 
+## Feature flag
+
+- **Required:** Yes. The export is tried by three design partner organisations before every customer gets it,
+  and it must be possible to turn it off in close week without a release.
+- **Flag:** new
+- **Shared with:** nothing. BILL-142 is not part of an epic and nothing else is released with it.
+- **While it is off:** nothing changes. The invoice list shows no Export CSV action.
+- **Turned on:** by Mariana Costa. First for the Ledgerly internal organisation, then for the three design
+  partner organisations named on this ticket, then for every organisation one week later when the partners'
+  exports have run without problems.
+
 ## Success metrics
 
 - 60% of active finance users export at least once within 60 days of release.

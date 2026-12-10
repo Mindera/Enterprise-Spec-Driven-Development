@@ -1,6 +1,6 @@
 ---
 agent: agent
-description: "espec review · Technical assessment of a feature definition before the tech proposal: what the code already does, which specs are touched, dependencies on other teams, alternatives with their consequences, criteria that cannot be met as written, spikes. Read-only; prints a report and a ticket comment."
+description: "espec review · Technical assessment of a feature definition before the tech proposal: what the code already does, which specs are touched, whether the feature flag the definition names holds, dependencies on other teams, alternatives with their consequences, criteria that cannot be met as written, spikes. Read-only; prints a report and a ticket comment."
 ---
 
 # /espec:assess
@@ -35,19 +35,31 @@ Input: `${input:source:Ticket key or URL, a pasted feature definition, or a chan
    the feature adds to, changes or only reads that capability. A capability with no spec yet is
    listed as new.
 
-3. **Search the code for every acceptance criterion and constraint.** For each `AC-n` and each item
-   under Constraints, look for the modules, endpoints, jobs, configuration and tests that already do
-   part of it. Record what exists with file paths, what is missing, and what has to change. Write
-   "nothing found" when nothing exists; never guess. An existing test is evidence that a behaviour is
-   kept, not that a new one is met.
+3. **Search the code for every acceptance criterion and constraint.** For each `AC-n`, each item
+   under Constraints and each row of Analytics, look for the modules, endpoints, jobs, configuration
+   and tests that already do part of it. Record what exists with file paths, what is missing, and
+   what has to change. Write "nothing found" when nothing exists; never guess. An existing test is
+   evidence that a behaviour is kept, not that a new one is met.
 
-4. **List dependencies outside the repository.** Anything the feature needs that this repository does
+4. **Check the feature flag.** Read the definition's Feature flag section and check it against the
+   repository. Find where the project keeps its flags: `project.md`, then the code and its
+   configuration.
+   - A named flag: whether it exists, what it gates today, and which other changes name it (the
+     `feature.md` and the Rollout of every change under `espec/changes/`, archive included). Say
+     what turning it on would release besides this feature, and what would hold this feature back.
+   - `new`: whether a flag for the same epic or the same screens already exists.
+   - Not required: whether the work can merge without users seeing a feature that is half built.
+     Name the acceptance criteria that would be visible at merge.
+   - No section: a blocking finding. The definition goes back to the readiness check.
+   Report one row under Feature flag. How the flag is built is the tech proposal's to decide.
+
+5. **List dependencies outside the repository.** Anything the feature needs that this repository does
    not control: another team's service, an API contract, infrastructure, a dashboard, a licence, a
    release slot, an approval. Mark each one **Unconfirmed** with the owner to ask and what they must
    confirm. Code that calls a service proves the call exists today; it does not prove the owner will
    support the new use.
 
-5. **List alternatives with consequences for product.** Where the code offers a materially different
+6. **List alternatives with consequences for product.** Where the code offers a materially different
    way to meet a use case, or where a Forced technical note conflicts with an outcome in the
    definition, describe each option and what product would gain and give up: time, scope, behaviour
    the user sees. Do not pick one.
@@ -56,15 +68,15 @@ Input: `${input:source:Ticket key or URL, a pasted feature definition, or a chan
    team), propose slices here: which `UC-n` and `AC-n` go in each and what each delivers alone. A
    slice is something a user can do, never a layer. Splitting the ticket is product's decision.
 
-6. **List criteria that cannot be met as written.** An acceptance criterion or constraint that the
+7. **List criteria that cannot be met as written.** An acceptance criterion or constraint that the
    repository or the platform cannot satisfy as stated gets an outcome rephrasing product can accept,
    or a note that it needs a scope decision.
 
-7. **List spikes.** For each question a credible proposal cannot be written without answering, and
+8. **List spikes.** For each question a credible proposal cannot be written without answering, and
    that reading the code cannot answer, propose a spike: what it proves and which criteria wait for
    it. "Explore the codebase" is not a spike; do that now.
 
-8. **Report.** Print the report in the Technical assessment report format. Number the findings, mark
+9. **Report.** Print the report in the Technical assessment report format. Number the findings, mark
    each Blocking or Advisory as AGENTS.md defines, set the outcome, and end with the comment for the
    ticket. When the user asks, save the report to
    `espec/changes/<change-name>/inspections/YYYY-MM-DD-assess.md`.

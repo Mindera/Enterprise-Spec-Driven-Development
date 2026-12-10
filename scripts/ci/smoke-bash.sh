@@ -26,6 +26,7 @@ cd "$WORK"
 # doctor passes on a fresh project, says what is still to fill in, and fails on a missing file.
 ./espec/bin/espec doctor | grep 'project.md still holds the template text' >/dev/null
 ./espec/bin/espec doctor | grep 'tickets.system is jira' >/dev/null
+./espec/bin/espec doctor | grep 'analytics.follow_up is disabled' >/dev/null
 mv espec/templates/tasks.md tasks.md.away
 if ./espec/bin/espec doctor >/dev/null; then echo "expected doctor to fail on a missing template"; exit 1; fi
 mv tasks.md.away espec/templates/tasks.md
@@ -154,6 +155,31 @@ if out=$(./espec/bin/espec validate); then echo "expected validate to fail witho
 printf '%s\n' "$out" | grep -F "pull-request.md: missing section(s): '## Security validation'" >/dev/null \
   || { echo "expected the missing Security validation section to be named"; exit 1; }
 mv "$PR.bak" "$PR"
+
+# A feature says whether it is released behind a feature flag. An Analytics section that still says
+# Requested holds the change: the definition waits for the Analytics team, unless the ticket says
+# otherwise. A missing answer is a warning, also when the project turned the follow-up on.
+FD=espec/changes/bill-142-invoice-csv-export/feature.md
+./espec/bin/espec validate | grep -F 'feature.md: Feature flag is answered' >/dev/null
+cp "$FD" "$FD.bak"
+printf '\n## Analytics\n**Analytics ticket:** ANA-45 · **Status:** Requested\n' >> "$FD"
+if out=$(./espec/bin/espec validate); then echo "expected validate to hold a definition that waits for analytics"; exit 1; fi
+printf '%s\n' "$out" | grep -F 'feature.md: Analytics is Requested' >/dev/null \
+  || { echo "expected the waiting Analytics section to be named"; exit 1; }
+sed 's/\*\*Status:\*\* Requested/**Status:** In parallel. Mariana Costa: the renewals cannot wait/' "$FD" > "$FD.new"
+mv "$FD.new" "$FD"
+./espec/bin/espec validate | grep -F 'feature.md: Analytics is In parallel' >/dev/null
+grep -v '^- \*\*Required:\*\*' "$FD.bak" > "$FD"
+cp espec/config.yaml config.bak
+sed 's/^  follow_up: disabled/  follow_up: enabled/' config.bak > espec/config.yaml
+out=$(./espec/bin/espec validate)
+printf '%s\n' "$out" | grep -F "'## Feature flag' does not say whether a flag is required" >/dev/null \
+  || { echo "expected a warning for a definition with no feature flag answer"; exit 1; }
+printf '%s\n' "$out" | grep -F "analytics.follow_up is enabled and there is no '## Analytics' section" >/dev/null \
+  || { echo "expected a warning for a missing Analytics section when the follow-up is on"; exit 1; }
+./espec/bin/espec doctor | grep 'analytics.follow_up is enabled' >/dev/null
+mv config.bak espec/config.yaml
+mv "$FD.bak" "$FD"
 
 # After the archive the main specs hold the delta's text, which counts as already applied.
 rm -rf espec/specs/*

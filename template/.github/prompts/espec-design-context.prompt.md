@@ -66,7 +66,9 @@ When the Figma server is not connected, say so, point to the engineering setup g
    answer. Stop when every screen and state is mapped.
 
 5. **Draft the section.** Keep what the designer already wrote unless a frame or an answer
-   contradicts it; then show both and ask. Use this shape:
+   contradicts it; then show both and ask. A section written from a prototype (it opens with a
+   `**Prototype:**` line) is replaced by what the frames show: keep that line under the Figma line, as
+   the record of the validation, and list what the designs changed. Use this shape:
 
    ```markdown
    ## UI design

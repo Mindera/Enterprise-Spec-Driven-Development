@@ -47,6 +47,14 @@ labels: feature-definition
 
 ## Constraints
 
+## Feature flag
+
+- **Required:** <Yes or No, and why>
+- **Flag:** <its name, the ticket that introduces it, or new>
+- **Shared with:** <the epic or the tickets released behind the same flag, or nothing>
+- **While it is off:** <what users see>
+- **Turned on:** <by whom, and when or on what condition>
+
 ## Success metrics
 
 -

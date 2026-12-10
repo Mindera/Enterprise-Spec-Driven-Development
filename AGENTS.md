@@ -40,6 +40,9 @@ When a new version reaches `main`, the release workflow (`.github/workflows/rele
 - No em dashes anywhere. Use a comma, a colon or parentheses.
 - Relative Markdown links must resolve.
 - Keep the README simple and the prompts shorter than the documents they produce.
+- `assets/espec-jira-board.gif` is generated. When a ticket status, who moves it or the command behind
+  it changes, edit `scripts/assets/jira-board-gif.py` and run it (macOS, Pillow and numpy).
+  `assets/espec-workflow.gif` has no source: patch its frames when the flow changes.
 - Run the checks before opening a pull request:
 
 ```bash

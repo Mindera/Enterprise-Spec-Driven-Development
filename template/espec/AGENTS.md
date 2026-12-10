@@ -45,6 +45,11 @@ confirms. `/espec:design-context` is that design step on its own: for frames tha
 after the definition, or after a ticket written in Rovo or M365 Copilot is imported. It writes nothing
 else.
 
+Three things are settled before a definition leaves phase 1: whether the feature is released behind a
+feature flag, and which one (**Feature flag**); a validated prototype, when the feature has screens
+and no designs yet (**Prototype**); and, where the project turns it on, the Analytics team's answer
+(**Analytics follow-up**).
+
 `/espec:baseline` is for a codebase that is older than its specs: it writes the first main spec of
 one capability from the code and its tests, with evidence, and only on confirmation (see **Baseline
 rules**).
@@ -77,6 +82,7 @@ espec/
 │   ├── <change-name>/
 │   │   ├── .espec.yaml           # Ticket link, kind, lane, status, owners
 │   │   ├── feature.md            # Phase 1: what and why (imported from the ticket)
+│   │   ├── prototype/            # Phase 1, only without designs: a page to validate the definition
 │   │   ├── tech-proposal.md      # Phase 2: how
 │   │   ├── specs/                # Phase 2: deltas against espec/specs/
 │   │   │   └── <capability>/
@@ -115,6 +121,11 @@ Product may still state **outcomes** that constrain engineering: "the export mus
 10 seconds", "data must stay in the EU", "must work on the mobile app". Those belong in the feature
 definition under constraints.
 
+Two release decisions are product's as well and have their own section: whether the feature is
+released behind a feature flag, and which one (**Feature flag**), and what must be measured once it
+is live (**Analytics follow-up**). Naming a flag or a measurement is not a how. Saying how either is
+built is.
+
 When an author insists on a **how**, the AI:
 
 1. Says it looks like implementation detail and explains why it belongs in the tech proposal.
@@ -135,7 +146,7 @@ line:
 <!-- espec:feature-definition v1 -->
 # Feature: <title>
 
-**Ticket:** PROJ-123 · **Product owner:** <name> · **UI design:** <name or none> · **Status:** Draft | Ready for tech proposal
+**Ticket:** PROJ-123 · **Product owner:** <name> · **UI design:** <name or none> · **Status:** Draft | Waiting for analytics | Ready for tech proposal
 
 ## Why
 <!-- The problem or opportunity, who has it, what happens if we do nothing. 3 to 6 sentences. -->
@@ -176,13 +187,34 @@ line:
      accessibility needs, links to design files. Still what, not how. The design step of
      /espec:feature-definition (alone: /espec:design-context) fills it from Figma frame links: screens
      and states mapped to UC-n and EC-n, interactions, copy verbatim, accessibility. The tech proposal
-     may read the linked frames for components and tokens. -->
+     may read the linked frames for components and tokens. With screens and no designs yet, it opens
+     with the prototype line and describes the screens as validated (see Prototype). -->
 
 ## Constraints
 <!-- Business, legal, compliance, brand, timing, markets, devices. Outcomes, not mechanisms. -->
 
+## Feature flag
+<!-- Always answered: is this feature, or the epic it belongs to, released behind a feature flag?
+     With "No", the first line and its reason are the whole section. -->
+- **Required:** Yes | No, <why>
+- **Flag:** <its name when it exists, "the flag of PROJ-120", or "new">
+- **Shared with:** <the epic or the tickets released behind the same flag, or "nothing">
+- **While it is off:** <what users see>
+- **Turned on:** <by whom, and when or on what condition>
+
 ## Success metrics
 <!-- How we will know it worked: the number, by when, and who reads it. Checked after release. -->
+
+## Analytics
+<!-- Only when the analytics follow-up applies (see Analytics follow-up). Rows once it is Complete;
+     who decided and why for Not needed and In parallel. -->
+**Analytics ticket:** <key or URL, or none> · **Status:** Requested | Complete | Not needed | In parallel
+
+| What is measured | Recorded when | With which details | Feeds |
+|------------------|---------------|--------------------|-------|
+| <a user action or an outcome> | <the moment> | <what the numbers are split by> | <the success metric> |
+
+Where the numbers are read: <the dashboard or report, and from when>. Baseline before release: <yes, with what and by when, or no>.
 
 ## Open questions
 <!-- Each with an owner. Empty is a valid state and must be stated as "None". -->
@@ -226,7 +258,112 @@ Rules:
 - Out of scope is mandatory and explicit.
 - The definition is **Ready for tech proposal** when Why, What, at least one UC, edge cases, out of scope
   and acceptance criteria are present, every UC and EC maps to an AC, and open questions are either
-  answered or explicitly accepted as deferred by product.
+  answered or explicitly accepted as deferred by product. Three more things hold: the feature flag
+  question is answered, a feature with screens and no designs has a validated prototype, and the
+  analytics follow-up, where it applies, is not waiting.
+
+### Feature flag
+
+Whether a feature reaches users the moment it merges is a release decision. Product makes it with the
+definition, not after the code is written.
+
+- Every feature definition answers it under `## Feature flag`. **Required: Yes** when the feature
+  must be merged before it may be seen: it ships in parts, it waits for other tickets of its epic,
+  for a date, a market or an approval, or it needs a gradual rollout or a way to turn it off.
+  **No**, with the reason, otherwise. "No" is an answer. A missing section is not.
+- **Which flag.** A feature that belongs to an epic uses the epic's flag when the parts are released
+  together. The section names the flag when it exists, or the ticket that introduces it, and says
+  what else is released behind it. A flag nobody has yet is `new`: the tech proposal names it.
+- The section says what users see while the flag is off, and who turns it on, when or on what
+  condition. It never says how the flag is built: that is Rollout and migration in the tech proposal,
+  which starts from this section.
+- A flag is not behaviour. It stays out of use cases, acceptance criteria and specs (see **Merged,
+  live and rolled back**).
+- `/espec:inspect-feature-definition` checks that the answer is there and complete. `/espec:assess`
+  checks it against the code and the other changes: that a named flag exists, what else is behind
+  it, and whether "new", "shared" or "not required" holds.
+- A bug report and a small change carry the section only when they ship behind a flag.
+
+### Prototype
+
+A feature with screens is validated on something people can click before it moves on. When the
+designs exist, that is the designs. When they do not, phase 1 builds a prototype.
+
+- **When.** The feature has screens or flows and the definition links no design frames. A feature
+  with no screens marks UI design "not needed" with the reason, and needs no prototype.
+- **What.** One self-contained page that opens in a browser: a screen per step of each use case, the
+  states the edge cases call for, invented data, and on each screen the `UC-n` or `EC-n` it serves.
+  `/espec:feature-definition` writes it to `espec/changes/<change-name>/prototype/index.html`. The
+  UI Design agent of the product pack prints the same page, to save and open.
+- **Validation.** The product owner walks every use case in it with at least one person who will use
+  or support the feature. What they find changes the definition first (a use case, an edge case, an
+  acceptance criterion), then the prototype.
+- **Record.** UI design opens with one line,
+  `**Prototype:** <where it is> · **Validated by:** <name>, <date>, with <who tried it>`, followed by
+  the screens and states as validated and what the validation changed. The page is attached to the
+  ticket or linked from it.
+- **Gate.** A definition whose prototype nobody validated is not Ready for tech proposal.
+- A prototype shows flow and states, not the final look, and its code is never reused: it is neither
+  a design nor an implementation. When the designs arrive, `/espec:design-context` replaces what the
+  prototype described, and the prototype line stays as the record of the validation.
+
+### Analytics follow-up
+
+`analytics.follow_up` in `config.yaml` puts a follow-up with the Analytics team between the feature
+definition and the readiness check. `disabled`, or absent, changes nothing.
+
+When it is `enabled`:
+
+1. Once every other item of the readiness check passes, phase 1 adds `## Analytics` to the definition
+   with **Status: Requested**, sets the definition's status line to **Waiting for analytics**, and
+   prints the analytics ticket for the team named in `analytics.team`. It creates that ticket only
+   when a tool can and the person says yes.
+2. The Analytics team answers on its ticket: what must be measured to read each success metric, when
+   it is recorded and with which details, where the numbers are read, and whether a baseline is
+   needed before release.
+3. Product copies the answer into `## Analytics`, one row per thing to measure, and sets it to
+   **Complete**. The definition is checked again and becomes Ready for tech proposal.
+4. `/espec:inspect-feature-definition` never returns Ready while Analytics is Requested.
+
+The analytics ticket:
+
+```markdown
+# Analytics: <feature title>
+
+**Feature:** PROJ-123 · **Requested by:** <product owner> · **For:** <the Analytics team>
+
+## What we need to learn
+<!-- The success metrics of the feature definition, copied: the number, by when, who reads it. -->
+
+## What users will do
+<!-- One line per use case: its UC-n, the actor and the outcome. -->
+
+## What we ask
+- What must be measured to read each success metric, when it is recorded and with which details.
+- Where the numbers will be read, and from when.
+- Whether a baseline is needed before release.
+
+## Done when
+The Analytics section of PROJ-123 holds the answer and its status says Complete.
+```
+
+A ticket can say otherwise, whatever the setting, and the ticket wins:
+
+| Status in `## Analytics` | Means | The readiness check |
+|--------------------------|-------|---------------------|
+| `Requested` | The analytics ticket is open | Waits |
+| `Complete` | The section holds what to measure | Goes on |
+| `Not needed` | Nothing to measure, with the reason. No analytics ticket | Goes on |
+| `In parallel` | The analytics ticket stays open and the definition goes on without it, with who decided and why | Goes on |
+
+- With the setting `disabled`, a definition that carries `## Analytics` follows the same table. That
+  is how one ticket asks for the follow-up.
+- An answer that arrives after an `In parallel` is a change to the ticket: product updates the
+  section, and engineering picks it up like any change to the description.
+- What is measured is a what: a user action or an outcome, the moment, the details the numbers are
+  split by. The tool, the library and where the call sits are hows.
+- The tech proposal gives every row a home: a task and a check, like a constraint.
+- A bug report and a small change have no follow-up unless the ticket asks for one.
 
 ## Tech proposal format (`tech-proposal.md`)
 
@@ -281,7 +418,8 @@ separate `design.md` or `ui-design.md`.
      resilience. -->
 
 ## Rollout and migration
-<!-- Feature flags, backward compatibility, deployment order, rollback, data migration steps. -->
+<!-- Starts from the Feature flag section of feature.md: the flag, its name, what shares it, who turns
+     it on. Then backward compatibility, deployment order, rollback, data migration steps. -->
 
 ## Test strategy
 <!-- For QA: how each scenario is verified, test levels, test data, environments, non-functional tests. -->
@@ -307,6 +445,11 @@ Rules:
   confirmed and by whom, or stays under **Risks and trade-offs** with its owner, and is a blocking
   Question for Product when scope depends on it. A spike's result is cited, or the spike is a task.
   The assumptions it left visible stay visible.
+- Rollout and migration starts from the definition's **Feature flag** section. It names the flag
+  (a `new` one gets its name here), what else is released behind it, and what turning it on
+  releases. A proposal that differs from the definition's answer says why, as a Question for Product.
+- Every row of the definition's **Analytics** section has a home: where it is recorded, a task and a
+  check. An Analytics section still `In parallel` is named under Risks and trade-offs.
 - Decisions list alternatives. "We always do it this way" is an alternative, not a reason.
 - The traceability table is complete: every `UC-n`, `EC-n` and `AC-n` from `feature.md` appears.
   When something cannot be traced, say so in **Questions for Product**.
@@ -550,7 +693,9 @@ scenario, task or test, or leaves a question open that product must answer. Ever
 | At least one EC-n, or a stated reason why none apply | ✅ | |
 | Out of scope is an explicit list | ✅ | |
 | Every UC-n and EC-n is covered by an AC-n, and every AC-n says what it covers | ✅ | |
-| UI design is filled, or marked "not needed" with a reason | ✅ | |
+| UI design is filled from the designs or from a validated prototype, or marked "not needed" with a reason | ✅ | |
+| Feature flag is answered: not required with a reason, or required with the flag and what it is shared with | ✅ | |
+| Analytics is Complete, or "Not needed" or "In parallel" with a reason (only when the follow-up applies) | ✅ | |
 | Open questions is "None" or every question has an owner | ✅ | |
 | No how outside Forced technical notes | ✅ | |
 
@@ -577,7 +722,10 @@ scenario, task or test, or leaves a question open that product must answer. Ever
 ```
 
 The verdict is **Ready for tech proposal** only with zero blocking findings. A ❌ in the checklist and
-a how outside the forced notes are always blocking.
+a how outside the forced notes are always blocking. So are a prototype nobody validated and an
+Analytics section that is still Requested: the report says the definition is waiting, and for whom.
+The Analytics row reads "Does not apply" when `analytics.follow_up` is not `enabled` and the
+definition has no `## Analytics` section.
 
 For a bug report the title reads `# Inspection: bug report · <title> (<ticket>)`, and the checklist
 holds the bug readiness check from **Bug fixes** plus one row only the repository can answer:
@@ -595,7 +743,7 @@ to consider reads "Not applicable: bug report".
 **Source:** <ticket key, fetched YYYY-MM-DD | pasted text | espec/changes/<change-name>/feature.md> · **Repository:** <branch or commit read, YYYY-MM-DD> · **Outcome:** Ready for tech proposal | Further discovery required (<n> blocking, <m> advisory)
 
 ## What exists today
-<!-- One row per AC-n and per item under Constraints. Evidence is a file path. "Nothing found" is a valid value. -->
+<!-- One row per AC-n, per item under Constraints and per row of Analytics. Evidence is a file path. "Nothing found" is a valid value. -->
 | Id | Exists today | Missing or must change | Evidence |
 |----|--------------|------------------------|----------|
 | AC-1 | <what the code already does> | <what does not exist yet> | src/... |
@@ -604,6 +752,12 @@ to consider reads "Not applicable: bug report".
 | Capability | Spec | Requirements | Touch |
 |------------|------|--------------|-------|
 | invoice-list | espec/specs/invoice-list/spec.md | List actions | Modified |
+
+## Feature flag
+<!-- The definition's answer, checked against the code and the other changes. One row. -->
+| The definition says | In the code | Also behind it | Finding |
+|---------------------|-------------|----------------|---------|
+| Required: `invoice-csv-export`, new, shared with nothing | No flag of that name. Flags live in `FeatureFlagService.java` | Nothing | |
 
 ## Dependencies outside the repository
 <!-- Services, contracts, infrastructure, dashboards, release slots, approvals this repository does not control. -->
@@ -638,8 +792,12 @@ The outcome is **Ready for tech proposal** only with zero blocking findings. A c
 be met as written and has no agreed rephrasing, a forced technical note that conflicts with an outcome
 in the definition, and a spike a credible proposal cannot be written without are always blocking. An
 unconfirmed dependency is blocking when scope depends on the answer and advisory when only the how
-does; either way it stays listed with its owner until confirmed. The report makes no design decision
-and turns no alternative into a requirement: the ticket description stays the agreed scope.
+does; either way it stays listed with its owner until confirmed. A feature flag answer the code or
+another change contradicts is blocking when it changes what is released, or when: a flag said to
+exist that does not, a shared flag whose other work would be released too early or too late, a "not
+required" on work that cannot merge without being seen. A definition with no answer is blocking, and
+it goes back to the readiness check. The report makes no design decision and turns no alternative
+into a requirement: the ticket description stays the agreed scope.
 
 ### Tech proposal inspection
 
@@ -671,6 +829,7 @@ and turns no alternative into a requirement: the ticket description stays the ag
 |----------|---------------------|---------|
 
 ## Constraints and non-functional requirements
+<!-- Also one row for the Feature flag section and one per row of Analytics. -->
 | Constraint or metric in feature.md | Addressed in | Finding |
 |------------------------------------|--------------|---------|
 
@@ -744,6 +903,7 @@ Rules:
 
 - `AC-n` only: no `UC-n`, no `EC-n`, no UI design section. A screenshot or a recording is linked from
   What or from the steps.
+- No prototype and no analytics follow-up. A Feature flag section only when the fix ships behind one.
 - A suspected cause or a proposed fix is a how. It stays out of the report, or goes under
   `## Forced technical notes` as `FT-n` when the reporter insists, as in a feature definition.
 - In the ticket it follows the feature definition's rules: a GitHub issue holds the whole document, a
@@ -823,9 +983,10 @@ accepts it by approving. Either can send the change to the standard lane at any 
 What is different:
 
 - **Definition.** `feature.md` needs only Why, What, Out of scope, Acceptance criteria (`AC-n`) and
-  Open questions (`templates/small.md`): no use cases, edge cases or UI design section. A bug keeps
-  its bug report. The product boundary applies as always, and Product still owns the what: the
-  ticket holds the same text.
+  Open questions (`templates/small.md`): no use cases, edge cases or UI design section, no prototype
+  and no analytics follow-up. It says so when it ships behind a feature flag. A bug keeps its bug
+  report. The product boundary applies as always, and Product still owns the what: the ticket holds
+  the same text.
 - **No inspection and no assessment are required.** Both commands still run when asked.
 - **Proposal.** `tech-proposal.md` needs only Context, Approach, Traceability, Test strategy and
   Questions for Product. Delta specs follow the usual rule: behaviour the main specs describe, or
@@ -946,8 +1107,9 @@ cancelled: 2026-11-02            # set by /espec:archive when the change will no
 cancelled_reason: ""             # why, set together with cancelled
 ```
 
-- `draft`: the change folder exists and the definition is still being written. `espec new` starts
-  here. `espec validate` checks `.espec.yaml` and nothing else, so a draft can be committed.
+- `draft`: the change folder exists and the definition is still being written, or is Waiting for
+  analytics. `espec new` starts here. `espec validate` checks `.espec.yaml` and nothing else, so a
+  draft can be committed.
 - `defined`: `feature.md` exists and is marked Ready for tech proposal.
 - `proposed`: `tech-proposal.md`, `specs/` (or `skip_specs`) and `tasks.md` exist. Approval is the
   **Status: Approved** line in `tech-proposal.md`, set by the reviewer. Implementation does not start
@@ -1205,16 +1367,17 @@ Rules:
 ```markdown
 ## Coverage: tech proposal versus feature definition
 
-**Change:** `espec/changes/<change-name>/` · **Match:** <n> of <m> product ids covered (<p>%), <k> partial, <j> missing · Constraints, metrics, UI design and forced notes: <a> of <b> addressed
+**Change:** `espec/changes/<change-name>/` · **Match:** <n> of <m> product ids covered (<p>%), <k> partial, <j> missing · Constraints, metrics, UI design, flag, analytics and forced notes: <a> of <b> addressed
 
 | Id | Scenario | Tasks | QA line | Status | Gap |
 |----|----------|-------|---------|--------|-----|
 | UC-1, AC-1 | invoice-export › Export current filter › Successful export | 2.1, 3.1 | Q.1 | Covered | |
 | EC-6, AC-9 | | | | Missing | Question for Product 2: which time zone the dates follow |
 
-| Constraint, metric, UI design item or FT-n | Addressed in | Status |
+| Constraint, metric, UI design item, flag, analytics row or FT-n | Addressed in | Status |
 |-----------------------------------------|--------------|--------|
 | Constraint: data residency | Non-functional requirements; task 5.4 | Addressed |
+| Feature flag: `invoice-csv-export`, new | Rollout and migration; task 1.3 | Addressed |
 | FT-1 | Forced technical notes review: Overridden | Addressed |
 
 **Judgement:** <two or three sentences: what the proposal captures faithfully, where it interprets the definition and a reviewer should look first, what waits on product.>
@@ -1224,8 +1387,9 @@ Rules:
   `specs/` (or `skip_specs: true` with the reason), at least one task and a `Q.n` line exist, and the
   scenario's THEN states the observable result the criterion asks for. **Partial**: one of those is
   missing, or the scenario narrows the criterion. **Missing**: none exists.
-- The second table has one row per item under Constraints, Success metrics and UI design,
-  and one per `FT-n`. **Addressed** names the section or task; otherwise **No home**.
+- The second table has one row per item under Constraints, Success metrics and UI design, one for
+  the Feature flag section, one per row of Analytics and one per `FT-n`. **Addressed** names the
+  section or task; otherwise **No home**.
 - `p` is `n` divided by `m`, rounded to a whole number.
 
 ### Implementation coverage
@@ -1357,6 +1521,9 @@ question to ask, not a result to reward.
 ## Guardrails for AI assistants
 
 - Phase 1 writes product language only. Push back on how. Record forced hows under `FT-n`.
+- Phase 1 always asks the feature flag question and never answers it for product. It builds a
+  prototype when the feature has screens and no designs, and never records a validation nobody did.
+  It never marks Analytics Complete, Not needed or In parallel on its own: a named person does.
 - A bug report is not a shortcut around a feature definition, and a feature definition is not the
   form for a bug. Say which one the input is, and ask once when it is not clear.
 - Phase 2 writes planning artifacts only. Never edit application code during a tech proposal.

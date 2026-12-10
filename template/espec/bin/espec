@@ -69,6 +69,17 @@ yaml_value() {
     v = substr($0, length(k) + 2); sub(/[ \t]+#.*$/, "", v); gsub(/^[ \t]+|[ \t\r]+$/, "", v); print v; exit }' "$1"
 }
 
+# config_value FILE SECTION KEY: a scalar one level under a top-level section of config.yaml, without
+# its trailing comment or quotes. Empty when absent.
+config_value() {
+  [ -f "$1" ] || return 0
+  awk -v s="$2" -v k="$3" '
+    /^[^ \t#]/ { on = (index($0, s ":") == 1); next }
+    on && $0 ~ ("^[ \t]+" k ":") {
+      v = $0; sub(/^[ \t]+[^:]*:[ \t]*/, "", v); sub(/[ \t]+#.*$/, "", v); gsub(/["\r]/, "", v); sub(/[ \t]+$/, "", v)
+      print v; exit }' "$1"
+}
+
 # task_counts FILE: prints "done total" for checkbox lines in a tasks.md.
 task_counts() {
   awk '/^[ \t]*- \[.\]/ { t++ } /^[ \t]*- \[[xX]\]/ { d++ } END { printf "%d %d\n", d, t }' "$1"
@@ -348,6 +359,13 @@ cmd_doctor() {
       jira|github|azure-devops) ok "tickets.system is $sys" ;;
       *) warn "tickets.system in espec/config.yaml is '$sys': use jira, github or azure-devops" ;;
     esac
+    # Absent means disabled: a project set up before the follow-up existed has nothing to change.
+    sys=$(config_value "$dir/espec/config.yaml" analytics follow_up)
+    case "$sys" in
+      "") ;;
+      enabled|disabled) ok "analytics.follow_up is $sys" ;;
+      *) warn "analytics.follow_up in espec/config.yaml is '$sys': use enabled or disabled" ;;
+    esac
   fi
   f=""
   for p in CODEOWNERS .github/CODEOWNERS docs/CODEOWNERS; do [ ! -f "$dir/$p" ] || f="$p"; done
@@ -413,18 +431,43 @@ forced_verdict() {
 # proposal_status FILE: Draft, In review or Approved from the status line, empty when absent.
 proposal_status() { grep -oE '\*\*Status:\*\* *(Draft|In review|Approved)' "$1" | head -n 1 | sed 's/.*\*\* *//'; }
 
-validate_feature() {
-  local f="$1/feature.md" h id ac left ids
+# A feature in the standard lane says whether it is released behind a feature flag, and its Analytics
+# section, when it has one, says where the follow-up stands. A missing answer is a warning: the
+# readiness check asks for it. A definition that says it still waits for analytics is not defined.
+validate_flag_and_analytics() { # CHANGE PROJECT_DIR
+  local f="$1/feature.md" st
+  if section "$f" "## Feature flag" | grep -Eq '\*\*Required:\*\*[[:blank:]]*(Yes|No)'; then
+    ok "feature.md: Feature flag is answered"
+  else
+    warn "feature.md: '## Feature flag' does not say whether a flag is required: '- **Required:** Yes' or 'No', with the reason"
+  fi
+  if grep -q '^## Analytics[[:space:]]*$' "$f"; then
+    st=$(section "$f" "## Analytics" | sed -n 's/.*\*\*Status:\*\*[[:blank:]]*//p' | head -n 1)
+    case "$st" in
+      Complete*) ok "feature.md: Analytics is Complete" ;;
+      "Not needed"*) ok "feature.md: Analytics is Not needed" ;;
+      "In parallel"*) ok "feature.md: Analytics is In parallel" ;;
+      Requested*) bad "feature.md: Analytics is Requested: the definition waits for the Analytics team. Keep status: draft until it is Complete, or mark it Not needed or In parallel with who decided and why" ;;
+      *) bad "feature.md: '## Analytics' needs a status line: Requested, Complete, Not needed or In parallel" ;;
+    esac
+  elif [ "$(config_value "$2/espec/config.yaml" analytics follow_up)" = enabled ]; then
+    warn "feature.md: analytics.follow_up is enabled and there is no '## Analytics' section"
+  fi
+}
+
+validate_feature() { # CHANGE PROJECT_DIR
+  local c="$1" dir="${2:-.}" f="$1/feature.md" h id ac left ids full=""
   if [ ! -f "$f" ]; then bad "feature.md missing"; return 0; fi
   expect "feature.md: starts with the marker $MARKER" marker_ok "$f"
   # A bug carries steps to reproduce instead of use cases and edge cases.
-  if [ "$(yaml_value "$1/.espec.yaml" kind)" = bug ]; then
+  if [ "$(yaml_value "$c/.espec.yaml" kind)" = bug ]; then
     set -- "## Why" "## What" "## Steps to reproduce" "## Out of scope" "## Acceptance criteria"; ids="AC"
-  elif short_forms "$1"; then
+  elif short_forms "$c"; then
     # The small and the urgent lane take the short definition: no use cases, no edge cases.
     set -- "## Why" "## What" "## Out of scope" "## Acceptance criteria"; ids="AC"
   else
     set -- "## Why" "## What" "## Use cases" "## Edge cases" "## Out of scope" "## Acceptance criteria"; ids="UC EC AC"
+    full=1
   fi
   for h in "$@"; do
     if grep -q "^$h[[:space:]]*$" "$f"; then
@@ -442,6 +485,7 @@ validate_feature() {
   if grep -q '^## Forced technical notes' "$f"; then
     expect "feature.md: Forced technical notes carry the ⚠️ marker" forced_ok "$f"
   fi
+  [ -z "$full" ] || validate_flag_and_analytics "$c" "$dir"
   left=$(placeholders "$f")
   if [ -z "$left" ]; then ok "feature.md: no template placeholders left"; else fail_each "feature.md: placeholder" "$left"; fi
 }
@@ -806,7 +850,7 @@ validate_change() {
     return 0
   fi
   validate_pull_request "$c"
-  validate_feature "$c"
+  validate_feature "$c" "$dir"
   validate_tech_proposal "$c"
   specs=$([ -d "$c/specs" ] && find "$c/specs" -name spec.md | sort || true)
   if [ -z "$specs" ]; then

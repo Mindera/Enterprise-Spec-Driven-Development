@@ -34,7 +34,8 @@ Input: `${input:source:Change name, ticket key or URL, or a pasted feature defin
    `.espec.yaml`, compare its description with `feature.md` from `# Feature:` down; when they differ,
    show the difference and ask which wins before going on: the ticket's text replaces `feature.md`, or
    `feature.md` is printed to put back on the ticket. A change at `status: draft` is not ready by
-   definition: say so. Run the review checklist from the feature
+   definition, and neither is a definition that is Waiting for analytics: say so, and for whom it
+   waits. Run the review checklist from the feature
    definition prompt, or the bug readiness check from AGENTS.md for a bug. When the definition is not
    Ready for tech proposal, list the gaps and ask whether to continue anyway. When continuing, every
    gap becomes a line under **Questions for Product**.
@@ -83,6 +84,11 @@ Input: `${input:source:Change name, ticket key or URL, or a pasted feature defin
      forms, the line sits in Approach.
    - Review every `FT-n` from `feature.md` as Accepted or Overridden with a reason. Omit the section
      when there are none.
+   - Rollout and migration starts from the Feature flag section of `feature.md`: the flag by name
+     (a `new` one gets its name here), what else is released behind it, and what turning it on
+     releases. Differing from the definition's answer is a Question for Product.
+   - Every row of the Analytics section has a home: where it is recorded, a task and a check. A
+     section still In parallel is named under Risks and trade-offs.
    - The traceability table covers every `UC-n`, `EC-n` and `AC-n`. Anything that cannot be traced
      becomes a Question for Product.
    - The test strategy is written for QA: how each scenario is verified, at which level, with what data.
@@ -111,8 +117,8 @@ Input: `${input:source:Change name, ticket key or URL, or a pasted feature defin
 
 9. **Assess coverage.** Re-read `feature.md`, `tech-proposal.md`, every file under `specs/` and
    `tasks.md` from disk. For every `UC-n`, `EC-n` and `AC-n`, find the scenario, the tasks and the
-   `Q.n` line under the names you used; for every constraint, success metric, UI design item and `FT-n`,
-   find where the proposal addresses it. Close the gaps you can now: write the missing scenario, task
+   `Q.n` line under the names you used; for every constraint, success metric, UI design item,
+   analytics row and `FT-n`, and for the feature flag, find where the proposal addresses it. Close the gaps you can now: write the missing scenario, task
    or `Q.n` line, give a homeless constraint a home. What you cannot close becomes a Question for
    Product. Then print the report in the **Tech proposal coverage** format of AGENTS.md.
 

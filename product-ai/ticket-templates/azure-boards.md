@@ -15,6 +15,7 @@ The templates are the same as for Jira:
 
 - Feature definition: the block in [jira-feature-definition.md](jira-feature-definition.md).
 - Bug report: the block in [jira-bug-report.md](jira-bug-report.md).
+- Analytics follow-up: the block in [analytics-follow-up.md](analytics-follow-up.md).
 
 Tip: a project administrator can add them as work item templates for the User Story and Bug types.
 
@@ -25,6 +26,7 @@ Map the espec statuses onto the states of your process, or add them as custom st
 | espec status | Agile process state | Who moves it |
 |--------------|---------------------|--------------|
 | Draft | New | Product |
+| Waiting for analytics (only with the analytics follow-up) | New, with the tag `waiting-for-analytics` | Product |
 | Ready for tech proposal | New, with the tag `ready-for-tech-proposal` | Product |
 | In technical assessment, Further discovery required | New, with a tag | Engineering |
 | Assessed, ready for tech proposal; Tech proposal in review | Active | Engineering |

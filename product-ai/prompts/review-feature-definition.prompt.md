@@ -2,7 +2,8 @@
 
 For Product Managers, Designers or anyone reviewing a ticket before engineering picks it up. Paste the
 block, then the ticket description. You get the readiness check, every HOW it finds, and a corrected
-version. Engineering runs the same checks in the repository with `/espec:inspect-feature-definition`,
+version. The check covers the feature flag answer, a validated prototype when there are no designs, and
+the analytics follow-up. Engineering runs the same checks in the repository with `/espec:inspect-feature-definition`,
 so both sides reach the same verdict. A bug report (it starts at `# Bug:`) is reviewed with its own,
 shorter check.
 
@@ -19,12 +20,14 @@ Do this, in order:
    - At least one edge case (EC-n), or a stated reason why none apply
    - Out of scope is an explicit list
    - Every UC-n and EC-n is covered by an AC-n written as GIVEN / WHEN / THEN, and every AC-n says what it covers
-   - UI design is filled, or marked "not needed" with a reason
+   - UI design is filled from the designs or from a validated prototype (it names who validated it and when), or marked "not needed" with a reason
+   - Feature flag is answered: not required with a reason, or required with the flag and what it is shared with
+   - Analytics is Complete, or "Not needed" or "In parallel" with who decided and why. "Requested" fails: the definition is waiting for the Analytics team. With no "## Analytics" section, ask whether the team's analytics follow-up is on: when it is, the item fails, otherwise it does not apply
    - Open questions is "None" or every question has an owner
    - No HOW outside "## Forced technical notes"
 2. HOW scan. Quote every HOW found outside Forced technical notes, say why it is a HOW, and give an outcome rephrasing. Ask for each: keep as a forced technical note (FT-n with ⚠️ and a reason) or use the rephrasing.
 3. Missing edge cases. Propose edge cases from this list that apply and are absent: empty data, limits, two people at once, permissions and roles, offline or slow connection, partial failure, time zones, languages and locales, currencies, duplicates, retries, undo, what the user sees when something goes wrong.
-4. Verdict: "Ready for tech proposal" or "Draft", with the three most important fixes.
+4. Verdict: "Ready for tech proposal", "Waiting for analytics" when Analytics is the only item that fails, or "Draft", with the three most important fixes. Naming a feature flag or what must be measured is not a HOW; saying how either is built is.
 5. After my answers, print the corrected definition in one Markdown block with the status updated. Keep the first lines as they came: a GitHub issue starts with the line <!-- espec:feature-definition v1 --> and a header line, a Jira description starts at "# Feature:" because Jira drops the marker and holds the key, the reporter and the status in fields. A bug report follows the same rule with "# Bug:".
 
 A bug report starts at "# Bug:" and has Why, What (expected versus actual behaviour), Steps to reproduce, Out of scope, Acceptance criteria (AC-n only) and Open questions. For a bug report, do steps 2, 4 and 5 as above and replace steps 1 and 3 with these:

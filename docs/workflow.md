@@ -10,6 +10,10 @@ for the definition and its UI design, in a local copy of the repository and comm
 streams end with the definition on the ticket and join at the readiness check, which a developer runs.
 From there the flow is the same.
 
+Three things are settled before a definition leaves phase 1: whether the feature ships behind a
+feature flag and which one, that someone has tried it (on the designs, or on a prototype when there
+are none), and, in projects that turn it on, what the Analytics team says must be measured.
+
 The formats and rules live in [template/espec/AGENTS.md](../template/espec/AGENTS.md). This page
 explains how the phases connect across roles and tools. For the commands see
 [commands.md](commands.md). For the formats see [conventions.md](conventions.md). For a walkthrough of
@@ -22,20 +26,21 @@ flowchart TB
   subgraph Product["Product · two ways to start"]
   subgraph ProductA["Without GitHub Copilot · Rovo or M365"]
     direction TB
-    PMA["Product Manager<br/>@espec Feature Definition<br/>what and why, never how"]
-    DSA["Designer<br/>@espec UI Design, from the Figma frames"]
+    PMA["Product Manager<br/>@espec Feature Definition<br/>what and why, never how, the feature flag"]
+    DSA["Designer<br/>@espec UI Design, from the Figma frames,<br/>or a prototype to validate when there are none"]
     PMA --> DSA
   end
 
   subgraph ProductB["With GitHub Copilot · nothing committed"]
     direction TB
-    PMB["Product Manager and Designer<br/>/espec:feature-definition<br/>what and why, never how,<br/>then the Figma frames and a design interview"]
+    PMB["Product Manager and Designer<br/>/espec:feature-definition<br/>what and why, never how, the feature flag,<br/>then the Figma frames and a design interview,<br/>or a prototype to validate when there are none"]
   end
   end
 
   subgraph Ticket["Ticket · Jira or GitHub Issue"]
     direction TB
     TK["Description = feature definition<br/>Status: Ready for tech proposal"]
+    AN["Analytics ticket, for the Analytics team<br/>only when analytics.follow_up is enabled"]
     TA["Comment: Technical assessment"]
     TQ["Comment: Questions for Product"]
     TR["Comment: Release note"]
@@ -44,7 +49,7 @@ flowchart TB
   subgraph Eng["Engineering · GitHub Copilot"]
     direction TB
     RC["Readiness check: /espec:inspect-feature-definition<br/>both streams join here"]
-    AS["Phase 1, developer assessment: /espec:assess<br/>what exists, dependencies, alternatives, spikes"]
+    AS["Phase 1, developer assessment: /espec:assess<br/>what exists, the feature flag, dependencies,<br/>alternatives, spikes"]
     TP["Phase 2: Tech Proposal<br/>tech-proposal.md, delta specs, tasks.md"]
     IM["Phase 3: Implementation<br/>code and tests, tasks checked off"]
     AR["Phase 4: Archive<br/>deltas folded into main specs"]
@@ -58,6 +63,8 @@ flowchart TB
 
   DSA -->|"paste as description"| TK
   PMB -->|"write or paste the description"| TK
+  TK -.->|"Waiting for analytics"| AN
+  AN -.->|"what to measure: Analytics, Complete"| TK
   TK -->|"check, then assess against the code"| RC
   AS -.->|"Ready, or Further discovery required"| TA
   TA -.->|"scope decisions, confirmations"| Product
@@ -67,7 +74,7 @@ flowchart TB
   AR -.->|"what shipped, what was deferred"| TR
 ```
 
-Three things to notice:
+Four things to notice:
 
 - The ticket description and `feature.md` are the same text. Product edits the ticket. Engineering
   imports it. When they differ, the AI shows the diff and asks which one wins. The comparison runs at
@@ -77,6 +84,9 @@ Three things to notice:
   when archive-clean runs and the user confirms its verdicts, or when `/espec:baseline` writes the
   first spec of a capability that already exists in the code, with evidence and on confirmation.
 - The next tech proposal starts by reading the main specs. That loop is what keeps the specs true.
+- The analytics loop is optional and sits before the readiness check. While it is open the ticket
+  reads Waiting for analytics, and the readiness check does not return Ready. One ticket can skip it
+  or go on without the answer, by saying so in its Analytics section.
 
 ## Phase 1: AI Assisted Feature Definition
 
@@ -88,11 +98,11 @@ checks and assesses it against the repository before the tech proposal starts.
 | | |
 |---|---|
 | Command | `/espec:feature-definition` |
-| Who | The Product Manager writes. The Designer fills the UI design section from the Figma frames. QA reviews edge cases and acceptance criteria. |
+| Who | The Product Manager writes, and answers the feature flag question. The Designer fills the UI design section from the Figma frames, or from a prototype when there are none. QA reviews edge cases and acceptance criteria. The Analytics team answers the analytics ticket, when the follow-up is on. |
 | Tool | Without GitHub Copilot: Rovo or M365 Copilot, with the agents in [product-ai/](../product-ai/README.md). With GitHub Copilot: `/espec-feature-definition` in a local copy of the repository, one command for the definition and its UI design (see below). A developer who starts a feature uses the same command. |
 | Inputs | The idea, the research, the available UI designs, the business why, known uncertainties. |
-| Outputs | The ticket description in the feature definition format, with the readiness checklist all ✅ and the status line set to Ready for tech proposal. In GitHub Copilot, also a local `espec/changes/<change-name>/feature.md` that Product does not commit. |
-| Exit criteria | **Ready for tech proposal** on the ticket: Why, What, at least one UC, edge cases, out of scope and acceptance criteria are present, every UC and EC maps to an AC, open questions are answered or accepted as deferred, and no how sits outside the forced notes. `/espec:inspect-feature-definition` returns Ready for tech proposal. |
+| Outputs | The ticket description in the feature definition format, with the readiness checklist all ✅ and the status line set to Ready for tech proposal. Without designs, a prototype attached to the ticket, validated. With the analytics follow-up on, the analytics ticket and its answer in the Analytics section. In GitHub Copilot, also a local `espec/changes/<change-name>/feature.md` that Product does not commit. |
+| Exit criteria | **Ready for tech proposal** on the ticket: Why, What, at least one UC, edge cases, out of scope and acceptance criteria are present, every UC and EC maps to an AC, open questions are answered or accepted as deferred, and no how sits outside the forced notes. The feature flag question is answered, a feature with screens and no designs has a validated prototype, and the analytics follow-up, where it applies, is not waiting. `/espec:inspect-feature-definition` returns Ready for tech proposal. |
 | Hand-off | The ticket. Product hands it to engineering when it is sufficiently specified for technical assessment, or when they cannot progress further without engineering input, for example because the desired behaviour depends on capabilities or constraints they cannot assess. |
 
 #### Two ways to start
@@ -101,6 +111,9 @@ checks and assesses it against the repository before the tech proposal starts.
 |---|---|---|
 | Define | `@espec Feature Definition` agent in Rovo or M365 Copilot | `/espec-feature-definition` (Draft, or Import from the ticket) in a local copy of the repository |
 | Design | `@espec UI Design` agent, from the Figma frames | The same command, in the same run: it reads the Figma frames, then interviews Product or Design on how the design behaves and which use cases and edge cases each screen serves. `/espec-design-context <change-name>` runs that step alone when the frames arrive later |
+| Feature flag | The Feature Definition agent asks, every time | The same command asks, every time |
+| Prototype, without designs | The `@espec UI Design` agent prints one page to save, open and attach to the ticket | The same command writes `espec/changes/<change-name>/prototype/index.html` |
+| Analytics follow-up | The [analytics follow-up prompt](../product-ai/prompts/analytics-follow-up.prompt.md) writes the analytics ticket, then the Analytics section from the answer | The same command prints the analytics ticket and creates it on a yes |
 | Ticket | Pasted, or written by the Rovo agent through Jira actions | Written through the Atlassian or GitHub MCP server on a yes, or pasted |
 | Repository | Untouched | Untouched: the change folder is a local working copy, deleted once the ticket holds the final text |
 | Join | A developer runs `/espec-inspect-feature-definition` on the ticket, then `/espec-assess` | The same |
@@ -112,6 +125,61 @@ This hand-off means **ready for technical investigation**, not necessarily ready
 implementation. The Product Owner is not expected to establish technical feasibility or identify every
 dependency beforehand. That is what the assessment is for.
 
+#### Feature flag
+
+Every feature definition says whether the feature must be merged before users may see it: it ships in
+parts, it waits for other tickets of its epic, for a date, a market or an approval, or it needs a
+gradual rollout or a way to turn it off. The answer sits under `## Feature flag`: required or not,
+with the reason, which flag (an epic released together shares one, and a flag nobody has yet is
+`new`), what else is released behind it, what users see while it is off, and who turns it on. "No" is
+an answer. A missing section is not.
+
+The readiness check verifies that the answer is there and complete, and lists the other changes that
+name the same flag. The assessment checks it against the code: that a named flag exists, what else is
+behind it, and whether "new", "shared" or "not required" holds. The tech proposal's Rollout and
+migration starts from it. Rules: [Feature flag](../template/espec/AGENTS.md#feature-flag).
+
+#### Prototype, when there are no designs
+
+A feature with screens is validated on something people can click before it moves on. With designs,
+that is the designs. Without them, phase 1 builds a prototype: one self-contained page that opens in
+a browser, a screen per step of each use case, the states the edge cases call for, invented data. The
+product owner walks every use case in it with at least one person who will use or support the
+feature. What they find changes the definition first, then the prototype. UI design then opens with
+who validated it, when and with whom.
+
+A definition whose prototype nobody validated is not Ready for tech proposal. The prototype shows
+flow and states, not the final look, and its code is never reused. When the designs arrive,
+`/espec:design-context` replaces what the prototype described and keeps the record of the validation.
+Rules: [Prototype](../template/espec/AGENTS.md#prototype).
+
+#### Analytics follow-up
+
+Off by default. A project turns it on with `analytics.follow_up: enabled` in `espec/config.yaml`.
+Then, once the definition passes every other item of the readiness check:
+
+1. Phase 1 writes a ticket for the Analytics team: the success metrics, the use cases, and what is
+   asked (what must be measured, where the numbers are read, whether a baseline is needed). The
+   feature's ticket reads **Waiting for analytics**.
+2. The Analytics team answers on its ticket.
+3. Product copies the answer into the `## Analytics` section of the definition and sets it to
+   Complete. Only then does the ticket go to the readiness check.
+
+One ticket can say otherwise, and the ticket wins over the setting:
+
+| Status in `## Analytics` | Means | The readiness check |
+|---|---|---|
+| Requested | The analytics ticket is open | Waits |
+| Complete | The section holds what to measure | Goes on |
+| Not needed | Nothing to measure, with the reason | Goes on |
+| In parallel | The analytics ticket stays open and the definition goes on without it, with who decided and why | Goes on |
+
+With the setting off, a ticket that carries the section follows the same table: that is how one
+feature asks for the follow-up. `espec validate` fails a change that left draft while its definition
+still says Requested. The tech proposal gives every row of the section a task and a check. Rules and
+the ticket format: [Analytics follow-up](../template/espec/AGENTS.md#analytics-follow-up) and
+[the ticket template](../product-ai/ticket-templates/analytics-follow-up.md).
+
 ### Developer assessment: `/espec:assess`
 
 | | |
@@ -120,7 +188,7 @@ dependency beforehand. That is what the assessment is for.
 | Who | A developer leads the investigation, involving Product, Design, QA and other teams as needed. |
 | Tool | GitHub Copilot, with access to the repository: `/espec-assess <ticket key, URL or change name>`. |
 | Inputs | The ticket, available UI designs and research, known questions, the code and its tests, the main specs in `espec/specs/`, API contracts, `espec/project.md` and `espec/config.yaml`. |
-| Activity | Investigate feasibility with Copilot: what the code already does for each acceptance criterion and constraint, with file paths; which capabilities in `espec/specs/` the feature touches; dependencies outside the repository, listed as unconfirmed with an owner to ask; alternatives with their consequences for product; criteria that cannot be met as written, with an outcome rephrasing; spikes where reading the code cannot answer a question. Seek clarification or confirmation from the appropriate people. |
+| Activity | Investigate feasibility with Copilot: what the code already does for each acceptance criterion and constraint, with file paths; which capabilities in `espec/specs/` the feature touches; whether the feature flag answer holds (a named flag exists, what else is behind it, whether "new", "shared" or "not required" is true); dependencies outside the repository, listed as unconfirmed with an owner to ask; alternatives with their consequences for product; criteria that cannot be met as written, with an outcome rephrasing; spikes where reading the code cannot answer a question. Seek clarification or confirmation from the appropriate people. |
 | Outputs | The Technical assessment report, printed in the chat and pasted as a developer-authored comment on the ticket: findings, evidence, alternatives and trade-offs, questions, dependencies, and links to any spikes or related work. On request, saved to `espec/changes/<change-name>/inspections/YYYY-MM-DD-assess.md`. The PO updates the ticket description after scope decisions are agreed. |
 | Completion outcome | Either **Ready for tech proposal**, or **Further discovery required**, with the outstanding questions, dependencies or spikes recorded and their next actions identified. |
 | Hand-off | Findings return to Product/Design for clarification or scope decisions, to external teams for confirmation, or to a spike for further investigation. Once sufficiently resolved, the ticket proceeds to the tech proposal phase. |
@@ -228,7 +296,7 @@ paper. Behaviour that was never intended is a feature, however small, and takes 
 
 | Step | What is different for a bug |
 |---|---|
-| Phase 1 | Whoever found it writes a **bug report** in place of the feature definition: who is affected and how often, expected versus actual behaviour, steps to reproduce, out of scope, acceptance criteria. No use cases, no edge cases, no UI design. The same tools write it: the Feature Definition agent in Rovo or M365 Copilot, or `/espec:feature-definition` in GitHub Copilot. A suspected cause or a proposed fix is a how and stays out. |
+| Phase 1 | Whoever found it writes a **bug report** in place of the feature definition: who is affected and how often, expected versus actual behaviour, steps to reproduce, out of scope, acceptance criteria. No use cases, no edge cases, no UI design, no prototype and no analytics follow-up. A Feature flag section only when the fix ships behind one. The same tools write it: the Feature Definition agent in Rovo or M365 Copilot, or `/espec:feature-definition` in GitHub Copilot. A suspected cause or a proposed fix is a how and stays out. |
 | Inspection | `/espec:inspect-feature-definition` runs the bug readiness check and compares the expected behaviour with the main specs. When a spec describes the current behaviour as the intended one, the report asks for a feature, and that is blocking. |
 | Assessment | None. The tech proposal finds the root cause. |
 | Phase 2 | A shorter proposal: Context with the root cause, Approach, Traceability, Test strategy, Questions for Product. No delta when the main specs already describe the correct behaviour (`skip_specs: true`). |
@@ -268,12 +336,28 @@ changes code with neither a change nor that line, and can be set to fail it.
 Step by step: [Small and urgent changes](guides/lanes.md). Rules:
 [Lanes](../template/espec/AGENTS.md#lanes).
 
+## On the ticket board
+
+The ticket's status follows the steps. On a Jira board with one column per status, product moves the
+ticket into four of them and engineering into the other seven. Waiting for analytics is used only
+with the analytics follow-up on, and Further discovery required only when the assessment raises
+something blocking.
+
+![The espec steps as a Jira board with one column per status: Draft, Waiting for analytics, Ready for tech proposal, In technical assessment, Further discovery required, Assessed and ready for tech proposal, Tech proposal in review, In progress, Ready for acceptance, Accepted and Done. The ticket BILL-142 moves from column to column, and each column shows who moves the ticket there and the espec command behind the move](../assets/espec-jira-board.gif)
+
+The statuses, who moves each and how to map them onto a workflow you already have:
+[product setup, step 4](guides/setup-product.md#step-4-add-the-ticket-template). GitHub Issues and
+Azure Boards use labels and states for the same thing.
+
 ## Where things live
 
 | Artifact | Ticket | Repository |
 |---|---|---|
 | Feature definition | Description. Product edits here. | `espec/changes/<change-name>/feature.md`, an identical copy from `# Feature:` down, plus the marker and header line on Jira |
 | UI design | **UI design** section of the description | Same section of `feature.md` |
+| Prototype | Attached to the ticket or linked from it. UI design says who validated it | `espec/changes/<change-name>/prototype/index.html` when GitHub Copilot wrote it. Never reused as code |
+| Feature flag | `## Feature flag` in the description | Same section of `feature.md`. How it is built: Rollout and migration in `tech-proposal.md` |
+| Analytics | `## Analytics` in the description, and the analytics ticket it links | Same section of `feature.md`. Each row gets a task in `tasks.md` |
 | Forced technical notes | `## Forced technical notes` in the description | Same section of `feature.md`, reviewed in `tech-proposal.md` |
 | Technical assessment | Comment from engineering, with the outcome | Printed by `/espec:assess`. Filed by the tech proposal as `espec/changes/<change-name>/inspections/YYYY-MM-DD-assess.md`, or saved there on request |
 | Questions for Product | Comment from engineering | `## Questions for Product` in `tech-proposal.md` |
@@ -302,6 +386,9 @@ The phases do not change. The hand-off does.
    pastes the result into the body, or lets GitHub Copilot write it on a yes. A second template,
    [bug-report.md](../template/.github/ISSUE_TEMPLATE/bug-report.md), opens a bug report with the
    `bug` label.
+   With the analytics follow-up on, the analytics ticket is a second issue, and the feature's issue
+   carries the `waiting-for-analytics` label until its Analytics section says Complete (see
+   [the ticket template](../product-ai/ticket-templates/analytics-follow-up.md)).
 3. The body starts with `<!-- espec:feature-definition v1 -->`.
    [template/.github/copilot-instructions.md](../template/.github/copilot-instructions.md) tells
    GitHub Copilot that an issue with this marker is a feature definition and must not be
