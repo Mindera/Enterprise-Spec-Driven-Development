@@ -26,7 +26,7 @@ commits. Both end with the definition on the ticket, and engineering starts from
 A small change and an urgent fix take a shorter path through the same phases: see **Lanes**.
 
 Three read-only commands sit between the phases. They write nothing: they print a report and a
-comment for the ticket.
+comment for the ticket. The status of the ticket is the one thing they move (**Ticket status**).
 
 | Command | Checks | Who | When |
 |---------|--------|-----|------|
@@ -49,6 +49,10 @@ Three things are settled before a definition leaves phase 1: whether the feature
 feature flag, and which one (**Feature flag**); a validated prototype, when the feature has screens
 and no designs yet (**Prototype**); and, where the project turns it on, the Analytics team's answer
 (**Analytics follow-up**).
+
+Every command that changes where the work stands also moves the ticket to its status on the board,
+on its own (**Ticket status**). A project names its own columns, or turns the moves off, in
+`config.yaml`.
 
 `/espec:baseline` is for a codebase that is older than its specs: it writes the first main spec of
 one capability from the code and its tests, with evidence, and only on confirmation (see **Baseline
@@ -279,6 +283,8 @@ definition, not after the code is written.
   which starts from this section.
 - A flag is not behaviour. It stays out of use cases, acceptance criteria and specs (see **Merged,
   live and rolled back**).
+- A flag is created to be removed. The change that creates one leaves a ticket behind for deleting
+  it, written when the change is archived (see **Removing a feature flag**).
 - `/espec:inspect-feature-definition` checks that the answer is there and complete. `/espec:assess`
   checks it against the code and the other changes: that a named flag exists, what else is behind
   it, and whether "new", "shared" or "not required" holds.
@@ -316,8 +322,10 @@ When it is `enabled`:
 
 1. Once every other item of the readiness check passes, phase 1 adds `## Analytics` to the definition
    with **Status: Requested**, sets the definition's status line to **Waiting for analytics**, and
-   prints the analytics ticket for the team named in `analytics.team`. It creates that ticket only
-   when a tool can and the person says yes.
+   prints the analytics ticket for the team named in `analytics.team`, written from the file in
+   `analytics.template`. It creates that ticket only when a tool can and the person says yes: on
+   the board in `analytics.board` (the project in `analytics.project`, as an
+   `analytics.issue_type`), linked to the feature it blocks.
 2. The Analytics team answers on its ticket: what must be measured to read each success metric, when
    it is recorded and with which details, where the numbers are read, and whether a baseline is
    needed before release.
@@ -325,7 +333,9 @@ When it is `enabled`:
    **Complete**. The definition is checked again and becomes Ready for tech proposal.
 4. `/espec:inspect-feature-definition` never returns Ready while Analytics is Requested.
 
-The analytics ticket:
+The analytics ticket, as `espec/templates/analytics-ticket.md` holds it. A project that asks its
+Analytics team something else points `analytics.template` at a file of its own; the header line and
+**Done when** stay, so the answer finds its way back.
 
 ```markdown
 # Analytics: <feature title>
@@ -419,7 +429,8 @@ separate `design.md` or `ui-design.md`.
 
 ## Rollout and migration
 <!-- Starts from the Feature flag section of feature.md: the flag, its name, what shares it, who turns
-     it on. Then backward compatibility, deployment order, rollback, data migration steps. -->
+     it on, and whether it is removed once it is on for everyone or stays for good, with the reason.
+     Then backward compatibility, deployment order, rollback, data migration steps. -->
 
 ## Test strategy
 <!-- For QA: how each scenario is verified, test levels, test data, environments, non-functional tests. -->
@@ -669,7 +680,8 @@ repository with no mobile platform. `security.platforms` names the platforms; em
 
 ## Inspection report formats
 
-Inspect commands and the technical assessment print a report in the chat and never edit anything. On
+Inspect commands and the technical assessment print a report in the chat and never edit anything:
+the status of the ticket is the one thing two of them move (**Ticket status**). On
 request they save it to `espec/changes/<change-name>/inspections/YYYY-MM-DD-<command>.md`. The tech
 proposal files the assessment it builds on there without being asked, so the proposal is reviewed
 next to its evidence. A finding is
@@ -1095,6 +1107,8 @@ archived: 2026-11-02             # set by /espec:archive
 archived_with_open_tasks: ""     # set by /espec:archive when the user chose to archive early, with the reason
 archived_without_sync: ""        # set by /espec:archive when the deltas were not applied, with the reason
 follow_ups: []                   # set by /espec:archive: the tickets or changes that carry the deferred work
+flag_removal: PROJ-190           # set by /espec:archive: the ticket that removes the feature flag this change created
+flag_kept: ""                    # set by /espec:archive instead, when that flag stays for good, with the reason
 accepted_by: <name>              # set by /espec:archive: who accepted the result
 accepted: 2026-11-01             # the date of the acceptance
 archived_without_acceptance: ""  # set by /espec:archive when nobody accepted, with the reason
@@ -1125,6 +1139,81 @@ cancelled_reason: ""             # why, set together with cancelled
   its deltas, with `cancelled` and `cancelled_reason` set. A cancelled change is a record, never
   evidence of behaviour.
 
+## Ticket status
+
+`.espec.yaml` says where a change stands in the repository. The status of the ticket says it on the
+board, and the commands keep it there: each one moves the ticket when it changes where the work
+stands. It makes the move on its own, with no question asked, through the tool that reaches the
+ticket system (the Atlassian MCP server for Jira, a GitHub or Azure DevOps MCP server, the `gh` or
+`az boards` command line), unless `tickets.move` in `config.yaml` says `disabled`. Absent means
+`enabled`.
+
+| Command | When | The ticket moves to | Its name is under `tickets.columns` |
+|---------|------|---------------------|----------------------------|
+| `/espec:feature-definition` | The ticket holds the definition and a readiness line still fails | Draft | `feature-definition.draft` |
+| | Analytics is the only line that fails | Waiting for analytics | `feature-definition.waiting_for_analytics` |
+| | Every readiness line passes | Ready for tech proposal | `feature-definition.ready` |
+| `/espec:inspect-feature-definition` | Its verdict is Ready for tech proposal | Ready for tech proposal | `feature-definition.ready` |
+| | Its verdict is Draft and the ticket says Ready for tech proposal | Draft, or Waiting for analytics when Analytics is the only line that fails | The two above |
+| `/espec:assess` | It starts | In technical assessment | `assess.started` |
+| | Its outcome is Further discovery required | Further discovery required | `assess.further_discovery` |
+| | Its outcome is Ready for tech proposal | Assessed, ready for tech proposal | `assess.ready` |
+| `/espec:tech-proposal` | The proposal, the specs and the tasks are written | Tech proposal in review | `tech-proposal.written` |
+| `/espec:implementation` | The gate passes and the first task starts | In progress | `implementation.started` |
+| | Every task is checked and the acceptance request says where the result can be tried today | Ready for acceptance | `implementation.done` |
+| `/espec:archive` | It records an acceptance and the ticket is not there yet | Accepted / Ready for release | `archive.accepted` |
+| | The change is archived | Done / Released | `archive.done` |
+
+`/espec:inspect-tech-proposal`, `/espec:review`, `/espec:design-context`, `/espec:baseline` and
+`/espec:archive-clean` move nothing. Accepting is the accepter's decision: they may move the ticket
+to Accepted / Ready for release themselves when they answer, and `/espec:archive` moves it only after it has
+recorded who accepted. The ticket of the Analytics team is theirs: no command moves it. A flag
+removal ticket is created and left where the board puts a new ticket.
+
+- **Your board, your columns.** `tickets.board` in `config.yaml` names the board the flow is mapped
+  on. The table shows the names espec uses. A board that calls a column something else says so
+  under `tickets.columns`, per command: keep the keys, change the names. Two statuses can share a
+  column: give both the same name, and the second move finds the ticket already there. A key left
+  out keeps the espec name. An empty name means the board has no place for that status, and that
+  move is skipped. Only the board is renamed: documents, reports and `.espec.yaml` keep the espec names.
+- **What a move is.** In Jira, a transition of the issue to the workflow status of that name: on
+  most boards a column and its status share one. A name that is no status of the issue is looked
+  up as a column of `tickets.board`, when the tool can read the board, and the ticket moves to the
+  status in it; a column that holds several statuses is never guessed between, so write the status.
+  In GitHub Issues, the Status of the project in `tickets.board`, and without a project a label of
+  that name, which replaces the label of the status before; Done / Released also closes the issue. In Azure
+  Boards, the State, and a tag when the name is not a State of the work item type.
+- **One move, said out loud.** Read the status of the ticket first. Make the one move the table
+  names for what just happened, and report it on the last line before the usage line:
+  `Ticket: BILL-142 moved from Draft to Ready for tech proposal`. A ticket that is already there is
+  left alone, and the line says so.
+- **The status follows the text.** `/espec:feature-definition` moves a ticket only once its
+  description holds the definition the command checked: it was imported from there unchanged, or
+  written there on the user's yes. `/espec:implementation` moves to Ready for acceptance only when
+  the acceptance request names somewhere the accepter can try the result today. When that is after
+  the merge, the ticket stays In progress and the move is printed with the request.
+- **Forward, or among its own.** A command moves a ticket forward along the table, or between the
+  statuses of its own rows. It never pulls a ticket back from a status a later command set, and it
+  never moves a ticket out of a status the table does not name (Blocked, On hold, Won't do): it
+  says where the ticket is and leaves it. One move goes back on purpose: whichever command sets an
+  approved proposal back to In review takes the ticket back to Tech proposal in review.
+- **No route, no guess.** When the ticket offers no transition to that status from where it is, or
+  the transition asks for a field nobody gave, name the transitions it does offer and stop. Never
+  pick the nearest column, never go through statuses the work has not been through, never create a
+  status, a column or a label that is not in `tickets.columns`.
+- **Nothing else changes.** A move changes the status and nothing more: not the description, not
+  the assignee, not a comment. The read-only commands stay read-only in everything else, and a
+  description or a comment is still written to a ticket only on the user's yes.
+- **When it cannot.** `tickets.move: disabled`, no tool that reaches the ticket, a pasted text with
+  no ticket, a change whose `.espec.yaml` names none: the command prints the move for a person to
+  make, `Ticket: move BILL-142 to Ready for tech proposal`. A move that fails never fails the
+  command: the files, the report and the outcome stand, and the last line says why the ticket did
+  not move.
+- **Bugs, lanes and cancelled changes.** A bug and the small lane use the same rows: a row whose
+  command does not run is skipped. In the urgent lane the fix is merged before the paper: the record
+  `/espec:tech-proposal` writes moves nothing, and `/espec:archive` closes the ticket as above. A
+  cancelled change moves nothing: closing a ticket as not done is a person's decision.
+
 ## Product acceptance and success metrics
 
 A change is not finished when it merges. It is finished when the person who asked for it has seen it
@@ -1134,7 +1223,8 @@ work, and when someone has looked at whether it did what it was for.
 
 When `pull-request.md` is written, `/espec:implementation` prints an **acceptance request** for the
 ticket. The developer posts it once the behaviour is somewhere the accepter can use it: before the
-merge when there is a preview, a staging environment or a flag, right after it otherwise.
+merge when there is a preview, a staging environment or a flag, right after it otherwise. The ticket
+moves to Ready for acceptance with it (**Ticket status**).
 
 ```markdown
 **Acceptance request · <title> (<ticket>)**
@@ -1218,6 +1308,59 @@ users have it yet is a fact about the rollout, and it is recorded with the chang
   deferred work, behind a flag or ahead of the release. The change stays `in-progress` until QA
   checks them, and the archive waits.
 
+### Removing a feature flag
+
+A flag is created to be deleted. The change that created it leaves the ticket for that behind, so
+that nobody has to remember it.
+
+- **When.** `/espec:archive` archives a change whose definition says the flag is `new`, or names
+  this ticket as the one that introduces it. A change that only uses a flag another ticket created
+  leaves nothing: that ticket carries the removal.
+- **What happens.** The archive writes the removal ticket from the file in
+  `feature_flags.template`, shows it with its plan, and once the user has chosen to archive creates
+  it through the tool that reaches the ticket system: on `feature_flags.board`, in
+  `feature_flags.project` (empty: next to the feature), as a `feature_flags.issue_type`, linked to
+  the feature. It records the key in
+  `.espec.yaml` as `flag_removal` and under `follow_ups`, and names it in the release note. With no
+  tool, it prints the ticket and asks for the key once a person has created it; archiving without
+  one is recorded as `flag_removal: not created` and said in the release note. A change that
+  already has `flag_removal` gets no second ticket.
+- **When not.** `feature_flags.removal_ticket: disabled` in `config.yaml` (absent means `enabled`):
+  no ticket, and the release note says the flag is still in the code. A flag that stays for good, a
+  switch operations keep, is no debt: Rollout and migration in the tech proposal says so with the
+  reason, and the archive records that reason as `flag_kept`. A cancelled change leaves no ticket.
+- **The removal itself** waits until the flag is on for everyone it is meant for (`rollout: live`)
+  and for every ticket that shares it. `/espec:archive-clean` says so when it records that such a
+  change went live, and names the ticket. Removing the flag changes nothing a user sees: its pull
+  request says `espec: no behaviour change`.
+
+The flag removal ticket, as `espec/templates/flag-removal-ticket.md` holds it. A project that wants
+another text points `feature_flags.template` at a file of its own.
+
+```markdown
+# Remove feature flag: <flag name>
+
+**Introduced by:** PROJ-123 · **Flag:** <name> · **Turned on by:** <who, from the feature definition>
+
+## Why
+<!-- One line: what the flag was created to release. A flag that outlives its release is a second
+     path to test and a switch that can turn a shipped feature off. -->
+
+## Remove when
+<!-- The flag is on for everyone it is meant for, and has stayed on: the condition and the date, from
+     "Turned on" in the feature definition and the Rollout of the tech proposal. -->
+
+## Also released behind it
+<!-- Every ticket that shares the flag. The removal waits for all of them. "Nothing" when it gates
+     this feature only. -->
+
+## Done when
+- The flag, and everything that exists only while it is off, is gone from the code, the
+  configuration and the flag system.
+- Users see what they see today with the flag on.
+- The pull request says `espec: no behaviour change`: a flag is not behaviour, so no spec changes.
+```
+
 ### Rolling back
 
 What to do depends on what was undone.
@@ -1289,6 +1432,8 @@ reach: one line per technology decision, written at archive.
 10. Record where the change is live as `rollout` and `rollout_note`, as **Merged, live and rolled
     back** says. A change whose code was reverted is not archived as shipped: follow **Rolling back**.
 11. Add the change's decisions to `espec/decisions.md`, as **Decision log** says.
+12. A change that created a feature flag leaves a ticket for removing it, as **Removing a feature
+    flag** says. Never create that ticket twice, and never for a flag another ticket created.
 
 ## Archive clean rules (`/espec:archive-clean`)
 
@@ -1499,7 +1644,10 @@ espec runs on AI assistants. These rules hold whichever one is used.
 - **A dependency an assistant suggests is reviewed like any other**: that it exists under that name,
   who maintains it, its licence. Code is not pasted from a source whose licence is unknown.
 - **Access is read-only unless asked.** An assistant reads a ticket, a design or a repository it can
-  reach. It writes to one only when a person asks for that write.
+  reach. It writes to one only when a person asks for that write. The status of a ticket is the one
+  standing exception: the project asks for it once, with `tickets.move`, and **Ticket status** says
+  exactly which move each command makes. The flag removal ticket is no exception: it is shown with
+  the archive plan and created by the user's choice to archive.
 
 ## Measuring the process
 
@@ -1540,10 +1688,14 @@ question to ask, not a result to reward.
 - Never pick a lane. The small lane is proposed by the author and accepted by the reviewer; the
   urgent lane is declared by a named person. Say when a change does not meet its lane's conditions,
   and never present a tight date as an emergency.
-- Inspect commands and the technical assessment are read-only. They never edit the ticket,
-  `feature.md`, the proposal, specs, tasks or code, and they save a report only when asked. The
+- Inspect commands and the technical assessment are read-only. They never edit the text of the
+  ticket, `feature.md`, the proposal, specs, tasks or code, and they save a report only when asked. The
   assessment names what exists and what the options are; it decides nothing, and code evidence never
   confirms another team's commitment.
+- The status of a ticket is moved as **Ticket status** says and no other way: one move, to the
+  name the project gave that status, reported on the last line. Never guess a status the board does
+  not have, never move a ticket backwards past another command's work, and never move anything when
+  `tickets.move` is `disabled`. A description or a comment still goes to a ticket only on a yes.
 - Always read `project.md` and `config.yaml` for project context and rules before writing. Apply them;
   do not paste them into artifacts.
 - Re-read artifacts from disk before building on them. Humans edit them between steps.

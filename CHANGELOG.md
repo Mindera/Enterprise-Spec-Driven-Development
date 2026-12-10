@@ -7,11 +7,77 @@ bumps to (see [AGENTS.md](AGENTS.md)). When a version is merged to `main`, the r
 To move a project to a version, check it out in the toolkit clone and run `espec update`:
 
 ```bash
-git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.36
+git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.37
 ~/espec/bin/espec update /path/to/your/repo
 ```
 
 Entries marked **Action** need something done in projects that update.
+
+## v1.0.37 (2026-12-10)
+
+- **The commands move the ticket.** Each command that changes where the work stands now moves the
+  ticket to its status on the board, on its own, through the tool that reaches the ticket system
+  (for Jira, the Atlassian MCP server): `/espec:feature-definition`,
+  `/espec:inspect-feature-definition`, `/espec:assess`, `/espec:tech-proposal`,
+  `/espec:implementation` and `/espec:archive`. The move is the last line of the reply, for example
+  `Ticket: BILL-142 moved from Draft to Ready for tech proposal`. The rules are the new **Ticket
+  status** section of `espec/AGENTS.md`: one move, forward or among the command's own statuses,
+  never to a column the board does not have, and nothing else on the ticket changes. A description
+  or a comment still goes to a ticket only on a yes, and accepting stays with the accepter.
+- **`tickets.move`** in `espec/config.yaml`, `enabled` by default. With `disabled`, no command moves
+  a ticket: each prints the move for a person to make, as it does when no tool reaches the ticket.
+- **`tickets.board` and `tickets.columns`.** The board the flow is mapped on, and the name each
+  status has on it, per command. A board with other column names keeps them. Two statuses can share
+  a column, an empty name skips that move, and a key left out keeps the espec name.
+- **The last two statuses say what they mean for the release.** Accepted is now **Accepted / Ready
+  for release**, and Done is now **Done / Released**. The keys under `tickets.columns`
+  (`archive.accepted`, `archive.done`) are the same.
+- **A ticket to remove the feature flag.** When `/espec:archive` archives a change that created a
+  feature flag (the definition says the flag is `new`), it creates a ticket for deleting that flag
+  later, linked to the feature, and records the key in `.espec.yaml` as `flag_removal` and in the
+  release note. The text is the new `espec/templates/flag-removal-ticket.md`: the flag, the tickets
+  released behind it, and the condition on which it can go. A flag the tech proposal says stays for
+  good gets no ticket (`flag_kept`), and neither does a change that only uses a flag another ticket
+  created. The new `feature_flags` block in `espec/config.yaml` says where the ticket is created
+  and holds `removal_ticket`, `enabled` by default. The rules are **Removing a feature flag** in
+  `espec/AGENTS.md`.
+- The tech proposal's Rollout and migration says whether a flag the change creates is removed once
+  it is on for everyone or stays for good. `/espec:archive-clean` names the removal ticket when it
+  records that the change went live.
+- **The analytics ticket has a board and a template.** `analytics.board`, `analytics.issue_type` and
+  `analytics.template` join `analytics.project`. The text of the ticket is the new
+  `espec/templates/analytics-ticket.md`; a project that asks its Analytics team something else
+  points `analytics.template` at a file of its own.
+- The inspection and the assessment stay read-only in everything but the status: they write no
+  description and no comment.
+- The Rovo Feature Definition agent moves a ticket it has written to the status of the definition.
+  Its instructions end with a `Ticket status: ON` line and the board's names for its three statuses.
+- `espec doctor` prints whether ticket moves are on, warns on a key under `tickets.columns` that is
+  not an espec status and, with the analytics follow-up on, checks that the file in
+  `analytics.template` exists. It prints the `feature_flags.removal_ticket` setting and checks that
+  the file in `feature_flags.template` exists. Bash and PowerShell.
+- The Jira board GIF shows the command behind every move. The docs check keeps the status names and
+  the keys under `tickets.columns` the same in the rules, the config template, the ticket template
+  and both CLIs.
+- **Action:** after `espec update` the commands move tickets. A project that wants to keep the
+  moves with people adds `move: disabled` under `tickets:` in `espec/config.yaml`.
+- **Action:** a board whose columns are not named as espec names them adds `board:` and `columns:`
+  under `tickets:`, from [template/espec/config.yaml](template/espec/config.yaml), and writes its
+  own names. Until then a command that finds no column of the espec name says so and moves nothing.
+- **Action (Jira):** the workflow needs a transition for every move: see **Workflow in Jira** in
+  [the Jira template](product-ai/ticket-templates/jira-feature-definition.md). The MCP server must
+  offer the tools that list and make transitions, and developers need the permission to transition
+  issues.
+- **Action (Rovo):** paste the Feature Definition agent's instructions again, give the agent the
+  action that transitions a work item, and write the board's names in its last lines. Write
+  `Ticket status: OFF` when the project turned the moves off.
+- **Action:** with the analytics follow-up on, add `board:`, `issue_type:` and `template:` under
+  `analytics:`, from the same file.
+- **Action:** rename the last two columns of the board to Accepted / Ready for release and Done /
+  Released, or keep your names and write them under `tickets.columns.archive`.
+- **Action:** after `espec update`, archiving a change that created a feature flag creates a
+  removal ticket. Add the `feature_flags:` block from the same file to say where, or to set
+  `removal_ticket: disabled`.
 
 ## v1.0.36 (2026-12-10)
 

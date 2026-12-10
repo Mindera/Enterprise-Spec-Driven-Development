@@ -59,7 +59,8 @@ was not reachable and continues: compare once by eye before a long session.
 
 For each pending task it says which task it is on, makes the smallest change that satisfies the task
 and the scenarios it cites, runs the verification the task names, and only then changes `- [ ]` to
-`- [x]` on that exact line. After the first checked task it sets `status: in-progress`.
+`- [x]` on that exact line. After the first checked task it sets `status: in-progress`. Before the
+first task it has already moved the ticket to **In progress**.
 
 Work with it in groups. Let it finish a group, read the diff, run the group's tests yourself, commit:
 

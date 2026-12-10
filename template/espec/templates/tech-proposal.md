@@ -47,7 +47,8 @@
 
 ## Rollout and migration
 
-<!-- Flags, backward compatibility, deployment order, rollback, data migration. -->
+<!-- Flags, and whether a flag this change creates is removed once it is on for everyone or stays for
+     good. Backward compatibility, deployment order, rollback, data migration. -->
 
 ## Test strategy
 

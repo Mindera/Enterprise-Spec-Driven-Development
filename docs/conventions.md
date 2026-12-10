@@ -440,6 +440,13 @@ and records the answer as `metrics_reviewed` and `metrics_outcome`. See
 Deferred work keeps an address: archive records the tickets or changes that carry it as `follow_ups`,
 and pauses on a deferred item that names none.
 
+A feature flag is deferred work too. Archiving the change that created one creates a ticket for
+removing it and records the key as `flag_removal` (`not created` when nobody created it), or the
+reason the flag stays for good as `flag_kept`. The ticket is written from
+`espec/templates/flag-removal-ticket.md`, in the project and with the type under `feature_flags` in
+`config.yaml`. `feature_flags.removal_ticket: disabled` turns it off. See
+[Removing a feature flag](../template/espec/AGENTS.md#removing-a-feature-flag).
+
 Merged is not live, so archive also records `rollout` (`pending`, `partial` or `live`) and
 `rollout_note`: who has the change and what the next step waits for. A change turned off later
 becomes `withdrawn`; one whose code was removed while later changes built on it becomes `reverted`.
@@ -455,6 +462,57 @@ proposal, in one pull request with the code, approved once. `urgent` ships the f
 holds only `.espec.yaml`, with `declared_by` and `catch_up_by`, until the record of what shipped is
 written, and `espec validate` fails once that date has passed. See
 [Lanes](../template/espec/AGENTS.md#lanes) and [Small and urgent changes](guides/lanes.md).
+
+## Ticket status and board columns
+
+`.espec.yaml` says where a change stands in the repository. The ticket says it on the board, and
+the command that changes one moves the other. Each status has a key in `espec/config.yaml`, under
+the command that moves the ticket there:
+
+| Status | Key under `tickets.columns` | When |
+|---|---|---|
+| Draft | `feature-definition.draft` | The ticket holds a definition that is not ready |
+| Waiting for analytics | `feature-definition.waiting_for_analytics` | Analytics is the only readiness line that fails |
+| Ready for tech proposal | `feature-definition.ready` | Every readiness line passes. Also set by `/espec:inspect-feature-definition` |
+| In technical assessment | `assess.started` | `/espec:assess` starts |
+| Further discovery required | `assess.further_discovery` | Its outcome has a blocking finding |
+| Assessed, ready for tech proposal | `assess.ready` | Its outcome has none |
+| Tech proposal in review | `tech-proposal.written` | The proposal, the specs and the tasks are written |
+| In progress | `implementation.started` | The first task starts |
+| Ready for acceptance | `implementation.done` | Every task is checked and the result can be tried |
+| Accepted / Ready for release | `archive.accepted` | The archive records who accepted. The accepter may move it by hand |
+| Done / Released | `archive.done` | The change is archived |
+
+A board with fewer columns and its own names:
+
+```yaml
+tickets:
+  board: Billing delivery
+  move: enabled                  # disabled: the commands print the move, a person makes it
+  columns:
+    feature-definition:
+      draft: Backlog
+      waiting_for_analytics: Backlog      # two statuses, one column
+      ready: Ready for refinement
+    assess:
+      started: Refinement
+      further_discovery: Refinement
+      ready: Ready for dev
+    tech-proposal:
+      written: Ready for dev
+    implementation:
+      started: In development
+      done: In review
+    archive:
+      accepted: ""                        # no such column: no move
+      done: Closed
+```
+
+The last line of a command's reply says what happened to the ticket:
+`Ticket: BILL-142 moved from Refinement to Ready for dev`, `Ticket: BILL-142 is already at
+Refinement`, or `Ticket: move BILL-142 to Ready for dev` when the command could not make the move
+itself. Documents, reports and `.espec.yaml` keep the espec names whatever the board says. Rules:
+[Ticket status](../template/espec/AGENTS.md#ticket-status).
 
 ## Decision log
 

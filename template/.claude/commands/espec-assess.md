@@ -1,5 +1,5 @@
 ---
-description: "espec review · Technical assessment of a feature definition before the tech proposal: what the code already does, which specs are touched, dependencies on other teams, alternatives with their consequences, criteria that cannot be met as written, spikes. Read-only; prints a report and a ticket comment. Runs .github/prompts/espec-assess.prompt.md (for GitHub Copilot CLI and Claude Code)."
+description: "espec review · Technical assessment of a feature definition before the tech proposal: what the code already does, which specs are touched, dependencies on other teams, alternatives with their consequences, criteria that cannot be met as written, spikes. Read-only; prints a report and a ticket comment, and moves the ticket to the status of the outcome. Runs .github/prompts/espec-assess.prompt.md (for GitHub Copilot CLI and Claude Code)."
 argument-hint: "<Ticket key or URL, a pasted feature definition, or a change name under espec/changes/>"
 disable-model-invocation: true
 ---

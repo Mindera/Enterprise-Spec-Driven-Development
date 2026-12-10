@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="./VERSION"><img alt="Version: v1.0.36" src="https://img.shields.io/badge/version-v1.0.36-orange.svg?style=flat-square"></a>
+  <a href="./VERSION"><img alt="Version: v1.0.37" src="https://img.shields.io/badge/version-v1.0.37-orange.svg?style=flat-square"></a>
   <a href="./LICENSE.md"><img alt="License: Sustainable Use 1.0" src="https://img.shields.io/badge/License-Sustainable%20Use%201.0-blue.svg?style=flat-square"></a>
   <img alt="GitHub Copilot" src="https://img.shields.io/badge/Developers-GitHub%20Copilot-24292f?style=flat-square">
   <img alt="Rovo" src="https://img.shields.io/badge/Product-Rovo-0052cc?style=flat-square">
@@ -91,6 +91,8 @@ Copilot:          Read 13 ACs and 7 constraints against main. Exists today: filt
                   ops, audit owner, release manager. 1 spike: 50,000-row stream in close week.
                   Outcome: Further discovery required (1 blocking, 4 advisory).
                   Comment ready to post on BILL-142.
+                  Ticket: BILL-142 moved from In technical assessment to Further
+                  discovery required.
 
 Team:             Refinement. Product accepts overriding FT-1 with exports on the Ops
                   dashboard; the owners confirm the dependencies; the spike runs.
@@ -136,7 +138,7 @@ Copilot:          Synced invoice-export (new) and invoice-list (1 modified).
 | 1 | **AI Assisted Feature Definition** | `/espec:feature-definition`, then `/espec:assess` | Product, Design, then a developer | Ticket: why, what, use cases, edge cases, out of scope, acceptance criteria, the feature flag. A prototype when there are no designs. An assessment comment: Ready for tech proposal or Further discovery required |
 | 2 | **Tech Proposal** | `/espec:tech-proposal` | Developers, QA | `tech-proposal.md`, delta specs, `tasks.md` |
 | 3 | **Implementation** | `/espec:implementation` | Developers, QA | Code and tests, tasks checked off, PR description |
-| 4 | **Archive** | `/espec:archive` · `/espec:archive-clean` | Developers | Main specs updated; outdated specs purged or corrected |
+| 4 | **Archive** | `/espec:archive` · `/espec:archive-clean` | Developers | Main specs updated; a ticket to remove the feature flag; outdated specs purged or corrected |
 
 **Phase 1** starts in product language only. It asks for every use case, every edge case and an
 explicit out of scope. In GitHub Copilot the same command then reads the Figma frames and asks how
@@ -148,7 +150,8 @@ the code, so product decides scope with the facts before anyone designs.
 Three things are settled before a definition leaves phase 1:
 
 - **The feature flag.** Every definition says whether the feature ships behind a flag, which one,
-  and what else is released behind it. The readiness check and the assessment both verify it.
+  and what else is released behind it. The readiness check and the assessment both verify it. When
+  the change is archived, a ticket for removing the flag it created is opened.
 - **A prototype, when there are no designs.** Phase 1 builds one page to click through, and the
   product owner validates the feature on it with a user before it moves on.
 - **The analytics follow-up, when the project turns it on.** `analytics.follow_up: enabled` sends a
@@ -187,7 +190,8 @@ with evidence, applies what you confirm, and lists the changes whose metrics are
 decisions of every archived change go into one decision log, so the next proposal builds on them
 instead of deciding again.
 
-Three read-only commands sit between the phases. `/espec:inspect-feature-definition` checks a ticket
+Three read-only commands sit between the phases: they write no text, and the first two move the
+ticket to the status of their result. `/espec:inspect-feature-definition` checks a ticket
 for missing information before engineering starts: hows outside the forced notes, use cases and edge
 cases with no acceptance criterion, edge cases nobody thought of, criteria that cannot be tested, a
 feature flag question left open, a prototype nobody validated, an analytics answer still awaited.
@@ -205,12 +209,25 @@ names cannot contain a colon. In Rovo and M365 Copilot, phase 1 is an agent you 
 
 ## On the board
 
-The same steps, seen from the ticket system: one column per status, who moves the ticket into it, and
-the espec step behind the move. The statuses and how to map them onto the ones you have are in the
-[product setup guide](docs/guides/setup-product.md#step-4-add-the-ticket-template).
+The same steps, seen from the ticket system: one column per status and the espec step behind each
+move. The commands make the moves themselves, through the ticket system's MCP server, and say so on
+the last line of their reply. Three lines of `espec/config.yaml` fit it to your board:
+
+```yaml
+tickets:
+  board: Billing delivery        # the board the flow is mapped on
+  move: enabled                  # disabled: the commands print the move, a person makes it
+  columns:                       # your column names, per command. Two statuses can share one
+    assess:
+      started: Refinement
+      further_discovery: Refinement
+      ready: Ready for dev
+```
+
+The statuses, what each means and how the moves are guarded: [On the ticket board](docs/workflow.md#on-the-ticket-board).
 
 <p align="center">
-  <img src="assets/espec-jira-board.gif" alt="The espec steps as a Jira board with one column per status: Draft, Waiting for analytics, Ready for tech proposal, In technical assessment, Further discovery required, Assessed and ready for tech proposal, Tech proposal in review, In progress, Ready for acceptance, Accepted and Done. The ticket BILL-142 moves from column to column, and each column shows who moves the ticket there and the espec command behind the move" width="800">
+  <img src="assets/espec-jira-board.gif" alt="The espec steps as a Jira board with one column per status: Draft, Waiting for analytics, Ready for tech proposal, In technical assessment, Further discovery required, Assessed and ready for tech proposal, Tech proposal in review, In progress, Ready for acceptance, Accepted / Ready for release and Done / Released. The ticket BILL-142 moves from column to column, and each column shows who moves the ticket there and the espec command behind the move" width="800">
 </p>
 
 ## Code review
@@ -326,7 +343,7 @@ Your repo also gets its own copy of the validator in `espec/bin` and a GitHub Ac
 runs it on every pull request, so format rules are checked without any dependency
 on this toolkit. Then name your tech proposal approvers in CODEOWNERS
 ([engineering setup, step 5](docs/guides/setup-engineering.md#step-5-protect-approval-and-the-main-specs)).
-To pin a version, check out its tag (`git -C ~/espec checkout v1.0.36`) before `init` or `update`.
+To pin a version, check out its tag (`git -C ~/espec checkout v1.0.37`) before `init` or `update`.
 
 ### Product and design
 
@@ -416,7 +433,7 @@ Questions, bugs and ideas go to [GitHub Issues](https://github.com/Mindera/Enter
 Pull requests are welcome. Keep the README simple and the prompts shorter than the documents they
 produce.
 
-The current version is **v1.0.36**, kept in [`VERSION`](VERSION). Every change bumps the last number
+The current version is **v1.0.37**, kept in [`VERSION`](VERSION). Every change bumps the last number
 (`vX.Y.Z` → `vX.Y.Z+1`) and adds an entry to the [changelog](CHANGELOG.md); every version merged to
 `main` is tagged and released. See [`AGENTS.md`](AGENTS.md) for the rules every contributor and every
 AI assistant follows.

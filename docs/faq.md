@@ -42,6 +42,15 @@ verifies the answer is there, and `/espec:assess` checks it against the code: th
 exists, and that "new", "shared" or "not required" holds. Product decides whether and when; the tech
 proposal decides how. See [workflow.md](workflow.md#feature-flag).
 
+## Who removes a feature flag once the feature is live?
+
+Whoever picks up the ticket `/espec:archive` leaves behind. When it archives a change that created a
+feature flag, it creates a ticket for deleting that flag, linked to the feature, and records it in
+`.espec.yaml` as `flag_removal`. The ticket says when the flag can go: once it is on for everyone
+and for every ticket released behind it. A flag that stays for good gets no ticket, and the tech
+proposal says why. `feature_flags.removal_ticket: disabled` in `espec/config.yaml` turns the ticket
+off. See [the archive guide](guides/08-archive.md#the-feature-flag).
+
 ## Who decides what gets measured?
 
 In a project that sets `analytics.follow_up: enabled`, the Analytics team does, before engineering
@@ -51,6 +60,22 @@ and the readiness check does not return Ready before that. One ticket can say ot
 needed", with the reason, or "In parallel", with who decided and why, when the feature cannot wait.
 With the setting off, nothing changes, and a single feature can still ask for the follow-up. See
 [workflow.md](workflow.md#analytics-follow-up).
+
+## Our board has other columns. Do we have to rename them?
+
+No. The commands move a ticket to the name your board uses. Engineering writes those names once in
+`espec/config.yaml`, under `tickets.columns`, per command, and names the board under
+`tickets.board`. Two espec statuses can share one of your columns: give both the same name. A status
+your board has no place for gets an empty name, and that move is skipped. Documents and reports
+keep the espec names, so "Ready for tech proposal" means the same thing in every team.
+See [On the ticket board](workflow.md#on-the-ticket-board).
+
+## We do not want a command moving our tickets.
+
+Set `tickets.move: disabled` in `espec/config.yaml`. Every command then ends with the move it would
+have made, and a person makes it. When the moves are on, a command changes the status and nothing
+else, never picks a column the board does not have, and never pulls a ticket back past another
+command's work. A description or a comment still goes to a ticket only on a yes.
 
 ## Can a developer start a feature?
 

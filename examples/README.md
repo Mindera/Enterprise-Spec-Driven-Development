@@ -78,7 +78,9 @@ Follow the phases in order.
    `/espec:archive` folded the deltas in: the new capability created from the delta's purpose and added
    requirements, and the existing capability with its modified requirement replaced in place.
    [`decisions.md`](decisions.md) shows `espec/decisions.md` after the same archive: one row for each
-   of the proposal's three decisions and one for the forced note it overrode.
+   of the proposal's three decisions and one for the forced note it overrode. BILL-142 created its flag,
+   `invoice-csv-export`, so the same archive creates a ticket for removing it and records the key as
+   `flag_removal`.
 
 9. **Phase 4, archive clean.**
    [`archive-clean/cleanup.md`](archive-clean/cleanup.md) is a sample report from `/espec:archive-clean` run

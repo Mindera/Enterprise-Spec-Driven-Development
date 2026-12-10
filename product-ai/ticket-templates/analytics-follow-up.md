@@ -7,8 +7,10 @@ before engineering picks it up. The rules:
 [AGENTS.md, Analytics follow-up](../../template/espec/AGENTS.md#analytics-follow-up).
 
 The [analytics follow-up prompt](../prompts/analytics-follow-up.prompt.md) writes this ticket from
-the feature definition. In GitHub Copilot, `/espec:feature-definition` prints it and creates it on a
-yes. By hand, paste the block below into a new ticket for the Analytics team: a Jira work item, a
+the feature definition. In GitHub Copilot, `/espec:feature-definition` prints it from the file named
+under `analytics.template` (`espec/templates/analytics-ticket.md` unless the project wrote its own)
+and creates it on a yes, on the board named under `analytics.board`. By hand, paste the block below
+into a new ticket for the Analytics team: a Jira work item, a
 GitHub issue or an Azure Boards work item, in the project named under `analytics.project` when one is
 set. Link it to the feature's ticket.
 
@@ -74,6 +76,6 @@ With the follow-up off for the project, a feature that carries the section follo
 
 | Ticket system | While it waits |
 |---------------|----------------|
-| Jira | A status **Waiting for analytics** between Draft and Ready for tech proposal, moved by Product. Link the analytics work item with "is blocked by" |
+| Jira | A status **Waiting for analytics** between Draft and Ready for tech proposal, or the column the project names under `tickets.columns.feature-definition.waiting_for_analytics`. The command or the Rovo agent that wrote the ticket moves it there. Link the analytics work item with "is blocked by" |
 | GitHub Issues | The label `waiting-for-analytics` on the feature's issue, and a link to the analytics issue in the Analytics section |
 | Azure Boards | New, with the tag `waiting-for-analytics`, and a Predecessor link to the analytics work item |

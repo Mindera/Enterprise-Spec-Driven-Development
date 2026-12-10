@@ -116,6 +116,33 @@ function Get-ConfigValue([string]$File, [string]$Section, [string]$Key) {
   return ''
 }
 
+# The entries under tickets.columns that espec has no status for, as a command or as command.key.
+# A name under a key espec does not know is never used.
+function Get-UnknownColumns([string]$File) {
+  $out = @()
+  if (-not (Test-Path -LiteralPath $File -PathType Leaf)) { return $out }
+  $known = @('feature-definition.draft', 'feature-definition.waiting_for_analytics', 'feature-definition.ready',
+    'assess.started', 'assess.further_discovery', 'assess.ready', 'tech-proposal.written',
+    'implementation.started', 'implementation.done', 'archive.accepted', 'archive.done')
+  $t = $false; $c = 0; $g = 0; $cmd = ''; $skip = $false
+  foreach ($l in @(Get-Lines $File)) {
+    if ($l -cmatch '^[^ \t#]') { $t = $l.StartsWith('tickets:', [System.StringComparison]::Ordinal); $c = 0; continue }
+    if (-not $t -or $l -cmatch '^[ \t]*(#|$)') { continue }
+    $ind = $l.Length - $l.TrimStart(' ', "`t").Length
+    $key = $l.Substring($ind) -replace '[ \t]*:.*$', ''
+    if ($c -gt 0 -and $ind -le $c) { $c = 0 }
+    if ($c -eq 0) { if ($key -ceq 'columns') { $c = $ind; $g = 0 }; continue }
+    if ($g -eq 0 -or $ind -le $g) {
+      $g = $ind; $cmd = $key
+      $skip = (@($known | Where-Object { $_.StartsWith($cmd + '.', [System.StringComparison]::Ordinal) }).Count -eq 0)
+      if ($skip) { $out += $cmd }
+      continue
+    }
+    if (-not $skip -and -not ($known -ccontains "$cmd.$key")) { $out += "$cmd.$key" }
+  }
+  return $out
+}
+
 # ---------------------------------------------------------------- init / update
 
 function Invoke-Init([string]$Dir) {
@@ -410,10 +437,36 @@ function Invoke-Doctor([string]$Dir) {
     }
     if (@('jira', 'github', 'azure-devops') -ccontains $sys) { Add-Pass "tickets.system is $sys" }
     else { Add-Warning "tickets.system in espec/config.yaml is '$sys': use jira, github or azure-devops" }
+    # Absent means enabled: every command moves the ticket unless the project says otherwise.
+    $move = Get-ConfigValue $config 'tickets' 'move'
+    if ($move -eq '' -or $move -ceq 'enabled') { Add-Pass 'tickets.move is enabled' }
+    elseif ($move -ceq 'disabled') { Add-Pass 'tickets.move is disabled' }
+    else { Add-Warning "tickets.move in espec/config.yaml is '$move': use enabled or disabled" }
+    foreach ($entry in @(Get-UnknownColumns $config)) {
+      Add-Warning "tickets.columns in espec/config.yaml has '$entry', which is not an espec status: its name is never used"
+    }
     # Absent means disabled: a project set up before the follow-up existed has nothing to change.
     $followUp = Get-ConfigValue $config 'analytics' 'follow_up'
     if (@('enabled', 'disabled') -ccontains $followUp) { Add-Pass "analytics.follow_up is $followUp" }
     elseif ($followUp -ne '') { Add-Warning "analytics.follow_up in espec/config.yaml is '$followUp': use enabled or disabled" }
+    if ($followUp -ceq 'enabled') {
+      $template = Get-ConfigValue $config 'analytics' 'template'
+      if ($template -eq '') { $template = 'espec/templates/analytics-ticket.md' }
+      if (Test-Path -LiteralPath (Join-Path $Dir $template) -PathType Leaf) { Add-Pass "analytics.template is $template" }
+      else { Add-Warning "analytics.template in espec/config.yaml is '$template', which does not exist: the analytics ticket has no text" }
+    }
+    # Absent means enabled: a change that created a feature flag leaves a ticket for removing it.
+    $removal = Get-ConfigValue $config 'feature_flags' 'removal_ticket'
+    if ($removal -eq '' -or $removal -ceq 'enabled') {
+      Add-Pass 'feature_flags.removal_ticket is enabled'
+      $template = Get-ConfigValue $config 'feature_flags' 'template'
+      if ($template -eq '') { $template = 'espec/templates/flag-removal-ticket.md' }
+      if (-not (Test-Path -LiteralPath (Join-Path $Dir $template) -PathType Leaf)) {
+        Add-Warning "feature_flags.template in espec/config.yaml is '$template', which does not exist: the flag removal ticket has no text"
+      }
+    }
+    elseif ($removal -ceq 'disabled') { Add-Pass 'feature_flags.removal_ticket is disabled' }
+    else { Add-Warning "feature_flags.removal_ticket in espec/config.yaml is '$removal': use enabled or disabled" }
   }
   $owners = ''
   foreach ($candidate in 'CODEOWNERS', '.github/CODEOWNERS', 'docs/CODEOWNERS') {

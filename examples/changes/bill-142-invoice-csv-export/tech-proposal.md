@@ -356,6 +356,8 @@ Every UC, EC and AC in `feature.md` appears above. No gaps found.
   partner organisations named on BILL-142, then for everyone one week later if the error rate stays under 1%.
 - Rollback: turn the flag off. In-flight exports finish or fail harmlessly; files expire on their own. No data
   migration in either direction.
+- The flag is temporary. It is removed once every organisation has had the export for two weeks and the
+  January 2027 close has passed without it being turned off. `/espec:archive` creates the ticket for that.
 - Finance operations get a 15-minute walkthrough of the new dashboard panel before the general rollout (FT-1).
 - Timing (feature.md, Constraints): the code ships dark in the Q4 2026 release train, before the 5 December
   2026 code freeze. The three enablement stages above are flag changes that need no deployment, so they can

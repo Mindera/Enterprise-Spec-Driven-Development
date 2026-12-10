@@ -97,7 +97,8 @@ It then works through ten steps and announces each. Where to pay attention:
    how it is verified and cites the `AC-n` and `EC-n` it satisfies. The final `## QA verification`
    group has one `Q.n` per acceptance criterion plus the non-functional checks. No task says
    "explore" or "decide": that work happens now.
-7. **Update `.espec.yaml`** to `proposed` with the engineering and QA owners.
+7. **Update `.espec.yaml`** to `proposed` with the engineering and QA owners. At the end of the run
+   the ticket moves to **Tech proposal in review**.
 8. **Assess coverage.** It re-reads what it wrote and prints a coverage report: one row per `UC-n`,
    `EC-n` and `AC-n` with the scenario, tasks and `Q.n` it found on disk and a status of Covered,
    Partial or Missing; one row per constraint, metric, UI design item and forced note with where the

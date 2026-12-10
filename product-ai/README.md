@@ -31,7 +31,11 @@ you state a solution they ask you to rephrase it as an outcome, and if you insis
 3. Create the UI Design agent the same way.
 4. Share both agents with the product and design teams. When the project sets
    `analytics.follow_up: enabled` in `espec/config.yaml`, change `Analytics follow-up: OFF` to `ON`
-   in the Feature Definition agent's instructions before you paste them.
+   in the Feature Definition agent's instructions before you paste them. In Rovo, the last lines of
+   the instructions carry three more things from that file: `Ticket status: ON` (write `OFF` when it
+   says `tickets.move: disabled`), the board's own names for Draft, Waiting for analytics and Ready
+   for tech proposal (`tickets.columns.feature-definition`), and the project analytics tickets are
+   created in (`analytics.project`).
 5. Add the ticket templates to Jira or GitHub so every feature and every bug starts with the same
    structure.
 
@@ -45,12 +49,16 @@ you state a solution they ask you to rephrase it as an outcome, and if you insis
    open in a browser. Walk every use case in it with at least one person who will use or support the
    feature, tell the agent who validated it and what must change, and attach the page to the ticket.
 3. When the readiness check is all ✅, paste the result into the ticket and set the status line to
-   **Ready for tech proposal**. When your project has the analytics follow-up on, the agent says
+   **Ready for tech proposal**. The Rovo agent, when it writes the ticket for you, moves it to that
+   column on the board as well; from M365 Copilot or a pasted prompt, you move it. When your project has the analytics follow-up on, the agent says
    **Waiting for analytics** instead: run the
    [analytics follow-up prompt](prompts/analytics-follow-up.prompt.md), send its ticket to the
    Analytics team, and run it again with their answer. The feature goes to engineering after that,
    unless you mark it "Not needed" or "In parallel" with who decided and why.
-4. A developer checks the ticket with `/espec:inspect-feature-definition`, then assesses it against
+4. From here the ticket moves on its own: each engineering command moves it to the next column of
+   the board when it runs, so the board shows where your feature is without anyone remembering to
+   drag it.
+   A developer checks the ticket with `/espec:inspect-feature-definition`, then assesses it against
    the code with `/espec:assess` and posts the result as a
    ticket comment: what exists today, what depends on other teams, alternatives with their
    consequences, anything that cannot be met as written. Decide on what it raises; the ticket
@@ -62,8 +70,8 @@ you state a solution they ask you to rephrase it as an outcome, and if you insis
    they re-import the definition.
 6. When the work is built and verified, engineering posts an **acceptance request** on the ticket:
    where to try it and, criterion by criterion, what you should see. Try it and reply "Accepted", or
-   say which criterion is not as defined. This is a look at the working result, not a second test
-   pass. Something you now want that the definition does not say is new scope: update the
+   say which criterion is not as defined. Moving the ticket to **Accepted / Ready for release** is yours to do, and
+   nobody does it for you. This is a look at the working result, not a second test pass. Something you now want that the definition does not say is new scope: update the
    description and engineering picks it up as a proposal update or a ticket of its own.
 7. The release note that closes the ticket lists your success metrics under "To check after release",
    each with its date. On that date engineering asks for the numbers. Give them: met, not met or not

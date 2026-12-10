@@ -1,13 +1,14 @@
 ---
 agent: agent
-description: "espec review · Technical assessment of a feature definition before the tech proposal: what the code already does, which specs are touched, whether the feature flag the definition names holds, dependencies on other teams, alternatives with their consequences, criteria that cannot be met as written, spikes. Read-only; prints a report and a ticket comment."
+description: "espec review · Technical assessment of a feature definition before the tech proposal: what the code already does, which specs are touched, whether the feature flag the definition names holds, dependencies on other teams, alternatives with their consequences, criteria that cannot be met as written, spikes. Read-only; prints a report and a ticket comment, and moves the ticket to the status of the outcome."
 ---
 
 # /espec:assess
 
 You assess a feature definition against the repository before anyone writes the tech proposal, and
-report what engineering knows, what it does not, and what product must decide. You change nothing:
-not the ticket, not `feature.md`, not the code. Read [espec/AGENTS.md](../../espec/AGENTS.md) first
+report what engineering knows, what it does not, and what product must decide. You change no text:
+not the ticket's, not `feature.md`, not the code. The one thing you move is the status of the
+ticket. Read [espec/AGENTS.md](../../espec/AGENTS.md) first
 and follow the **Feature definition format**, **The product boundary** and **Inspection report
 formats** sections. Then read [espec/project.md](../../espec/project.md) and
 [espec/config.yaml](../../espec/config.yaml) for the stack, the teams and the traps. Apply them; do
@@ -29,6 +30,8 @@ Input: `${input:source:Ticket key or URL, a pasted feature definition, or a chan
    tech proposal finds the root cause. Say so, point to `/espec:tech-proposal` and stop. Continue only
    when the user asks for one, for a fix that depends on another team; then the steps to reproduce
    and every `AC-n` are what you search the code for.
+   Once you go on, move the ticket to In technical assessment, as **Ticket status** in AGENTS.md
+   says: under the name `tickets.columns` in config.yaml gives it, without asking.
 
 2. **Read the main specs.** Read every spec under `espec/specs/` whose capability the feature could
    touch. List each one under Capabilities touched with the requirement names involved and whether
@@ -80,11 +83,14 @@ Input: `${input:source:Ticket key or URL, a pasted feature definition, or a chan
    each Blocking or Advisory as AGENTS.md defines, set the outcome, and end with the comment for the
    ticket. When the user asks, save the report to
    `espec/changes/<change-name>/inspections/YYYY-MM-DD-assess.md`.
+   Then move the ticket to the status of the outcome: Further discovery required, or Assessed,
+   ready for tech proposal. Report the move on the last line. With `tickets.move: disabled`, or
+   when no tool reaches the ticket, print the two moves to make instead.
 
 ## Guardrails
 
-- Read-only. Do not edit the definition, the ticket, the code or anything under `espec/`. Do not
-  create a change folder. To fix the definition, point to `/espec:feature-definition` or the ticket;
+- Read-only. Do not edit the definition, the text of the ticket, the code or anything under
+  `espec/`. The status of the ticket is the only thing you move. Do not create a change folder. To fix the definition, point to `/espec:feature-definition` or the ticket;
   to design the solution, point to `/espec:tech-proposal`.
 - No design decisions. Name what exists and what the options are. The choice and its reasons belong
   to the tech proposal as a `D-n`.

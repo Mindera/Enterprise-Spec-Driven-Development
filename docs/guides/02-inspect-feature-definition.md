@@ -72,8 +72,14 @@ access changes mid-export) were worth a product answer before the proposal.
 | Ready, with advisories | Post the comment. Decide which advisories need a product answer before the proposal (anything that could change scope) and which can be folded in later. Go to the assessment. |
 | Draft, blocking findings | Post the comment. Stop. The definition goes back to product; the tech proposal does not start on it. |
 
-Posting the comment is yours to do: the command never writes to the ticket. When Copilot can reach
+Posting the comment is yours to do: the command never writes text to the ticket. When Copilot can reach
 the ticket and you ask it to post, it asks for confirmation first.
+
+The status is the one thing it moves on its own. A Ready verdict moves the ticket to **Ready for
+tech proposal**. A Draft verdict on a ticket that says Ready moves it back to **Draft**, so the
+board does not promise engineering a definition that is not there. The last line of the reply says
+what moved. A project that prefers to move tickets by hand sets `tickets.move: disabled` in
+`espec/config.yaml`, and the command prints the move instead.
 
 ### Do not fix it yourself
 

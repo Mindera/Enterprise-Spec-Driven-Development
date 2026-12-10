@@ -65,7 +65,8 @@ Input: `${input:scope:Capability name to limit the run, or leave empty for all s
      outcome, and for a metric that was not met the question of what follows. Without an answer,
      change nothing: the change is listed again on the next run.
    - Rollout: for each change the user says where it stands now, set `rollout` and `rollout_note` in
-     its archived `.espec.yaml`. A change that was turned off for good, or one reverted while later
+     its archived `.espec.yaml`. One that is now `live` and has a `flag_removal` ticket: say that
+     its flag can go, and name the ticket. A change that was turned off for good, or one reverted while later
      changes built on it, needs a change of its own: say so and point to **Rolling back** in
      AGENTS.md. Never edit `espec/specs/` to undo a change.
    Keep every untouched line exactly as it was. Re-check after each capability that every remaining

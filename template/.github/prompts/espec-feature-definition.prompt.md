@@ -123,9 +123,10 @@ follow **Analytics follow-up** in AGENTS.md. It applies when the setting is `ena
 definition already carries the section.
 
 - **No section yet**, and every other item of the checklist passes: add it with **Status:
-  Requested**, print the analytics ticket filled from the success metrics and the use cases,
-  addressed to `analytics.team`, and offer to create it (in `analytics.project` when set) when a tool
-  can reach the ticket system. Write its key in the section. When the person says this feature needs
+  Requested**, print the analytics ticket: the file in `analytics.template`, filled from the success
+  metrics and the use cases and addressed to `analytics.team`. Offer to create it when a tool can
+  reach the ticket system: on the board in `analytics.board` (the project in `analytics.project`,
+  as an `analytics.issue_type`), linked to the feature it blocks. Write its key in the section. When the person says this feature needs
   no analytics, or must not wait for it, record **Not needed** or **In parallel** with who decided
   and why.
 - **Requested.** Ask whether the Analytics team has answered. With the answer, write one row per
@@ -203,6 +204,11 @@ any new `EC-n` and `AC-n` change the result.
    header line: Jira drops the marker and holds the rest in fields. When the ticket system is reachable
    through a tool and the user asks, update the ticket description with the same text. Never update a
    ticket without being asked.
+   Then move the ticket, as **Ticket status** in AGENTS.md says. Once its description holds this
+   text (imported from there unchanged, or written there on a yes), move it to the status the
+   checklist gave, under the name `tickets.columns` in config.yaml gives it, without asking, and
+   report the move on the last line. With `tickets.move: disabled`, or when the ticket does not
+   hold the text yet, print the move to make instead.
 5. When the user is a Product Manager or a Designer (ask when it is not clear), the ticket is the
    hand-off, not the repository. Say that the change folder is their local working copy: they do not
    commit it, and they delete it once the ticket holds the final text and the prototype, when there

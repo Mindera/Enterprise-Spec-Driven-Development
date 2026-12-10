@@ -1,15 +1,16 @@
 ---
 agent: agent
-description: "espec review · Inspect a feature definition or a bug report: check a ticket or feature.md for missing information, hows, coverage gaps, untestable criteria, the feature flag answer, a validated prototype and the analytics follow-up. Read-only; prints a report and a ticket comment."
+description: "espec review · Inspect a feature definition or a bug report: check a ticket or feature.md for missing information, hows, coverage gaps, untestable criteria, the feature flag answer, a validated prototype and the analytics follow-up. Read-only; prints a report and a ticket comment, and moves the ticket to the status of the verdict."
 ---
 
 # /espec:inspect-feature-definition
 
-You review a feature definition, or a bug report, and report what is missing. You change nothing: not
-the ticket, not `feature.md`, not any other file. Read [espec/AGENTS.md](../../espec/AGENTS.md) first
+You review a feature definition, or a bug report, and report what is missing. You change no text:
+not the ticket's, not `feature.md`, not any other file. The one thing you move is the status of the
+ticket (step 9). Read [espec/AGENTS.md](../../espec/AGENTS.md) first
 and follow the **Feature definition format**, **The product boundary** and **Inspection report
-formats** sections, and **Bug fixes** for a bug. Read `analytics.follow_up` in
-[espec/config.yaml](../../espec/config.yaml).
+formats** sections, and **Bug fixes** for a bug. Read `analytics.follow_up`, `tickets.move` and
+`tickets.columns` in [espec/config.yaml](../../espec/config.yaml).
 
 Input: `${input:source:Ticket key or URL, a pasted feature definition or bug report, or a change name under espec/changes/}`
 
@@ -64,6 +65,13 @@ Input: `${input:source:Ticket key or URL, a pasted feature definition or bug rep
    the ticket. When the user asks, save the report to
    `espec/changes/<change-name>/inspections/YYYY-MM-DD-inspect-feature-definition.md`.
 
+9. **Move the ticket**, as **Ticket status** in AGENTS.md says, when the source was a ticket or the
+   change names one. Verdict Ready for tech proposal: move it there. Verdict Draft: move it back to
+   Draft, or to Waiting for analytics when Analytics is the only ❌, but only when the ticket says
+   Ready for tech proposal. Anywhere else, leave it. Use the names in `tickets.columns`, do not
+   ask, and report the move on the last line. With `tickets.move: disabled`, or when no tool
+   reaches the ticket, print the move to make instead.
+
 ## Bug reports
 
 The same steps, with these differences:
@@ -92,8 +100,8 @@ AGENTS.md that the definition shows it does not meet.
 
 ## Guardrails
 
-- Read-only. Do not fix the definition, do not update the ticket, do not create a change folder.
-  To fix it, point to `/espec:feature-definition` (Review mode) or to the product pack.
+- Read-only. Do not fix the definition, do not edit or comment on the ticket, do not create a change
+  folder. The status of the ticket is the only thing you move. To fix it, point to `/espec:feature-definition` (Review mode) or to the product pack.
 - Quote; do not paraphrase. A finding names the section and the words that triggered it.
 - Do not invent product facts. A missing use case is a question for product, not a guess.
 - One verdict. Ready for tech proposal only with zero blocking findings.

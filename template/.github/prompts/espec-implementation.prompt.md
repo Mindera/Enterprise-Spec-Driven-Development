@@ -51,7 +51,10 @@ Input: `${input:change:Change name (leave empty to pick from the active changes)
 
 5. **Show progress**: `N/M tasks complete`, the next pending tasks, and the group they belong to.
 
-6. **Implement, task by task, until done or blocked.** For each pending task:
+6. **Implement, task by task, until done or blocked.** Before the first task of the change, move
+   the ticket to In progress, as **Ticket status** in AGENTS.md says: under the name
+   `tickets.columns` in config.yaml gives it, without asking. With `tickets.move: disabled`, or
+   when no tool reaches the ticket, print the move to make instead. For each pending task:
    - Say which task you are working on.
    - Make the smallest change that satisfies the task and the scenarios it cites. For a bug
      (`kind: bug` in `.espec.yaml`), the first task writes a test that reproduces the bug and fails;
@@ -68,8 +71,8 @@ Input: `${input:change:Change name (leave empty to pick from the active changes)
    - Implementation reveals a design problem. Propose the artifact change; do not improvise around it.
      When the user accepts a change to the tech proposal, the delta specs or the tasks that alters a
      decision, scope or observable behaviour, set the status line of `tech-proposal.md` to
-     **In review**, make the change, and stop: the reviewer approves again before implementation
-     continues. A wording fix or a new task that changes none of those does not need re-approval.
+     **In review**, make the change, move the ticket back to Tech proposal in review, and stop: the
+     reviewer approves again before implementation continues. A wording fix or a new task that changes none of those does not need re-approval.
    - A test fails for a reason outside the task.
    Surface the issue, give options, and wait.
 
@@ -150,6 +153,9 @@ Input: `${input:change:Change name (leave empty to pick from the active changes)
    that verified it, the deviations and the deferred work from `pull-request.md`, and where to try
    the change. Ask where when the proposal's Rollout does not say. Post it only when a tool can reach
    the ticket and the user asks. Never write that anything was accepted.
+   When the request names somewhere the accepter can try the result today, move the ticket to
+   Ready for acceptance and report the move on the last line. When that is only after the merge,
+   leave the ticket In progress and print the move under the request, for whoever posts it.
    When `review.tool` in `config.yaml` is `diffcompass`, add the review command for the reviewer:
    `/espec:review <change-name>`, which runs `diffcompass pr <number> --open` once the pull request
    exists and `diffcompass --base <review.base> --open` before. Do not launch the tour yourself unless

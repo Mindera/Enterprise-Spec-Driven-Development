@@ -39,13 +39,21 @@ Input: `${input:change:Change name (leave empty to pick from the active changes)
      metrics** in AGENTS.md defines it: an answer on the ticket from the accepter (the product owner
      in `feature.md`, the reporter of a bug, the person in `declared_by` of an urgent change) when a
      tool can read the ticket's comments, otherwise ask who accepted and when. Found: set
-     `accepted_by` and `accepted` in `.espec.yaml`. Not found: say so, print the acceptance request
+     `accepted_by` and `accepted` in `.espec.yaml`, and move the ticket to Accepted / Ready for release
+     when it is not there yet (**Ticket status** in AGENTS.md). Not found: say so, print the acceptance request
      and ask whether to wait or to archive anyway. Archiving anyway records the reason as
      `archived_without_acceptance` and in the release note.
    - **Rollout.** Read the Rollout section of `pull-request.md` and ask where the change is live
      now: nobody yet, some users, or everyone it is meant for. Set `rollout` (`pending`, `partial` or
      `live`) and `rollout_note` (who has it, what the next step waits for) in `.espec.yaml`, as
      **Merged, live and rolled back** in AGENTS.md defines them.
+   - **Feature flag.** Follow **Removing a feature flag** in AGENTS.md. This change created its
+     flag when the Feature flag section of `feature.md` says `new`, or names this ticket as the one
+     that introduces it. Then, unless `feature_flags.removal_ticket` in config.yaml is `disabled`
+     or `.espec.yaml` already has `flag_removal`, write the removal ticket from the file in
+     `feature_flags.template`: the flag's name from the Rollout of the proposal, the tickets that
+     share it, and the condition on which it can go. When the Rollout says the flag stays for good,
+     write no ticket and set `flag_kept` to its reason. Ask when the Rollout does not say.
    - The code of the change was reverted: stop. It is not archived as shipped. Show the row of
      **Rolling back** in AGENTS.md that applies and follow it.
    - **Success metrics.** For each item under Success metrics in `feature.md`: the number, the date
@@ -68,7 +76,8 @@ Input: `${input:change:Change name (leave empty to pick from the active changes)
      For a stamp conflict, another change has edited the requirement since this delta was written:
      show both versions, merge the newer main spec text into the delta with the user, then run
      `espec/bin/espec stamp <change-name> --rebase`.
-   - Show the combined plan and ask: "Sync and archive", "Archive without syncing", or "Cancel".
+   - Show the combined plan, with the flag removal ticket when step 2 wrote one, and ask: "Sync and
+     archive", "Archive without syncing", or "Cancel".
      "Archive without syncing" is for deltas already applied another way. Ask for the reason and
      record it in `.espec.yaml` as `archived_without_sync: <reason>` and in the release note.
 
@@ -91,7 +100,11 @@ Input: `${input:change:Change name (leave empty to pick from the active changes)
 6. **Move the change.** First add the change's decisions to `espec/decisions.md`, as **Decision log**
    in AGENTS.md says: one row per `D-n` and per forced note the proposal overrode, newest first,
    creating the file from `espec/templates/decisions.md` when it is missing. Set the Status of every
-   row a `D-n` supersedes. A cancelled change adds no rows. Then move: the target is `espec/changes/archive/YYYY-MM-DD-<change-name>/` using today's
+   row a `D-n` supersedes. A cancelled change adds no rows. Then create the flag removal ticket of
+   step 2, when there is one and a tool reaches the ticket system: on `feature_flags.board`, in
+   `feature_flags.project`, as a `feature_flags.issue_type`, linked to the feature. Otherwise print it and ask for the key once a
+   person has created it. Set `flag_removal` in `.espec.yaml` to the key, or to `not created` when
+   the user goes on without one, and add the key to `follow_ups`. Then move: the target is `espec/changes/archive/YYYY-MM-DD-<change-name>/` using today's
    date, unless the name already starts with a date. Refuse to overwrite an existing folder. Set
    `status: archived` and `archived: YYYY-MM-DD` in `.espec.yaml` before moving. A cancelled change
    keeps `status: cancelled` and gets no `archived` date.
@@ -100,10 +113,16 @@ Input: `${input:change:Change name (leave empty to pick from the active changes)
    exists, and update it for anything that changed since. Otherwise write a short note for the
    ticket: what shipped, which capabilities changed (added, modified, removed requirements by name),
    what was deferred and why. Add who accepted the result and when, or that it was archived without
-   acceptance and why, where it is live (the rollout and its note), and, when the change has
+   acceptance and why, where it is live (the rollout and its note), the ticket that removes the
+   feature flag this change created (or that the flag stays, and why), and, when the change has
    success metrics, a "To check after release" list:
    each metric, its date and who reads it. When a tool can reach
-   the ticket and the user asks, post it as a comment and transition the ticket. Never do so unasked.
+   the ticket and the user asks, post it as a comment. Never do so unasked.
+
+8. **Move the ticket to Done / Released**, as **Ticket status** in AGENTS.md says: under the name
+   `tickets.columns` in config.yaml gives it, without asking. With `tickets.move: disabled`, or
+   when no tool reaches the ticket, print the move to make instead. A cancelled change moves
+   nothing: say that closing its ticket is a person's decision.
 
 ## Output on success
 
@@ -118,6 +137,8 @@ Input: `${input:change:Change name (leave empty to pick from the active changes)
 **Rollout:** live | partial: <who has it> | pending: <what it waits for>
 **Decisions:** <n> added to espec/decisions.md, <m> superseded | none
 **Metrics review due:** <YYYY-MM-DD> | no success metrics
+**Flag removal:** <key>, to remove <flag> | flag kept: <reason> | not created: <reason> | no flag created
+**Ticket:** <key> moved from <status> to <status> | move <key> to <status> | not moved: <reason>
 ```
 
 ## Guardrails
@@ -127,6 +148,8 @@ Input: `${input:change:Change name (leave empty to pick from the active changes)
 - Never invent a current version for a MODIFIED requirement that has no main spec.
 - Keep `.espec.yaml` with the folder; it is the audit record.
 - Never record an acceptance nobody gave. A merged pull request is not an acceptance.
+- One removal ticket per flag, from the change that created it. Never create one for a flag another
+  ticket created, and never a second one.
 - A cancelled change keeps every file; nothing in it is deleted and nothing from it reaches
   `espec/specs/`.
 - End the reply with the usage line from the **Usage report** section of AGENTS.md, when

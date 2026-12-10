@@ -29,6 +29,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "doctor failed on a fresh project:`n$doctor" }
     if ($doctor -notmatch 'project\.md still holds the template text') { throw "doctor did not report the unfilled project.md:`n$doctor" }
     if ($doctor -notmatch 'tickets\.system is jira') { throw "doctor did not read tickets.system:`n$doctor" }
+    if ($doctor -notmatch 'tickets\.move is enabled') { throw "doctor did not read tickets.move:`n$doctor" }
+    if ($doctor -notmatch 'feature_flags\.removal_ticket is enabled') { throw "doctor did not read feature_flags.removal_ticket:`n$doctor" }
     if ($doctor -notmatch 'analytics\.follow_up is disabled') { throw "doctor did not read analytics.follow_up:`n$doctor" }
     $tasksTemplate = Join-Path $Work 'espec/templates/tasks.md'
     $tasksAway = Join-Path $Work 'tasks.md.away'
@@ -238,6 +240,27 @@ try {
     if (-not $out.Contains("'## Feature flag' does not say whether a flag is required")) { throw "expected a warning for a definition with no feature flag answer:`n$out" }
     if (-not $out.Contains("analytics.follow_up is enabled and there is no '## Analytics' section")) { throw "expected a warning for a missing Analytics section when the follow-up is on:`n$out" }
     if (((& $cli doctor) -join "`n") -notmatch 'analytics\.follow_up is enabled') { throw 'doctor did not read analytics.follow_up: enabled' }
+    if (((& $cli doctor) -join "`n") -notmatch 'analytics\.template is espec/templates/analytics-ticket\.md') { throw 'doctor did not check analytics.template' }
+    # Ticket moves are on unless the project turns them off. A key under tickets.columns that espec
+    # does not know is a warning: its name would never be used. So is an analytics template that is
+    # not there.
+    $moved = $configText -replace '(?m)^  move: enabled', '  move: disabled'
+    $moved = $moved -replace '(?m)^      further_discovery:', '      further_discovry:'
+    $moved = $moved -replace '(?m)^    archive:', '    arhive:'
+    $moved = $moved -replace '(?m)^  follow_up: disabled', '  follow_up: enabled'
+    $moved = $moved -replace '(?m)^  template: espec/templates/analytics-ticket\.md', '  template: docs/analytics.md'
+    $moved = $moved -replace '(?m)^  template: espec/templates/flag-removal-ticket\.md', '  template: docs/flag.md'
+    [System.IO.File]::WriteAllText($config, $moved)
+    $out = (& $cli doctor) -join "`n"
+    if (-not $out.Contains('tickets.move is disabled')) { throw "doctor did not read tickets.move: disabled:`n$out" }
+    if (-not $out.Contains("has 'assess.further_discovry'")) { throw "expected a warning for an unknown key under tickets.columns:`n$out" }
+    if (-not $out.Contains("has 'arhive'")) { throw "expected a warning for an unknown command under tickets.columns:`n$out" }
+    if ($out.Contains("has 'assess.started'")) { throw "a known key under tickets.columns is not a warning:`n$out" }
+    if (-not $out.Contains("analytics.template in espec/config.yaml is 'docs/analytics.md'")) { throw "expected a warning for an analytics template that does not exist:`n$out" }
+    # A change that created a feature flag leaves a ticket for removing it, unless the project says no.
+    if (-not $out.Contains("feature_flags.template in espec/config.yaml is 'docs/flag.md'")) { throw "expected a warning for a flag removal template that does not exist:`n$out" }
+    [System.IO.File]::WriteAllText($config, ($configText -replace '(?m)^  removal_ticket: enabled', '  removal_ticket: disabled'))
+    if (((& $cli doctor) -join "`n") -notmatch 'feature_flags\.removal_ticket is disabled') { throw 'doctor did not read feature_flags.removal_ticket: disabled' }
     [System.IO.File]::WriteAllText($config, $configText)
     [System.IO.File]::WriteAllText($fd, $fdText)
 

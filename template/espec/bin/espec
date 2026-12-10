@@ -80,6 +80,24 @@ config_value() {
       print v; exit }' "$1"
 }
 
+# unknown_columns FILE: the entries under tickets.columns that espec has no status for, one per line,
+# as a command or as command.key. A name under a key espec does not know is never used.
+unknown_columns() {
+  [ -f "$1" ] || return 0
+  awk -v known=" feature-definition.draft feature-definition.waiting_for_analytics feature-definition.ready assess.started assess.further_discovery assess.ready tech-proposal.written implementation.started implementation.done archive.accepted archive.done " '
+    { sub(/\r$/, "") }
+    /^[^ \t#]/ { t = (index($0, "tickets:") == 1); c = 0; next }
+    !t || /^[ \t]*(#|$)/ { next }
+    { ind = match($0, /[^ \t]/) - 1; key = substr($0, ind + 1); sub(/[ \t]*:.*$/, "", key) }
+    c > 0 && ind <= c { c = 0 }
+    c == 0 { if (key == "columns") { c = ind; g = 0 }; next }
+    g == 0 || ind <= g {
+      g = ind; cmd = key; skip = (index(known, " " cmd ".") == 0)
+      if (skip) print cmd
+      next }
+    !skip && index(known, " " cmd "." key " ") == 0 { print cmd "." key }' "$1"
+}
+
 # task_counts FILE: prints "done total" for checkbox lines in a tasks.md.
 task_counts() {
   awk '/^[ \t]*- \[.\]/ { t++ } /^[ \t]*- \[[xX]\]/ { d++ } END { printf "%d %d\n", d, t }' "$1"
@@ -359,12 +377,42 @@ cmd_doctor() {
       jira|github|azure-devops) ok "tickets.system is $sys" ;;
       *) warn "tickets.system in espec/config.yaml is '$sys': use jira, github or azure-devops" ;;
     esac
+    # Absent means enabled: every command moves the ticket unless the project says otherwise.
+    sys=$(config_value "$dir/espec/config.yaml" tickets move)
+    case "$sys" in
+      ""|enabled) ok "tickets.move is enabled" ;;
+      disabled) ok "tickets.move is disabled" ;;
+      *) warn "tickets.move in espec/config.yaml is '$sys': use enabled or disabled" ;;
+    esac
+    while IFS= read -r p; do
+      [ -z "$p" ] || warn "tickets.columns in espec/config.yaml has '$p', which is not an espec status: its name is never used"
+    done <<EOF
+$(unknown_columns "$dir/espec/config.yaml")
+EOF
     # Absent means disabled: a project set up before the follow-up existed has nothing to change.
     sys=$(config_value "$dir/espec/config.yaml" analytics follow_up)
     case "$sys" in
       "") ;;
       enabled|disabled) ok "analytics.follow_up is $sys" ;;
       *) warn "analytics.follow_up in espec/config.yaml is '$sys': use enabled or disabled" ;;
+    esac
+    if [ "$sys" = enabled ]; then
+      f=$(config_value "$dir/espec/config.yaml" analytics template)
+      [ -n "$f" ] || f=espec/templates/analytics-ticket.md
+      if [ -f "$dir/$f" ]; then ok "analytics.template is $f"
+      else warn "analytics.template in espec/config.yaml is '$f', which does not exist: the analytics ticket has no text"; fi
+    fi
+    # Absent means enabled: a change that created a feature flag leaves a ticket for removing it.
+    sys=$(config_value "$dir/espec/config.yaml" feature_flags removal_ticket)
+    case "$sys" in
+      ""|enabled)
+        ok "feature_flags.removal_ticket is enabled"
+        f=$(config_value "$dir/espec/config.yaml" feature_flags template)
+        [ -n "$f" ] || f=espec/templates/flag-removal-ticket.md
+        [ -f "$dir/$f" ] ||
+          warn "feature_flags.template in espec/config.yaml is '$f', which does not exist: the flag removal ticket has no text" ;;
+      disabled) ok "feature_flags.removal_ticket is disabled" ;;
+      *) warn "feature_flags.removal_ticket in espec/config.yaml is '$sys': use enabled or disabled" ;;
     esac
   fi
   f=""

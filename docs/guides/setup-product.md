@@ -62,7 +62,20 @@ page as text.
 [ticket-templates/jira-feature-definition.md](../../product-ai/ticket-templates/jira-feature-definition.md)
 as the description template of the issue type that carries features (set the same type in the
 repository's `espec/config.yaml` under `tickets.jira.feature_issue_type`). Add the workflow statuses
-from that file, or map them onto the statuses you have:
+from that file, or keep the columns you have: engineering writes their names in `espec/config.yaml`
+under `tickets.columns`, per command, and names the board under `tickets.board`. Two espec statuses
+can share one of your columns, and a status your board has no place for is left empty.
+
+The engineering commands move the ticket themselves, through the Jira connection of the developer
+who runs them, and so does the Rovo agent once it has written the ticket. "Who moves it" below is
+whose step it is. A team that prefers to move tickets by hand turns this off with
+`tickets.move: disabled` in the same file.
+
+The Rovo agent cannot read that file. The last lines of its instructions hold the same three
+things, and an admin keeps them in step: `Ticket status: ON` or `OFF`, the board's names for Draft,
+Waiting for analytics and Ready for tech proposal, and the project analytics tickets are created
+in. Give the agent the Jira action that transitions a work item. An M365 Copilot agent has no way
+to reach Jira: it says which status the definition has, and the PM moves the ticket.
 
 | Status | Who moves it | Meaning |
 |---|---|---|
@@ -75,12 +88,12 @@ from that file, or map them onto the statuses you have:
 | Tech proposal in review | Engineering | The proposal pull request exists; Questions for Product may be in a comment |
 | In progress | Engineering | Implementation started |
 | Ready for acceptance | Engineering | Implementation is done and verified by QA; the acceptance request is a comment |
-| Accepted | Product | The product owner has seen it work and replied "Accepted" on the ticket |
-| Done | Engineering | Archived; the release note is the last comment, with who accepted and the success metrics to check after release |
+| Accepted / Ready for release | Product | The product owner has seen it work and replied "Accepted" on the ticket. Accepted work can be released |
+| Done / Released | Engineering | Archived: the work is merged and in the release. The release note is the last comment, with who accepted, where it is live, the ticket that removes its feature flag and the success metrics to check after release |
 
 The same statuses as a board, one column each, with the espec step behind every move:
 
-![The espec steps as a Jira board with one column per status: Draft, Waiting for analytics, Ready for tech proposal, In technical assessment, Further discovery required, Assessed and ready for tech proposal, Tech proposal in review, In progress, Ready for acceptance, Accepted and Done. The ticket BILL-142 moves from column to column, and each column shows who moves the ticket there and the espec command behind the move](../../assets/espec-jira-board.gif)
+![The espec steps as a Jira board with one column per status: Draft, Waiting for analytics, Ready for tech proposal, In technical assessment, Further discovery required, Assessed and ready for tech proposal, Tech proposal in review, In progress, Ready for acceptance, Accepted / Ready for release and Done / Released. The ticket BILL-142 moves from column to column, and each column shows who moves the ticket there and the espec command behind the move](../../assets/espec-jira-board.gif)
 
 For bugs, save
 [ticket-templates/jira-bug-report.md](../../product-ai/ticket-templates/jira-bug-report.md) as the
@@ -144,8 +157,11 @@ engineering starts. It is a project decision, made once, and engineering records
    Run once with the definition, it writes the ticket for the Analytics team and the Analytics
    section with status Requested. Run again with the team's answer, it fills the section and sets it
    to Complete.
-3. Agree with the Analytics team where their tickets go, and add the **Waiting for analytics**
-   status, label or tag from
+3. Agree with the Analytics team where their tickets go, and have engineering write it in
+   `espec/config.yaml`: the board as `analytics.board`, its project as `analytics.project`, the type
+   of ticket they work from as `analytics.issue_type`. To ask them something else than the standard
+   three questions, engineering points `analytics.template` at a text of yours. Then add the
+   **Waiting for analytics** status, label or tag from
    [ticket-templates/analytics-follow-up.md](../../product-ai/ticket-templates/analytics-follow-up.md).
 4. Tell PMs the two ways out for one ticket: **Not needed**, with the reason, and **In parallel**,
    with who decided and why. Both are written in the Analytics section, and neither is the agent's
