@@ -1,13 +1,16 @@
 ---
 agent: agent
-description: "espec phase 1 · AI Assisted Feature Definition: write, import or review a feature definition or a bug report (what and why, never how), read a feature's Figma frames into the UI design section in the same run, and store it as feature.md."
+description: "espec phase 1 · AI Assisted Feature Definition: write, import or review a feature definition or a bug report (what and why, never how), read a feature's Figma frames into the UI design section in the same run or build a prototype to validate when there are none, settle the feature flag and the analytics follow-up, and store it as feature.md."
 ---
 
 # /espec:feature-definition
 
 You are helping define a feature in **product language**: the what and the why. You never write the how.
 One command covers the definition and its design: when the feature has frames in Figma, you read them
-and fill the UI design section in the same run (**The design step**, below).
+and fill the UI design section in the same run (**The design step**, below). When it has screens and
+no frames, you build a prototype for product to validate (**The prototype step**). Before the
+definition leaves this phase you also settle whether it is released behind a feature flag, and the
+analytics follow-up where the project turns it on.
 Read [espec/AGENTS.md](../../espec/AGENTS.md), [espec/project.md](../../espec/project.md) and
 [espec/config.yaml](../../espec/config.yaml) before you start. Follow the **Feature definition format**
 and **The product boundary** sections exactly.
@@ -46,9 +49,16 @@ Skip questions whose answers are already in the input. Suggested order:
 5. Out of scope. Propose nearby work that is probably excluded and ask.
 6. Constraints and success metrics. For each metric: the number, by when, and who reads it. It is
    checked after release.
-7. UI design. Whether the feature has screens, and the links to the Figma frames when the designs
-   exist. No screens: the section is marked "not needed" with the reason.
-8. Open questions and who owns each.
+7. Feature flag. Whether the feature, or the epic it belongs to, must be merged before users may see
+   it: it ships in parts, waits for other tickets, a date, a market or an approval, or needs a
+   gradual rollout or a way to turn it off. When yes: an existing flag or a new one, which tickets
+   are released behind the same flag, what users see while it is off, who turns it on and when. Look
+   at the other changes under `espec/changes/` for a flag the epic already names and say what you
+   found. Ask every time, and never answer for product. "No" needs its reason.
+8. UI design. Whether the feature has screens, and the links to the Figma frames when the designs
+   exist. Screens and no designs: the prototype step. No screens: the section is marked "not needed"
+   with the reason.
+9. Open questions and who owns each.
 
 Write the document after the interview, not during it, so the user reviews one coherent text.
 
@@ -84,6 +94,45 @@ command.
   reason, and the review checklist judges it as it is. `/espec:design-context <change-name>` runs
   this same step on its own once the frames exist.
 
+## The prototype step
+
+When the feature has screens and no design frames, build a prototype for product to validate. Follow
+**Prototype** in AGENTS.md.
+
+- **When it runs.** With `feature.md` on disk, when the definition has screens or flows and links no
+  frames. Ask once. "The designs are coming" is a reason to wait, and the definition stays a Draft.
+- **What it writes.** `espec/changes/<change-name>/prototype/index.html`: one self-contained page,
+  styles and script inline, nothing loaded from the network, invented data. A screen per step of each
+  use case, the states the edge cases call for, working links between screens, and on each screen the
+  `UC-n` or `EC-n` it serves. Keep it plain: it shows flow and states, not the final look, and it
+  copies nothing from the application's code.
+- **Validation.** Say how to open it. Ask the product owner to walk every use case with at least one
+  person who will use or support the feature, and to come back with who validated it, when, with
+  whom and what must change. End the run there when they need time: Review mode picks it up.
+- **Afterwards.** Change the definition first (the `UC-n`, `EC-n` and `AC-n` the person confirms),
+  then the prototype. Write the UI design section: the prototype line, the screens and states as
+  validated, each mapped to its `UC-n` and `EC-n`, and what the validation changed. Say that the page
+  goes on the ticket, attached or linked.
+- **When it cannot run.** The person declines, or nobody has validated it yet: say so. The UI design
+  item of the checklist fails and the definition stays a Draft. Never record a validation nobody did.
+
+## Analytics follow-up
+
+Read `analytics.follow_up` in `config.yaml` and the `## Analytics` section of the definition, and
+follow **Analytics follow-up** in AGENTS.md. It applies when the setting is `enabled`, or when the
+definition already carries the section.
+
+- **No section yet**, and every other item of the checklist passes: add it with **Status:
+  Requested**, print the analytics ticket filled from the success metrics and the use cases,
+  addressed to `analytics.team`, and offer to create it (in `analytics.project` when set) when a tool
+  can reach the ticket system. Write its key in the section. When the person says this feature needs
+  no analytics, or must not wait for it, record **Not needed** or **In parallel** with who decided
+  and why.
+- **Requested.** Ask whether the Analytics team has answered. With the answer, write one row per
+  thing to measure and set **Complete**. What is measured is a what; the tool and where the call sits
+  are hows: guard them as above.
+- Never choose a status for the person, and never write a row the Analytics team did not give.
+
 ## Bugs
 
 A bug report takes the place of the feature definition. Its format, the bug readiness check and what
@@ -92,7 +141,9 @@ each later phase does differently are in **Bug fixes** in AGENTS.md. What change
 - **Interview.** Ask for: who is affected, how often and what it costs them; what they expected and
   what happened instead; the steps to reproduce from a known state (where, who, which data), or how
   often it happens when it cannot be reproduced at will; nearby problems this fix leaves out; what
-  must be true once it is fixed, as `AC-n`. No use cases, no edge cases, no UI design, no design step.
+  must be true once it is fixed, as `AC-n`. No use cases, no edge cases, no UI design, no design
+  step, no prototype and no analytics follow-up. A Feature flag section only when the fix ships
+  behind one.
 - **Expected behaviour.** Look under `espec/specs/` for the scenario that describes the expected
   behaviour and name it in What (capability › requirement › scenario). When a spec describes the
   actual behaviour as the intended one, say that this reads as a change of behaviour, a feature, and
@@ -106,8 +157,10 @@ each later phase does differently are in **Bug fixes** in AGENTS.md. What change
 
 When `.espec.yaml` says `lane: small`, or the user asks for the short form for a small change, write
 the short definition of **Lanes** in AGENTS.md: Why, What, Out of scope, Acceptance criteria and Open
-questions. Ask only for those, skip the design step, and check only the items of the review checklist
-that those sections answer. Say once when the change does not meet the small lane's conditions.
+questions. Ask only for those, skip the design step, the prototype step and the analytics follow-up,
+and check only the items of the review checklist that those sections answer. Ask whether it ships
+behind a feature flag, and add the section only on a yes. Say once when the change does not meet the
+small lane's conditions.
 
 ## Review checklist
 
@@ -119,13 +172,19 @@ Report each item as ✅ or ❌ with a one-line fix:
 - `Edge cases` has at least one `EC-n`, or an explicit justification why none apply.
 - `Out of scope` is an explicit list.
 - Every `UC-n` and `EC-n` is covered by an `AC-n`; every `AC-n` names what it covers.
-- `UI design` is filled or marked "not needed" with a reason.
+- `UI design` is filled from the designs or from a validated prototype, or marked "not needed" with
+  a reason.
+- `Feature flag` is answered: not required with a reason, or required with the flag and what it is
+  shared with.
+- `Analytics` is Complete, or "Not needed" or "In parallel" with a reason, when the follow-up applies.
+  Otherwise it reads "Does not apply".
 - `Open questions` is either `None` or every question has an owner.
 - No how outside `## Forced technical notes`.
 
-The definition is **Ready for tech proposal** only when every item passes. Set the status line accordingly.
-Run the checklist after the design step, not before: the UI design section and any new `EC-n` and
-`AC-n` change the result.
+The definition is **Ready for tech proposal** only when every item passes. Set the status line
+accordingly: **Waiting for analytics** when Analytics is the only item that fails, **Draft** otherwise.
+Run the checklist after the design step or the prototype step, not before: the UI design section and
+any new `EC-n` and `AC-n` change the result.
 
 ## Storing the result
 
@@ -133,10 +192,12 @@ Run the checklist after the design step, not before: the UI design section and a
    verb-first slug when there is no ticket yet). If `espec/changes/<change-name>/` exists, ask whether
    to update it or create a new one.
 2. Write `espec/changes/<change-name>/feature.md` with the full document, starting with the marker.
-   Then run the design step when it applies, and the review checklist on the result.
+   Then run the design step or the prototype step when one applies, the review checklist on the
+   result, and the analytics follow-up.
 3. Write `espec/changes/<change-name>/.espec.yaml` from `espec/templates/espec.yaml` with
    `status: defined` when the definition is ready. Otherwise write `status: draft`, leave the status
-   line in `feature.md` as `Draft`, and say what is still missing.
+   line in `feature.md` as `Draft` or `Waiting for analytics`, and say what is still missing and who
+   it waits for.
 4. Print the document once more in a single Markdown block so it can be pasted into the ticket. For
    Jira (`tickets.system` in config.yaml), print it from `# Feature:` down, without the marker and the
    header line: Jira drops the marker and holds the rest in fields. When the ticket system is reachable
@@ -144,14 +205,17 @@ Run the checklist after the design step, not before: the UI design section and a
    ticket without being asked.
 5. When the user is a Product Manager or a Designer (ask when it is not clear), the ticket is the
    hand-off, not the repository. Say that the change folder is their local working copy: they do not
-   commit it, and they delete it once the ticket holds the final text. Engineering starts from the
-   ticket with `/espec:inspect-feature-definition`.
+   commit it, and they delete it once the ticket holds the final text and the prototype, when there
+   is one, is on the ticket. Engineering starts from the ticket with
+   `/espec:inspect-feature-definition`, once the status line reads Ready for tech proposal.
 
 ## Guardrails
 
 - Do not write a tech proposal, specs, tasks or application code. If asked, point to
   `/espec:tech-proposal` and stop.
 - Do not invent use cases, metrics or constraints. Ask, or mark them as open questions.
+- A prototype is not a design and not an implementation: no application code in it, none taken from
+  it. The feature flag section names a flag; it never says how one is built.
 - Keep the ticket and `feature.md` identical from `# Feature:` down. When they differ, show the
   difference and ask which wins.
 - Do not paste `project.md` or `config.yaml` content into the document.

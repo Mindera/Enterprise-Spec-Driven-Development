@@ -12,6 +12,12 @@ are. The import adds the marker and builds the header line in `feature.md` from 
 Tip: Jira admins can save this as a description template for the issue type so every new Story
 starts from it.
 
+**Feature flag** is always answered: with "No", keep the first line and its reason and delete the
+others. A feature with screens and no designs gets a prototype, and **UI design** then opens with
+`**Prototype:** <where it is> · **Validated by:** <name>, <date>, with <who tried it>`. When the
+analytics follow-up applies, an **Analytics** section goes after Success metrics: see
+[analytics-follow-up.md](analytics-follow-up.md).
+
 ```markdown
 # Feature: <title>
 
@@ -48,6 +54,13 @@ starts from it.
 
 ## Constraints
 
+## Feature flag
+- **Required:** <Yes or No, and why>
+- **Flag:** <its name, the ticket that introduces it, or new>
+- **Shared with:** <the epic or the tickets released behind the same flag, or nothing>
+- **While it is off:** <what users see>
+- **Turned on:** <by whom, and when or on what condition>
+
 ## Success metrics
 -
 
@@ -60,6 +73,7 @@ starts from it.
 | Status | Meaning | Who moves it |
 |--------|---------|--------------|
 | Draft | Definition in progress | Product |
+| Waiting for analytics | Only with the analytics follow-up: the definition is complete and the Analytics team's ticket is open | Product |
 | Ready for tech proposal | Readiness check passed; engineering can investigate | Product |
 | In technical assessment | A developer is assessing the ticket against the code (`/espec:assess`) | Engineering |
 | Further discovery required | The assessment comment lists decisions, confirmations or spikes, each with an owner. Product answers and updates the description; engineering re-assesses | Engineering |

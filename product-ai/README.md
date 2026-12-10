@@ -15,8 +15,8 @@ Both ways end on the same ticket. The ticket templates here apply to both.
 |--------|---------------|-------------|
 | `rovo/` | Two Rovo Agent definitions: Feature Definition, which also writes bug reports, and UI Design. Name, description, starters and the full instructions to paste. | Rovo admins, then PMs and Designers |
 | `m365-copilot/` | The same two agents for Microsoft 365 Copilot agent builder. | M365 admins, then PMs and Designers |
-| `prompts/` | Copy-paste prompts for any chat when creating an agent is not possible: define a feature or report a bug, add the UI design, review a definition or a bug report. | PMs, Designers, reviewers |
-| `ticket-templates/` | The feature definition and the bug report, each as a Jira description template and as a GitHub issue template, plus the ticket workflow. Azure Boards uses the Jira blocks, with its own state mapping. | PMs, Jira and GitHub admins |
+| `prompts/` | Copy-paste prompts for any chat when creating an agent is not possible: define a feature or report a bug, add the UI design or build a prototype, review a definition or a bug report. Also the analytics follow-up, which has no agent: it writes the ticket for the Analytics team and, with their answer, the Analytics section. | PMs, Designers, analysts, reviewers |
+| `ticket-templates/` | The feature definition and the bug report, each as a Jira description template and as a GitHub issue template, plus the ticket workflow. Azure Boards uses the Jira blocks, with its own state mapping. The analytics follow-up ticket, for any of the three. | PMs, Jira and GitHub admins |
 
 ## The one rule
 
@@ -29,17 +29,29 @@ you state a solution they ask you to rephrase it as an outcome, and if you insis
 1. Pick your tool: `rovo/` or `m365-copilot/`.
 2. Create the Feature Definition agent from the file. Paste the Instructions block as is.
 3. Create the UI Design agent the same way.
-4. Share both agents with the product and design teams.
+4. Share both agents with the product and design teams. When the project sets
+   `analytics.follow_up: enabled` in `espec/config.yaml`, change `Analytics follow-up: OFF` to `ON`
+   in the Feature Definition agent's instructions before you paste them.
 5. Add the ticket templates to Jira or GitHub so every feature and every bug starts with the same
    structure.
 
 ## Using it
 
 1. Open the agent and say "Define a new feature with me". Answer the questions. Insist on edge cases.
-2. When the readiness check is all ✅, paste the result into the ticket and set the status line to
-   **Ready for tech proposal**.
-3. Ask a Designer to run the UI Design agent on the ticket and paste the UI design section back.
-4. A developer assesses the ticket against the code with `/espec:assess` and posts the result as a
+   It always asks whether the feature, or the epic it belongs to, is released behind a feature flag,
+   and which one. Answer it: "No" is fine, with the reason.
+2. Ask a Designer to run the UI Design agent on the ticket and paste the UI design section back.
+   Screens and no designs yet: say "Prototype this feature" to the same agent. It builds a page you
+   open in a browser. Walk every use case in it with at least one person who will use or support the
+   feature, tell the agent who validated it and what must change, and attach the page to the ticket.
+3. When the readiness check is all ✅, paste the result into the ticket and set the status line to
+   **Ready for tech proposal**. When your project has the analytics follow-up on, the agent says
+   **Waiting for analytics** instead: run the
+   [analytics follow-up prompt](prompts/analytics-follow-up.prompt.md), send its ticket to the
+   Analytics team, and run it again with their answer. The feature goes to engineering after that,
+   unless you mark it "Not needed" or "In parallel" with who decided and why.
+4. A developer checks the ticket with `/espec:inspect-feature-definition`, then assesses it against
+   the code with `/espec:assess` and posts the result as a
    ticket comment: what exists today, what depends on other teams, alternatives with their
    consequences, anything that cannot be met as written. Decide on what it raises; the ticket
    description stays the agreed scope until you change it.

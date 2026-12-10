@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="./VERSION"><img alt="Version: v1.0.35" src="https://img.shields.io/badge/version-v1.0.35-orange.svg?style=flat-square"></a>
+  <a href="./VERSION"><img alt="Version: v1.0.36" src="https://img.shields.io/badge/version-v1.0.36-orange.svg?style=flat-square"></a>
   <a href="./LICENSE.md"><img alt="License: Sustainable Use 1.0" src="https://img.shields.io/badge/License-Sustainable%20Use%201.0-blue.svg?style=flat-square"></a>
   <img alt="GitHub Copilot" src="https://img.shields.io/badge/Developers-GitHub%20Copilot-24292f?style=flat-square">
   <img alt="Rovo" src="https://img.shields.io/badge/Product-Rovo-0052cc?style=flat-square">
@@ -27,7 +27,7 @@
 ```
 
 <p align="center">
-  <img src="assets/espec-workflow.gif" alt="The espec workflow: Product defines the feature in Rovo or M365 Copilot, or with one command in GitHub Copilot, the ticket is the hand-off where both streams join, and Engineering checks, assesses, proposes, implements, reviews and archives in GitHub Copilot" width="800">
+  <img src="assets/espec-workflow.gif" alt="The espec workflow: Product defines the feature in Rovo or M365 Copilot, or with one command in GitHub Copilot, answers the feature flag question and validates a prototype when there are no designs. The ticket is the hand-off where both streams join, with an optional analytics follow-up before the readiness check. Engineering checks, assesses, proposes, implements, reviews and archives in GitHub Copilot" width="800">
 </p>
 
 ## Built for the enterprise
@@ -60,7 +60,9 @@ Agent:          "Use the nightly batch job" looks like implementation detail. Co
 PM:             Force it. Finance monitors that job already.
 Agent:          Noted as ⚠️ FT-1 with your reason. Now, the second use case...
                 ...
-                Readiness check: all ✅. Status: Ready for tech proposal.
+                Must this be merged before users may see it? Behind which flag?
+PM:             Yes, a new one. Design partners first, and support can turn it off.
+Agent:          Readiness check: all ✅. Status: Ready for tech proposal.
                 Paste this into BILL-142.
 
 Or, with GitHub Copilot, one command in a local clone for the definition and its design:
@@ -72,7 +74,8 @@ Copilot:          ...the same interview, then: the definition links 3 Figma fram
                   Write the description to BILL-142? The local change folder is not committed.
 
 Dev:              /espec-inspect-feature-definition BILL-142
-Copilot:          Readiness 9/9 ✅. No how outside the forced notes. Every UC and EC has an AC.
+Copilot:          Readiness: every line ✅. No how outside the forced notes. Every UC and EC has
+                  an AC. Feature flag answered: new, shared with nothing.
                   Verdict: Ready for tech proposal (0 blocking, 2 advisory).
                   Advisory: can a running export be cancelled? What if access is revoked
                   mid-export?
@@ -81,7 +84,8 @@ Copilot:          Readiness 9/9 ✅. No how outside the forced notes. Every UC a
 Dev:              /espec-assess BILL-142
 Copilot:          Read 13 ACs and 7 constraints against main. Exists today: filters, entity
                   access, saved views, a job queue, an EU bucket, pre-signed URLs, an audit
-                  log. Nothing writes CSV. FT-1 (nightly batch, 02:00 UTC) cannot meet the
+                  log. Nothing writes CSV. No export flag exists yet and nothing else would
+                  sit behind it. FT-1 (nightly batch, 02:00 UTC) cannot meet the
                   10-second outcome: keep it and rephrase AC-1, or override it with exports
                   on the same Ops dashboard. 4 dependencies to confirm: platform, finance
                   ops, audit owner, release manager. 1 spike: 50,000-row stream in close week.
@@ -129,7 +133,7 @@ Copilot:          Synced invoice-export (new) and invoice-list (1 modified).
 
 | # | Phase | Command | Who | Output |
 |---|-------|---------|-----|--------|
-| 1 | **AI Assisted Feature Definition** | `/espec:feature-definition`, then `/espec:assess` | Product, Design, then a developer | Ticket: why, what, use cases, edge cases, out of scope, acceptance criteria. An assessment comment: Ready for tech proposal or Further discovery required |
+| 1 | **AI Assisted Feature Definition** | `/espec:feature-definition`, then `/espec:assess` | Product, Design, then a developer | Ticket: why, what, use cases, edge cases, out of scope, acceptance criteria, the feature flag. A prototype when there are no designs. An assessment comment: Ready for tech proposal or Further discovery required |
 | 2 | **Tech Proposal** | `/espec:tech-proposal` | Developers, QA | `tech-proposal.md`, delta specs, `tasks.md` |
 | 3 | **Implementation** | `/espec:implementation` | Developers, QA | Code and tests, tasks checked off, PR description |
 | 4 | **Archive** | `/espec:archive` · `/espec:archive-clean` | Developers | Main specs updated; outdated specs purged or corrected |
@@ -140,6 +144,16 @@ the design behaves, so the definition and its UI design come out of one run. Whe
 it is recorded as a ⚠️ **forced technical note** that engineering must accept or override, with a
 reason, in the tech proposal. It ends with a developer's technical assessment of the ticket against
 the code, so product decides scope with the facts before anyone designs.
+
+Three things are settled before a definition leaves phase 1:
+
+- **The feature flag.** Every definition says whether the feature ships behind a flag, which one,
+  and what else is released behind it. The readiness check and the assessment both verify it.
+- **A prototype, when there are no designs.** Phase 1 builds one page to click through, and the
+  product owner validates the feature on it with a user before it moves on.
+- **The analytics follow-up, when the project turns it on.** `analytics.follow_up: enabled` sends a
+  ticket to the Analytics team after the definition, and the feature waits for their answer before
+  the readiness check. One ticket can skip it, or go on without it, by saying so.
 
 **Phase 2** is the deep dive: architecture, APIs, data model, technology decisions with alternatives,
 a traceability table from every product id to a spec scenario and a task, a test strategy for QA, and
@@ -175,10 +189,11 @@ instead of deciding again.
 
 Three read-only commands sit between the phases. `/espec:inspect-feature-definition` checks a ticket
 for missing information before engineering starts: hows outside the forced notes, use cases and edge
-cases with no acceptance criterion, edge cases nobody thought of, criteria that cannot be tested.
+cases with no acceptance criterion, edge cases nobody thought of, criteria that cannot be tested, a
+feature flag question left open, a prototype nobody validated, an analytics answer still awaited.
 `/espec:assess` reads the ticket against the code before the tech proposal: what exists today, with
-file paths, which specs the feature touches, dependencies on other teams listed as unconfirmed with an
-owner to ask, alternatives with their consequences for product, criteria that cannot be met as
+file paths, which specs the feature touches, whether the feature flag answer holds, dependencies on
+other teams listed as unconfirmed with an owner to ask, alternatives with their consequences for product, criteria that cannot be met as
 written, and the spikes worth running. It ends with Ready for tech proposal or Further discovery
 required. `/espec:inspect-tech-proposal` checks a proposal against its ticket before approval: every
 product id traced to a scenario, a task and a QA line, every forced note answered, every constraint
@@ -187,6 +202,16 @@ the ticket.
 
 In GitHub Copilot the commands are typed with a dash (`/espec-tech-proposal`), because prompt file
 names cannot contain a colon. In Rovo and M365 Copilot, phase 1 is an agent you @-mention.
+
+## On the board
+
+The same steps, seen from the ticket system: one column per status, who moves the ticket into it, and
+the espec step behind the move. The statuses and how to map them onto the ones you have are in the
+[product setup guide](docs/guides/setup-product.md#step-4-add-the-ticket-template).
+
+<p align="center">
+  <img src="assets/espec-jira-board.gif" alt="The espec steps as a Jira board with one column per status: Draft, Waiting for analytics, Ready for tech proposal, In technical assessment, Further discovery required, Assessed and ready for tech proposal, Tech proposal in review, In progress, Ready for acceptance, Accepted and Done. The ticket BILL-142 moves from column to column, and each column shows who moves the ticket there and the espec command behind the move" width="800">
+</p>
 
 ## Code review
 
@@ -264,6 +289,8 @@ flowchart LR
   end
   FDA -->|ticket| T[(Jira / GitHub issue)]
   FDB -->|ticket| T
+  T -.->|analytics follow-up, when enabled| AN[Analytics team]
+  AN -.->|what to measure| T
   subgraph eng [Engineering · GitHub Copilot]
     T -->|/espec:inspect-feature-definition| RC[Readiness check, streams join]
     RC -->|/espec:assess| AS[Technical assessment]
@@ -299,7 +326,7 @@ Your repo also gets its own copy of the validator in `espec/bin` and a GitHub Ac
 runs it on every pull request, so format rules are checked without any dependency
 on this toolkit. Then name your tech proposal approvers in CODEOWNERS
 ([engineering setup, step 5](docs/guides/setup-engineering.md#step-5-protect-approval-and-the-main-specs)).
-To pin a version, check out its tag (`git -C ~/espec checkout v1.0.35`) before `init` or `update`.
+To pin a version, check out its tag (`git -C ~/espec checkout v1.0.36`) before `init` or `update`.
 
 ### Product and design
 
@@ -363,6 +390,7 @@ your-repo/
     ├── specs/<capability>/spec.md         # The system as it is today
     ├── decisions.md                       # Technology decisions, one row each, written at archive
     ├── changes/<change-name>/             # feature.md · tech-proposal.md · specs/ · tasks.md · pull-request.md
+    │   ├── prototype/                     # Phase 1, only without designs: a page to validate the definition
     │   ├── security-report.md             # Mobile apps: the security findings, only when there are some
     │   └── inspections/                   # The assessment the proposal builds on; other reports on request
     ├── changes/archive/                   # Finished changes and clean-up reports
@@ -388,7 +416,7 @@ Questions, bugs and ideas go to [GitHub Issues](https://github.com/Mindera/Enter
 Pull requests are welcome. Keep the README simple and the prompts shorter than the documents they
 produce.
 
-The current version is **v1.0.35**, kept in [`VERSION`](VERSION). Every change bumps the last number
+The current version is **v1.0.36**, kept in [`VERSION`](VERSION). Every change bumps the last number
 (`vX.Y.Z` → `vX.Y.Z+1`) and adds an entry to the [changelog](CHANGELOG.md); every version merged to
 `main` is tagged and released. See [`AGENTS.md`](AGENTS.md) for the rules every contributor and every
 AI assistant follows.

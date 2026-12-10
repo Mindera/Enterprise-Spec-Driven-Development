@@ -42,7 +42,8 @@ has a fixed shape; see the [worked example](../../examples/inspections/assess.md
 
 | Section | What it holds |
 |---|---|
-| What exists today | One row per `AC-n` and per constraint: what the code already does, what is missing, with file paths. "Nothing found" is a valid answer |
+| What exists today | One row per `AC-n`, per constraint and per row of the Analytics section: what the code already does, what is missing, with file paths. "Nothing found" is a valid answer |
+| Feature flag | What the definition says, what the code shows, what else is behind the same flag, and whether the answer holds |
 | Capabilities touched | The main specs and requirements the feature adds to, changes or only reads |
 | Dependencies outside the repository | Services, contracts, infrastructure, approvals this repository does not control, each **Unconfirmed** with the owner to ask |
 | Alternatives for product | Materially different ways to meet a use case, with what product gains and gives up. No choice is made |
@@ -55,6 +56,23 @@ Ask it to save the report with "save it" when you want it in the change folder l
 (`espec/changes/<change-name>/inspections/YYYY-MM-DD-assess.md`). The tech proposal files the
 assessment it builds on there in any case, from the comment on the ticket, so post the whole report
 when the tables matter to whoever writes the proposal.
+
+### The feature flag check
+
+Product answered the feature flag question without seeing the code. The assessment checks that
+answer, and each of these is a finding:
+
+| The definition says | The assessment looks for | A finding when |
+|---|---|---|
+| A named flag | The flag in the code and its configuration, and every other change or ticket behind it | The flag does not exist, or it is already on for users |
+| `new` | An existing flag of the same epic or capability that this feature should share | One exists: two flags for one release is a product decision |
+| Shared with an epic or tickets | The active and archived changes that name the same flag | The others are already live, so turning it on is no longer one release |
+| Not required | Whether the feature can be merged in one piece without users seeing half of it | It ships in several pull requests, or the code path is already reachable |
+| Nothing | | Always. The definition goes back to product |
+
+A finding is blocking when it changes what is released, or when. A definition with no answer is
+always blocking. Everything it finds goes in the comment for product to decide. The assessment does not pick the flag
+or design it: the name of a `new` flag and how it is built belong to the tech proposal.
 
 ### Check the evidence
 
@@ -98,6 +116,8 @@ owned and dated.
 - The assessment cites evidence for every "exists today" claim and names an owner for every
   dependency.
 - Product made at least one explicit decision because of it, or you can say why none was needed.
+- The feature flag answer was checked against the code, and anything else behind the same flag is
+  named.
 - The ticket description changed if scope changed. If only a comment changed, nothing changed.
 - The developer who writes the proposal (often the same person) can start without a meeting.
 
@@ -130,4 +150,5 @@ discovery: the loop above, until the outcome is Ready.
 | `/espec-` does not list `assess` | The repository was initialised with a toolkit older than v1.0.3 | Run `espec update` from the toolkit ([Updating later](setup-engineering.md#updating-later)) |
 | A dependency on another team is marked confirmed from the code | Code evidence is not a commitment | Confirm with the owner, in writing, and link it |
 | Refinement re-litigates the why | The assessment was shared without the inspected definition | Send both. The why is settled in the definition; refinement decides scope |
+| The assessment names the flag the feature should use | It decided for product | Report what exists and what is behind it. Product chooses, and updates the Feature flag section |
 | Everything is a spike | Fear of committing | A spike proves one thing in a bounded time. If you cannot name what it proves, it is not a spike |

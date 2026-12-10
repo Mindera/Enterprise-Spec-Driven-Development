@@ -102,6 +102,20 @@ function Get-YamlValue([string]$File, [string]$Key) {
   return ''
 }
 
+# A scalar one level under a top-level section of config.yaml, without its trailing comment or quotes.
+# Empty when absent.
+function Get-ConfigValue([string]$File, [string]$Section, [string]$Key) {
+  if (-not (Test-Path -LiteralPath $File -PathType Leaf)) { return '' }
+  $on = $false
+  foreach ($l in @(Get-Lines $File)) {
+    if ($l -cmatch '^[^ \t#]') { $on = $l.StartsWith($Section + ':', [System.StringComparison]::Ordinal); continue }
+    if ($on -and $l -cmatch ('^[ \t]+' + [regex]::Escape($Key) + ':[ \t]*(.*)$')) {
+      return (($Matches[1] -replace '[ \t]+#.*$', '') -replace '"', '').Trim()
+    }
+  }
+  return ''
+}
+
 # ---------------------------------------------------------------- init / update
 
 function Invoke-Init([string]$Dir) {
@@ -396,6 +410,10 @@ function Invoke-Doctor([string]$Dir) {
     }
     if (@('jira', 'github', 'azure-devops') -ccontains $sys) { Add-Pass "tickets.system is $sys" }
     else { Add-Warning "tickets.system in espec/config.yaml is '$sys': use jira, github or azure-devops" }
+    # Absent means disabled: a project set up before the follow-up existed has nothing to change.
+    $followUp = Get-ConfigValue $config 'analytics' 'follow_up'
+    if (@('enabled', 'disabled') -ccontains $followUp) { Add-Pass "analytics.follow_up is $followUp" }
+    elseif ($followUp -ne '') { Add-Warning "analytics.follow_up in espec/config.yaml is '$followUp': use enabled or disabled" }
   }
   $owners = ''
   foreach ($candidate in 'CODEOWNERS', '.github/CODEOWNERS', 'docs/CODEOWNERS') {
@@ -484,10 +502,38 @@ function Get-ProposalStatus([string[]]$Lines) {
   return ''
 }
 
-function Test-Feature([string]$Change) {
+# A feature in the standard lane says whether it is released behind a feature flag, and its Analytics
+# section, when it has one, says where the follow-up stands. A missing answer is a warning: the
+# readiness check asks for it. A definition that says it still waits for analytics is not defined.
+function Test-FlagAndAnalytics([string[]]$Lines, [string]$Dir) {
+  if (@(Get-Section $Lines '## Feature flag' | Where-Object { $_ -cmatch '\*\*Required:\*\*[ \t]*(Yes|No)' }).Count -gt 0) {
+    Add-Pass 'feature.md: Feature flag is answered'
+  } else {
+    Add-Warning "feature.md: '## Feature flag' does not say whether a flag is required: '- **Required:** Yes' or 'No', with the reason"
+  }
+  if (@($Lines | Where-Object { $_.TrimEnd() -ceq '## Analytics' }).Count -gt 0) {
+    $st = ''
+    foreach ($l in @(Get-Section $Lines '## Analytics')) {
+      if ($l -cmatch '^.*\*\*Status:\*\*[ \t]*(.*)$') { $st = $Matches[1]; break }
+    }
+    if ($st.StartsWith('Complete', [System.StringComparison]::Ordinal)) { Add-Pass 'feature.md: Analytics is Complete' }
+    elseif ($st.StartsWith('Not needed', [System.StringComparison]::Ordinal)) { Add-Pass 'feature.md: Analytics is Not needed' }
+    elseif ($st.StartsWith('In parallel', [System.StringComparison]::Ordinal)) { Add-Pass 'feature.md: Analytics is In parallel' }
+    elseif ($st.StartsWith('Requested', [System.StringComparison]::Ordinal)) {
+      Add-Fail 'feature.md: Analytics is Requested: the definition waits for the Analytics team. Keep status: draft until it is Complete, or mark it Not needed or In parallel with who decided and why'
+    } else {
+      Add-Fail "feature.md: '## Analytics' needs a status line: Requested, Complete, Not needed or In parallel"
+    }
+  } elseif ((Get-ConfigValue (Join-Path $Dir 'espec/config.yaml') 'analytics' 'follow_up') -ceq 'enabled') {
+    Add-Warning "feature.md: analytics.follow_up is enabled and there is no '## Analytics' section"
+  }
+}
+
+function Test-Feature([string]$Change, [string]$Dir) {
   $f = Join-Path $Change 'feature.md'
   if (-not (Test-Path -LiteralPath $f)) { Add-Fail 'feature.md missing'; return }
   $lines = @(Get-Lines $f)
+  $full = $false
   Assert-Check ($lines[0].TrimEnd() -ceq $Marker) "feature.md: starts with the marker $Marker"
   # A bug carries steps to reproduce instead of use cases and edge cases.
   if ((Get-YamlValue (Join-Path $Change '.espec.yaml') 'kind') -ceq 'bug') {
@@ -497,6 +543,7 @@ function Test-Feature([string]$Change) {
     $headings = @('## Why', '## What', '## Out of scope', '## Acceptance criteria'); $prefixes = @('AC')
   } else {
     $headings = @('## Why', '## What', '## Use cases', '## Edge cases', '## Out of scope', '## Acceptance criteria'); $prefixes = @('UC', 'EC', 'AC')
+    $full = $true
   }
   foreach ($h in $headings) {
     if (@($lines | Where-Object { $_.TrimEnd() -ceq $h }).Count -gt 0) {
@@ -517,6 +564,7 @@ function Test-Feature([string]$Change) {
     $forced = @(Get-Section $lines '## Forced technical notes') -join "`n"
     Assert-Check ($forced.Contains($WarnSign)) 'feature.md: Forced technical notes carry the warning marker'
   }
+  if ($full) { Test-FlagAndAnalytics $lines $Dir }
   $left = @(Get-Placeholders $lines)
   if ($left.Count -eq 0) { Add-Pass 'feature.md: no template placeholders left' }
   else { foreach ($p in $left) { Add-Fail "feature.md: placeholder: $p" } }
@@ -903,7 +951,7 @@ function Test-Change([string]$Change, [string]$Dir) {
     return
   }
   Test-PullRequest $Change
-  Test-Feature $Change
+  Test-Feature $Change $Dir
   Test-TechProposal $Change
   $base = (Resolve-Path -LiteralPath $Change).Path
   $specDir = Join-Path $Change 'specs'

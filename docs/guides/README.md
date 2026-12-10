@@ -23,7 +23,7 @@ for the role matrix. The guides are the walkthroughs. When a guide and
 
 | # | Guide | Command | Who runs it | Ends with |
 |---|---|---|---|---|
-| 1 | [Feature definition](01-feature-definition.md) | `/espec:feature-definition`: an agent in Rovo or M365 Copilot, or the command in GitHub Copilot | Product Manager, then Designer | A ticket whose description is marked Ready for tech proposal |
+| 1 | [Feature definition](01-feature-definition.md) | `/espec:feature-definition`: an agent in Rovo or M365 Copilot, or the command in GitHub Copilot | Product Manager, then Designer | A ticket whose description is marked Ready for tech proposal: the feature flag answered, the feature tried on designs or a prototype, and the analytics answer in when the project asks for it |
 | 2 | [Inspect the feature definition](02-inspect-feature-definition.md) | `/espec:inspect-feature-definition` | Developer or QA | A verdict and a comment on the ticket |
 | 3 | [Technical assessment](03-technical-assessment.md) | `/espec:assess` | Developer, then the team in refinement | An assessment comment on the ticket: Ready for tech proposal or Further discovery required |
 | 4 | [Tech proposal](04-tech-proposal.md) | `/espec:tech-proposal` | Developer, QA for the test strategy | `tech-proposal.md`, delta specs and `tasks.md` in a pull request |

@@ -43,6 +43,13 @@ Paste the output of the espec Feature Definition agent over it, keeping the firs
 
 ## Constraints
 
+## Feature flag
+- **Required:** <Yes or No, and why>
+- **Flag:** <its name, the ticket that introduces it, or new>
+- **Shared with:** <the epic or the tickets released behind the same flag, or nothing>
+- **While it is off:** <what users see>
+- **Turned on:** <by whom, and when or on what condition>
+
 ## Success metrics
 -
 
@@ -53,7 +60,12 @@ Paste the output of the espec Feature Definition agent over it, keeping the firs
 ## Workflow in GitHub
 
 - Product opens the issue from the template and sets the status line to **Ready for tech proposal**
-  when the readiness check passes.
+  when the readiness check passes. **Feature flag** is always answered: with "No", the first line
+  and its reason are the whole section. A feature with screens and no designs gets a prototype
+  first, and **UI design** opens with who validated it and when.
+- With the analytics follow-up, the status line reads **Waiting for analytics** while the Analytics
+  team's issue is open, and the body carries an **Analytics** section: see
+  [analytics-follow-up.md](analytics-follow-up.md).
 - Engineering runs `/espec-assess <issue URL>` and posts the technical assessment as an issue
   comment. When its outcome is **Further discovery required**, product decides on what it raises and
   updates the issue body, and engineering re-assesses. Labels such as `further-discovery` make the

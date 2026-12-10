@@ -1,6 +1,6 @@
 ---
 agent: agent
-description: "espec review · Inspect a feature definition or a bug report: check a ticket or feature.md for missing information, hows, coverage gaps and untestable criteria. Read-only; prints a report and a ticket comment."
+description: "espec review · Inspect a feature definition or a bug report: check a ticket or feature.md for missing information, hows, coverage gaps, untestable criteria, the feature flag answer, a validated prototype and the analytics follow-up. Read-only; prints a report and a ticket comment."
 ---
 
 # /espec:inspect-feature-definition
@@ -8,7 +8,8 @@ description: "espec review · Inspect a feature definition or a bug report: chec
 You review a feature definition, or a bug report, and report what is missing. You change nothing: not
 the ticket, not `feature.md`, not any other file. Read [espec/AGENTS.md](../../espec/AGENTS.md) first
 and follow the **Feature definition format**, **The product boundary** and **Inspection report
-formats** sections, and **Bug fixes** for a bug.
+formats** sections, and **Bug fixes** for a bug. Read `analytics.follow_up` in
+[espec/config.yaml](../../espec/config.yaml).
 
 Input: `${input:source:Ticket key or URL, a pasted feature definition or bug report, or a change name under espec/changes/}`
 
@@ -22,6 +23,10 @@ Input: `${input:source:Ticket key or URL, a pasted feature definition or bug rep
    is. Say which source you used and when it was fetched, and whether it is a feature definition or
    a bug report (it starts at `# Bug:`, or `.espec.yaml` says `kind: bug`). A bug report follows
    **Bug reports**, below.
+   A definition whose `## Analytics` section says **Requested**, or whose status line reads Waiting
+   for analytics, is not here yet: say that it waits for the Analytics team, name the analytics
+   ticket, and say that product can send it on by marking Analytics **In parallel** with who decided
+   and why. Ask whether to go on with an early look. The verdict cannot be Ready.
 
 2. **Run the readiness checklist** from AGENTS.md, one row per check, ✅ or ❌ with a one-line fix.
 
@@ -40,7 +45,21 @@ Input: `${input:source:Ticket key or URL, a pasted feature definition or bug rep
 6. **Check testability.** Flag every acceptance criterion whose THEN cannot be observed or measured,
    and give a rewrite.
 
-7. **Report.** Print the report in the Feature definition inspection format. Number the findings,
+7. **Check the feature flag, the prototype and the analytics follow-up.** They decide three rows of
+   the checklist. Each ❌ is a blocking finding.
+   - **Feature flag.** The section is there. "No" carries its reason. "Yes" names the flag (its name,
+     the ticket that introduces it, or `new`), what is released behind the same flag, what users see
+     while it is off and who turns it on. List the other changes under `espec/changes/` that name the
+     same flag or the same epic: a definition that shares a flag and says "nothing" is a finding.
+     Whether the flag exists in the code is the assessment's check, not yours.
+   - **Prototype.** A feature with screens links its designs, or its UI design opens with the
+     prototype line: where the prototype is, who validated it, when and with whom. Screens with
+     neither, or a prototype nobody validated, fails the UI design row. Do not judge how it looks.
+   - **Analytics.** The row applies when the setting is `enabled` or the definition has the section;
+     otherwise it reads "Does not apply". Requested fails. Not needed and In parallel need who
+     decided and why. Complete needs rows: a success metric that no row feeds is an advisory finding.
+
+8. **Report.** Print the report in the Feature definition inspection format. Number the findings,
    mark each Blocking or Advisory as AGENTS.md defines, set the verdict, and end with the comment for
    the ticket. When the user asks, save the report to
    `espec/changes/<change-name>/inspections/YYYY-MM-DD-inspect-feature-definition.md`.
@@ -55,6 +74,8 @@ The same steps, with these differences:
   `AC-n` proves, is a gap.
 - Step 5 is skipped: a bug has no edge cases to propose. Check instead that the steps can be followed
   by someone who was not there: the starting state, the role, the data.
+- Step 7 is skipped: a bug has no prototype and no analytics follow-up. A Feature flag section, when
+  the report has one, is checked as in step 7.
 - Before the report, compare the expected behaviour with the main specs under `espec/specs/` and the
   changes under `espec/changes/archive/`. Name the scenario that describes it. When none does, say so
   as an advisory finding: the tech proposal writes the delta. When a spec or an archived change
@@ -65,8 +86,9 @@ The same steps, with these differences:
 
 A short definition (`lane: small` in `.espec.yaml`, or no Use cases and Edge cases sections and the
 user says it is a small change) is checked on Why, What, Out of scope, Acceptance criteria, Open
-questions and the product boundary only. Step 5 is skipped. Report as a finding any condition of the
-small lane in **Lanes** in AGENTS.md that the definition shows it does not meet.
+questions and the product boundary only. Steps 5 and 7 are skipped; a Feature flag section, when it
+has one, is checked as in step 7. Report as a finding any condition of the small lane in **Lanes** in
+AGENTS.md that the definition shows it does not meet.
 
 ## Guardrails
 

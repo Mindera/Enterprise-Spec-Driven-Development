@@ -39,6 +39,12 @@ opened; "nothing found" means a search of the backend, the frontend and the test
 | invoice-list | espec/specs/invoice-list/spec.md | List filters, Saved views | Read only: the export reuses the filters, the date-range time zone rule and the stored view filter |
 | invoice-export | none | | New capability |
 
+## Feature flag
+
+| The definition says | In the code | Also behind it | Finding |
+|---------------------|-------------|----------------|---------|
+| Required: a new flag, shared with nothing, turned on for the internal organisation, then three design partners, then everyone | No flag for exports exists. Flags live in `FeatureFlagService.java` (`ledgerly.flags.*`), are set per organisation, and reach the frontend through `web/src/lib/flags.ts`, so the three steps need nothing new | Nothing. No other change under `espec/changes/`, active or archived, names an export flag | None. "New" and "shared with nothing" hold. While it is off the action can be hidden and the endpoints closed, as the definition asks |
+
 ## Dependencies outside the repository
 
 | Dependency | Needed for | Status | Owner to ask |

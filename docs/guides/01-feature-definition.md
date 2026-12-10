@@ -6,10 +6,10 @@ Product writes the **what** and the **why** of a feature with an AI agent that r
 | | |
 |---|---|
 | Command | `/espec:feature-definition`. In Rovo or M365 Copilot, the `espec Feature Definition` agent. In GitHub Copilot, `/espec-feature-definition`, one command for the definition and its UI design. |
-| Who | The Product Manager. Then the Designer for the UI design section. A developer when the work has no product owner. |
+| Who | The Product Manager. Then the Designer for the UI design section, or for the prototype when there are no designs. The Analytics team, when the analytics follow-up is on. A developer when the work has no product owner. |
 | Two ways to start | Without GitHub Copilot, the agents in Rovo or M365 Copilot. With GitHub Copilot, one command in a local copy of the repository, never committed ([below](#in-github-copilot)). Both end on the ticket and join at [the inspection](02-inspect-feature-definition.md). |
 | Input | An idea, a problem, a draft, or an existing ticket |
-| Output | The feature definition, pasted as the ticket description, status line **Ready for tech proposal** |
+| Output | The feature definition, pasted as the ticket description, status line **Ready for tech proposal**. Without designs, a validated prototype attached to the ticket. With the analytics follow-up on, the analytics ticket and its answer |
 | Time | Thirty to ninety minutes for a feature of normal size, in one or two sittings |
 | Rules | [AGENTS.md, Feature definition format](../../template/espec/AGENTS.md#feature-definition-format-featuremd) and [The product boundary](../../template/espec/AGENTS.md#the-product-boundary) |
 
@@ -40,7 +40,9 @@ sentences. The agent interviews you in rounds of at most four questions, in this
    user sees when something fails) and asks you to confirm or reject each one.
 5. Out of scope. It proposes nearby work that is probably excluded and asks.
 6. Constraints and success metrics.
-7. Open questions, each with an owner.
+7. The feature flag: must this be merged before users may see it, and behind which flag.
+8. Screens, and where the designs are.
+9. Open questions, each with an owner.
 
 Answer with specifics: real numbers, real role names, real dates, the actual wording of the
 customer request. "Finance wants exports" becomes a weak definition. "35 support requests a month
@@ -64,14 +66,72 @@ is lost; nothing forced leaks into the requirements.
 ### The document and the readiness check
 
 When every section can be filled, the agent writes the whole document at once, then prints the
-readiness check: nine lines, each ✅ or ❌ with a one-line fix. Fix the ❌ lines with the agent until
-all nine pass. The status line then reads **Ready for tech proposal**. If you stop earlier, it reads
-**Draft**, and that is an honest state: engineering can still inspect a draft, it just will not start
-a proposal on it.
+readiness check: one line per rule, each ✅ or ❌ with a one-line fix. Fix the ❌ lines with the agent
+until every line passes. The status line then reads **Ready for tech proposal**. If you stop earlier,
+it reads **Draft**, and that is an honest state: engineering can still inspect a draft, it just will
+not start a proposal on it. A third state, **Waiting for analytics**, exists for projects that turn
+the analytics follow-up on ([below](#the-analytics-follow-up)).
 
 Read the document yourself before you paste it. The agent's check tests the form. You test the
 truth: are those the real use cases, is the out-of-scope list what you mean, would you sign the
 acceptance criteria?
+
+### The feature flag question
+
+The agent always asks whether the feature, or the epic it belongs to, must be merged before users may
+see it. Say yes when it ships in parts, waits for other tickets, a date, a market or an approval, or
+needs a gradual rollout or a way to turn it off. The answer goes under **Feature flag**:
+
+- **Required:** Yes or No, and why. "No" is a complete answer, with its reason.
+- **Flag:** its name when it exists, the ticket that introduces it, or `new` when nobody has it yet
+  (engineering names it in the tech proposal).
+- **Shared with:** the epic or the tickets released behind the same flag. An epic released together
+  shares one flag: ask the owner of the epic before you write `new`.
+- **While it is off:** what users see.
+- **Turned on:** by whom, and when or on what condition.
+
+You decide whether and when users get the feature. How the flag is built is engineering's. The agent
+never answers this question for you, and the inspection and the assessment both check the answer.
+
+### Without designs: the prototype
+
+A feature with screens and no design frames gets a prototype, so that someone tries the feature
+before engineering plans it. In Rovo or M365 Copilot, open the `espec UI Design` agent, paste the
+definition and say "Prototype this feature". It prints one self-contained page: save it as
+`prototype.html` and open it in a browser. In GitHub Copilot the same command writes it to
+`espec/changes/<change-name>/prototype/index.html`.
+
+1. Walk every use case in it with at least one person who will use or support the feature.
+2. Change the definition first for whatever they find (a use case, an edge case, an acceptance
+   criterion), then ask the agent to update the prototype.
+3. Tell the agent who validated it, when and with whom. It writes the **UI design** section from the
+   prototype, opening with `**Prototype:** <where it is> · **Validated by:** <name>, <date>, with
+   <who tried it>`.
+4. Attach the page to the ticket, or link it.
+
+Until somebody has validated it, the UI design line of the readiness check fails. The prototype shows
+flow and states, not the final look, and nobody builds from its code. When the designs arrive, the
+[Designer's pass](#the-designers-pass) replaces what the prototype described.
+
+### The analytics follow-up
+
+Only in projects that turn it on (`analytics.follow_up: enabled` in `espec/config.yaml`), or for one
+feature when you ask for it. Once every other readiness line passes:
+
+1. Run the [analytics follow-up prompt](../../product-ai/prompts/analytics-follow-up.prompt.md) with
+   the definition (in GitHub Copilot the command does this step itself). It writes the ticket for the
+   Analytics team and adds an **Analytics** section to the definition with **Status: Requested**. The
+   feature's status reads **Waiting for analytics**.
+2. Open the analytics ticket and link it. The Analytics team answers there: what must be measured to
+   read each success metric, where the numbers are read, and whether a baseline is needed before
+   release.
+3. Run the prompt again with the answer. It fills the Analytics section and sets it to **Complete**.
+   Update the ticket description. The feature goes to the readiness check.
+
+The ticket can say otherwise. **Not needed**, with the reason, when there is nothing to measure.
+**In parallel**, with who decided and why, when the feature cannot wait: it goes on, the analytics
+ticket stays open, and the answer arrives later as an update to the description. The agent sets
+neither on its own. The format: [analytics follow-up](../../product-ai/ticket-templates/analytics-follow-up.md).
 
 ### Paste into the ticket
 
@@ -82,8 +142,9 @@ description; it asks before every write.
 
 ### The Designer's pass
 
-The Designer opens the `espec UI Design` agent, pastes the current ticket description, and answers
-its questions about flows, screens and states, content, accessibility and devices. The agent returns
+When the designs exist, the Designer opens the `espec UI Design` agent, pastes the current ticket
+description, and answers its questions about flows, screens and states, content, accessibility and
+devices. The agent returns
 the **UI design** section and proposes new `EC-n` and `AC-n` entries numbered after the
 highest existing ones. The Designer pastes the section into the ticket and adds the new entries to
 their sections. The PM re-reads the acceptance criteria: a new state is a new thing to test.
@@ -104,7 +165,9 @@ of the repository:
    frames cannot show: what each action does, what the user sees when something is empty, slow or
    fails, and which use case or edge case each screen serves. It writes the **UI design** section and
    proposes new `EC-n` and `AC-n` entries for behaviour the design shows but the definition lacks. The
-   PM confirms or rejects each one. Then it runs the readiness check on the whole document.
+   PM confirms or rejects each one. With no frames and a feature that has screens, it writes the
+   prototype instead and waits for your validation. Then it runs the readiness check on the whole
+   document, and with the analytics follow-up on it prints the analytics ticket.
 3. Let Copilot write the ticket description when it asks (an Atlassian or GitHub MCP server must be
    connected), or paste the printed text yourself.
 4. Delete the local change folder. Do not commit it: the ticket is the hand-off, and engineering
@@ -141,7 +204,8 @@ Something broken is not a feature. Whoever found it (QA, support, a developer, y
 bug with me" to the same agent, or runs `/espec-feature-definition` with a description of what is
 broken. The interview is shorter: who is affected and how often, what you expected and what happened
 instead, the steps to reproduce from a known state, what this fix leaves out, and what must be true
-once it is fixed. There are no use cases, no edge cases and no Designer's pass.
+once it is fixed. There are no use cases, no edge cases, no Designer's pass, no prototype and no
+analytics follow-up, and the feature flag section appears only when the fix ships behind a flag.
 
 Two things to hold on to. A suspected cause or a proposed fix is a how: leave it out, engineering
 finds the root cause in the tech proposal. And expected behaviour the product never had is a feature,
@@ -156,13 +220,17 @@ straight to [the tech proposal](04-tech-proposal.md). Format and rules:
 
 ## What good looks like
 
-- All nine readiness lines pass, and you agree with them.
+- Every readiness line passes, and you agree with them.
 - Every use case has a named actor and a concrete trigger, not "the user" and "when needed".
 - Edge cases came from the checklist and from the Designer's states. Each one has an acceptance
   criterion.
 - Out of scope is a list a stakeholder could argue with. "Nothing" is not an answer.
 - Constraints are outcomes with numbers and dates (within 10 seconds, EU only, before the December
   freeze).
+- Feature flag says Yes or No with a reason a release manager would accept, and a shared flag names
+  what it is shared with.
+- Someone who will use the feature has clicked through it, on the designs or on the prototype, and
+  the UI design section says who.
 - Open questions is "None", or every question has a name next to it.
 - No how outside Forced technical notes, and every forced note has the reason you gave.
 - A QA engineer could write the test plan from the acceptance criteria alone.
@@ -186,3 +254,6 @@ re-imports from the description. A change that only lives in a comment is lost.
 | Acceptance criteria repeat the use cases | No measurable THEN | Add the number, the state or the message the user sees. "Within 10 seconds", "the file name includes the view name" |
 | Engineering comes back with fifteen questions | The why was clear, the what was thin | Add the use cases engineering asked about, re-run the readiness check, update the description |
 | The feature is really three features | One definition cannot hold them | Split. One ticket, one definition, one change folder |
+| The readiness check fails on UI design and there are no designs | A feature with screens needs designs or a validated prototype | Ask the UI Design agent to prototype it, walk the use cases with a user, record who validated it |
+| The ticket has read Waiting for analytics for a week | The analytics ticket has no answer | Chase the Analytics team, or decide **In parallel** with a name and a reason. Do not delete the section to get past the check |
+| Two tickets of one epic name different flags | Each definition was written alone | Agree on one flag with the owner of the epic, and write it under **Shared with** in both |

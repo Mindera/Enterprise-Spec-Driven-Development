@@ -2,8 +2,10 @@
 
 The first thing engineering does with a ticket. A read-only review that checks the definition for
 missing information, hows outside the forced notes, use cases and edge cases with no acceptance
-criterion, edge cases nobody thought of, and criteria that cannot be tested. It ends with a verdict
-and a comment ready to paste on the ticket.
+criterion, edge cases nobody thought of, and criteria that cannot be tested. It also checks that the
+feature flag question is answered, that a feature without designs has a validated prototype, and
+that the analytics follow-up, where it applies, is not still waiting. It ends with a verdict and a
+comment ready to paste on the ticket.
 
 | | |
 |---|---|
@@ -17,6 +19,8 @@ and a comment ready to paste on the ticket.
 ## Before you start
 
 - The ticket status says Ready for tech proposal, or product has asked for an early look at a draft.
+  A ticket that says Waiting for analytics is not for you yet: the inspection will say so and stop
+  at Draft.
 - You are in the repository in Copilot Chat, agent mode. The command reads `espec/AGENTS.md`.
 - Nothing else. The inspection needs no change folder and creates none.
 
@@ -31,7 +35,17 @@ you to paste the description; paste the whole thing, marker line included in a G
 
 The report has seven parts:
 
-1. **Readiness checklist.** The nine checks, ✅ or ❌, each ❌ with a fix. Any ❌ is blocking.
+1. **Readiness checklist.** One row per rule, ✅ or ❌, each ❌ with a fix. Any ❌ is blocking. Three
+   rows are about what must be settled before engineering starts:
+   - **UI design** passes with designs, with a prototype that names who validated it, or with "not
+     needed" and a reason. A prototype nobody validated fails.
+   - **Feature flag** passes when the definition says whether a flag is required and why, and, when
+     it is, which flag and what it is shared with. The report lists the other changes in the
+     repository that name the same flag.
+   - **Analytics** reads "Does not apply" unless the project turned the follow-up on or the ticket
+     carries an Analytics section. Then it passes on Complete, Not needed or In parallel (the last
+     two with who decided and why) and fails on Requested: the definition is waiting for the
+     Analytics team.
 2. **Product boundary.** Every how found outside Forced technical notes, quoted, with where it is
    and an outcome rephrasing. Any how is blocking. A forced note without the ⚠️ marker or without
    a reason is a finding too.
@@ -78,7 +92,7 @@ ticket goes back and forth more than once; otherwise the ticket comment is the r
 ### Inspecting a bug report
 
 Give the command a bug ticket and it says so, then runs the same inspection with a bug's rules: the
-seven checks of the bug readiness check in place of the nine, one row per `AC-n` with the expected
+seven checks of the bug readiness check in place of the feature's, one row per `AC-n` with the expected
 behaviour it proves, and no proposed edge cases. It adds one check only the repository can make: it
 compares the expected behaviour with the main specs and the archive.
 
@@ -113,3 +127,6 @@ description change rather than reading the diff yourself.
 | "Ticket not reachable" every time | No MCP server, or not signed in | Paste the description, or set up the connection ([engineering setup, step 7](setup-engineering.md#step-7-let-copilot-reach-the-ticket-system-optional-recommended)) |
 | The report is long and product stops reading | Every advisory went into the comment | Edit the comment before posting: blocking items first, the three advisories that matter, the rest as "also worth a look" |
 | Product edited the ticket after the inspection | Normal | Re-run. Compare verdicts, not texts |
+| Draft, and the only ❌ is Analytics | The analytics ticket has no answer yet | Nothing for engineering to do. Product chases the answer, or marks the section In parallel with a name and a reason |
+| Feature flag says `new`, and you know the epic already has one | Product could not see the code | Say so in the comment. `/espec:assess` checks it against the code and makes it a finding |
+| The Analytics row fails on an old ticket after the follow-up was turned on | The ticket was written before the setting changed | Product runs the analytics follow-up for it, or marks it Not needed with the reason |

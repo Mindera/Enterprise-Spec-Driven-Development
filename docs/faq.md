@@ -22,6 +22,36 @@ marker and the reason. Every other section stays clean. The tech proposal must m
 Accepted or Overridden with a reason. Nothing is lost, nothing is hidden, and engineering keeps the
 last word on how. See [conventions.md](conventions.md#product-boundary-and-forced-technical-notes).
 
+## The designs are not ready. Can the feature go to engineering?
+
+Not on words alone. A feature with screens is validated on something people can click first. When
+there are no design frames, phase 1 builds a prototype: one page that opens in a browser, written by
+`/espec-feature-definition` or printed by the UI Design agent. The product owner walks every use case
+in it with someone who will use or support the feature, and the UI design section records who. A
+prototype nobody validated keeps the definition a Draft. It shows flow and states, not the final
+look, and its code is never reused; when the designs arrive, `/espec-design-context` replaces what it
+described. A feature with no screens marks UI design "not needed" and skips this. See
+[workflow.md](workflow.md#prototype-when-there-are-no-designs).
+
+## Does every feature need a feature flag?
+
+No. Every feature needs the answer. The definition says "Required: No" with the reason, or "Yes"
+with the flag, what else is released behind it, what users see while it is off, and who turns it on.
+An epic released together shares one flag, so its tickets name the same one. The readiness check
+verifies the answer is there, and `/espec:assess` checks it against the code: that a named flag
+exists, and that "new", "shared" or "not required" holds. Product decides whether and when; the tech
+proposal decides how. See [workflow.md](workflow.md#feature-flag).
+
+## Who decides what gets measured?
+
+In a project that sets `analytics.follow_up: enabled`, the Analytics team does, before engineering
+starts. After the definition, phase 1 writes them a ticket with the success metrics and the use
+cases. The feature reads **Waiting for analytics** until their answer is in its Analytics section,
+and the readiness check does not return Ready before that. One ticket can say otherwise: "Not
+needed", with the reason, or "In parallel", with who decided and why, when the feature cannot wait.
+With the setting off, nothing changes, and a single feature can still ask for the follow-up. See
+[workflow.md](workflow.md#analytics-follow-up).
+
 ## Can a developer start a feature?
 
 Yes. Run `/espec-feature-definition` in the repository with a one-line idea. The same

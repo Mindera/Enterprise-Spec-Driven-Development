@@ -10,7 +10,8 @@ It also guards the prompts, which no test can run: every copy of a rule that pro
 (the product boundary, the readiness check, the bug readiness check) still holds the terms of the
 rule in template/espec/AGENTS.md, every section of AGENTS.md that a prompt points to exists, every
 /espec command named anywhere is a prompt file, each prompt has its front matter, input, guardrails
-and consecutive steps, and each wrapper shows the same input hint as its prompt. These are static
+and consecutive steps, and each wrapper shows the same input hint as its prompt. The instructions
+of a Microsoft 365 Copilot agent must also fit the field they are pasted into. These are static
 checks: they catch drift, not what an assistant does with a prompt.
 
 Run from anywhere: python3 scripts/ci/check-docs.py
@@ -73,7 +74,8 @@ RULE_COPIES = {
         [AGENTS] + PRODUCT_COPIES,
     ),
     "the readiness check": (
-        ["the cost of doing nothing", "explicit list", 'marked "not needed"', "every question has an owner"],
+        ["the cost of doing nothing", "explicit list", 'marked "not needed"', "every question has an owner",
+         "validated prototype", "not required with a reason", "what it is shared with"],
         [AGENTS, "template/.github/prompts/espec-feature-definition.prompt.md"] + PRODUCT_COPIES,
     ),
     "the bug readiness check": (
@@ -98,6 +100,26 @@ def rule_copies():
             for term in terms:
                 if term not in text:
                     problems.append(f"{name}: the copy of {rule} lacks '{term}' (keep it in step with {AGENTS})")
+    return problems
+
+
+M365_LIMIT = 8000  # characters the Instructions field of Microsoft 365 Copilot agent builder takes
+INSTRUCTIONS = re.compile(r"^```text\n(.*?)^```", re.S | re.M)
+
+
+def instruction_limits():
+    """Every instructions block of a Microsoft 365 Copilot agent fits the field it is pasted into."""
+    problems = []
+    for path in sorted((ROOT / "product-ai/m365-copilot").glob("*.md")):
+        rel = path.relative_to(ROOT)
+        blocks = INSTRUCTIONS.findall(path.read_text(encoding="utf-8"))
+        if not blocks:
+            problems.append(f"{rel}: no instructions block (a fenced block marked text)")
+        for block in blocks:
+            size = len(block.rstrip("\n"))
+            if size > M365_LIMIT:
+                problems.append(f"{rel}: the instructions are {size} characters, over the {M365_LIMIT} "
+                                "the Microsoft 365 Copilot Instructions field takes")
     return problems
 
 
@@ -174,6 +196,7 @@ def main() -> int:
                     problems.append(f"{rel}: broken link '{m.group(1)}'")
     problems += command_pairs()
     problems += rule_copies()
+    problems += instruction_limits()
     problems += prompt_lint()
     for p in problems:
         print(p)

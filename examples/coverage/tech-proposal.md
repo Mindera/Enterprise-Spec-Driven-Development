@@ -1,8 +1,9 @@
 ## Coverage: tech proposal versus feature definition
 
-**Change:** `espec/changes/bill-142-invoice-csv-export/` · **Match:** 13 of 13 product ids covered (100%), 0 partial, 0 missing · Constraints, metrics, UI design and forced notes: 16 of 18 addressed
+**Change:** `espec/changes/bill-142-invoice-csv-export/` · **Match:** 13 of 13 product ids covered (100%), 0 partial, 0 missing · Constraints, metrics, UI design, flag, analytics and forced notes: 17 of 19 addressed
 
-Re-read from disk after writing: `feature.md` (3 UC, 9 EC, 13 AC, 7 constraints, 5 success metrics, 1 FT),
+Re-read from disk after writing: `feature.md` (3 UC, 9 EC, 13 AC, 7 constraints, the feature flag, 5 success metrics,
+no Analytics section, 1 FT),
 `specs/invoice-export/spec.md` (7 ADDED requirements, 23 scenarios), `specs/invoice-list/spec.md` (1 MODIFIED
 requirement, 4 scenarios), `tasks.md` (24 tasks, Q.1 to Q.16). Every scenario and task named below exists under
 that name.
@@ -23,7 +24,7 @@ that name.
 | UC-1, UC-2, UC-3, AC-12 | invoice-export › Export file contents › Columns and header row; File name | 2.2, 2.3 | Q.12 | Covered | |
 | EC-9, AC-13 | invoice-export › Background export › Export fails | 1.2, 2.5, 4.3 | Q.13 | Covered | |
 
-| Constraint, metric, UI design item or FT-n | Addressed in | Status |
+| Constraint, metric, UI design item, flag, analytics row or FT-n | Addressed in | Status |
 |-----------------------------------------|--------------|--------|
 | Constraint: data residency | Non-functional requirements (EU bucket, pre-signed URL host); task 5.4 `StorageConfigTest` | Addressed |
 | Constraint: devices (iPad Safari, both orientations) | Architecture (frontend states); tasks 4.1, 4.5; Q.14 | Addressed |
@@ -32,6 +33,7 @@ that name.
 | Constraint: retention | invoice-export › Export retention (3 scenarios); task 2.6 | Addressed |
 | Constraint: language (English headings) | invoice-export › Export file contents › Columns and header row; task 2.3; Q.12 | Addressed |
 | Constraint: timing (Q4 2026 train, code freeze 5 December) | Rollout and migration › Timing: the design-partner step lands before 21 November so the general step clears the freeze | Addressed |
+| Feature flag: required, new, turned on in three steps | Rollout and migration: `invoice-csv-export`, default off, internal organisation, three design partners, then everyone; tasks 1.3, 5.5 | Addressed |
 | Metric: 60% of finance users export within 60 days | Non-functional requirements › Observability: `ledgerly_invoice_export_rows_total` per organisation; task 5.1 panel | Addressed |
 | Metric: support requests for extracts drop to under 5 a month | Not measurable from the repository. Named in Rollout as a product follow-up on the ticket after one quarter | No home |
 | Metric: 95% of exports up to 2,000 rows ready in 10 s, 99% complete without error | Non-functional requirements (targets); task 5.2 alert at 5% failure rate; task 5.3 load test | Addressed |

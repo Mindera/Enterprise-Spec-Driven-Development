@@ -11,16 +11,21 @@
 | At least one EC-n, or a stated reason why none apply                          | ✅     |     |
 | Out of scope is an explicit list                                              | ✅     |     |
 | Every UC-n and EC-n is covered by an AC-n, and every AC-n says what it covers | ✅     |     |
-| UI design is filled, or marked "not needed" with a reason         | ✅     |     |
+| UI design is filled from the designs or from a validated prototype, or marked "not needed" with a reason | ✅ | |
+| Feature flag is answered: not required with a reason, or required with the flag and what it is shared with | ✅ | |
+| Analytics is Complete, or "Not needed" or "In parallel" with a reason (only when the follow-up applies) | Does not apply | |
 | Open questions is "None" or every question has an owner                       | ✅     |     |
 | No how outside Forced technical notes                                         | ✅     |     |
 
 Evidence: Why closes with "If we do nothing, support keeps absorbing the extracts, close week gets slower for every
 customer, and both renewals stay at risk." UC-1 to UC-3 each carry actor, trigger, preconditions, main flow,
 outcome and alternative flows. EC-1 to EC-9 are present. Out of scope lists eight items. UI design
-names the owner, the Figma file, the entry point, nine states, content and tone, and accessibility. Open questions
-is "None", with the one resolved question dated 2026-10-17 and owned by Mariana Costa. FT-1 carries the ⚠️ marker
-and the reason given.
+names the owner, the Figma file, the entry point, nine states, content and tone, and accessibility: the designs
+exist, so no prototype was needed. Feature flag says Required, a new flag shared with nothing, what users see while
+it is off and who turns it on in three steps; no other change under `espec/changes/` names an export flag.
+`analytics.follow_up` is `disabled` in `espec/config.yaml` and the definition has no Analytics section, so that row
+does not apply. Open questions is "None", with the one resolved question dated 2026-10-17 and owned by Mariana
+Costa. FT-1 carries the ⚠️ marker and the reason given.
 
 ## Product boundary
 

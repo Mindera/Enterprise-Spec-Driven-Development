@@ -43,6 +43,18 @@ security:
   #  - name: secret scan
   #    run: gitleaks detect --no-banner
 
+analytics:
+  # Analytics follow-up after the feature definition (espec/AGENTS.md, "Analytics follow-up").
+  # enabled | disabled
+  # enabled: a finished feature definition opens a ticket for the Analytics team and waits for its
+  # answer before the readiness check (/espec:inspect-feature-definition). One ticket can say
+  # otherwise in its Analytics section: Not needed, or In parallel, with who decided and why.
+  # disabled: no follow-up, unless a ticket asks for one by carrying an Analytics section.
+  follow_up: disabled
+  team: Analytics               # Who receives the analytics ticket
+  project: ""                   # Where it is opened when not next to the feature: a Jira project key,
+                                # a GitHub owner/repo or an Azure DevOps project
+
 lanes:
   # A pull request that changes code and travels with no change under espec/changes/
   # (espec/AGENTS.md, "Lanes"). warn | require | off

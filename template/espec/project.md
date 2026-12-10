@@ -24,6 +24,11 @@ Services, main modules, how data flows, where the boundaries are.
 |------|-------|---------|
 | | | |
 
+## Feature flags
+
+- Where flags are defined, and how one is added:
+- Who turns a flag on in production, and how:
+
 ## Ticketing
 
 - Feature definitions arrive as: Jira Story / GitHub Issue / Azure Boards User Story (see `config.yaml`)

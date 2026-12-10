@@ -13,7 +13,7 @@ The ticket template (step 4 onwards) still applies, because the ticket is the ha
 |---|---|
 | Who | A Rovo or M365 Copilot admin to create and share the agents (fifteen minutes). A Jira or GitHub admin for the ticket template (ten minutes). Then every PM and Designer. |
 | Needs | Rovo with agent creation enabled, or Microsoft 365 Copilot with agent builder. A Jira project or a GitHub repository for tickets. |
-| Result | Two shared agents, a ticket template, and a product team that can produce a definition engineering accepts without a rewrite. |
+| Result | Two shared agents, a ticket template, and a product team that can produce a definition engineering accepts without a rewrite: the feature flag question answered, the feature tried on designs or on a prototype, and, when the project asks for it, the Analytics team's answer on what to measure. |
 
 Everything to paste lives in [product-ai/](../../product-ai/README.md).
 
@@ -34,7 +34,10 @@ Configure. In both:
 1. **Name:** `espec Feature Definition`. Short, so it is easy to @-mention.
 2. **Description:** copy it from the agent file.
 3. **Instructions:** paste the whole `Instructions` block from the agent file, unchanged. Do not
-   summarise it: the readiness check and the product boundary rules are the point.
+   summarise it: the readiness check and the product boundary rules are the point. One line is
+   yours to set: `Analytics follow-up: OFF`. Change it to `ON` when engineering's
+   `espec/config.yaml` says `analytics.follow_up: enabled` ([step 7](#step-7-the-analytics-follow-up-optional)).
+   The agent cannot read that file, so this line is how it knows.
 4. **Conversation starters:** the four in the agent file.
 5. **Knowledge (optional):** the Confluence space or SharePoint site with product strategy, personas
    and the glossary. This is what makes the agent use your words.
@@ -48,7 +51,10 @@ Configure. In both:
 Same steps with [rovo/ui-design-agent.md](../../product-ai/rovo/ui-design-agent.md) or
 [m365-copilot/ui-design-agent.md](../../product-ai/m365-copilot/ui-design-agent.md). Name it
 `espec UI Design`. Knowledge: design principles, content guidelines, accessibility standards.
-Share with the design group.
+Share with the design group, and with the product group too: when a feature has screens and no
+designs, a PM says "Prototype this feature" to this agent and gets one page to open in a browser and
+validate with a user. In M365 Copilot leave the capabilities off here as well: the agent prints the
+page as text.
 
 ## Step 4: add the ticket template
 
@@ -61,6 +67,7 @@ from that file, or map them onto the statuses you have:
 | Status | Who moves it | Meaning |
 |---|---|---|
 | Draft | Product | Definition in progress |
+| Waiting for analytics | Product | Only with the analytics follow-up on. Every other readiness line passes, the analytics ticket is open, and the definition waits for its answer |
 | Ready for tech proposal | Product | The readiness check passed; engineering can investigate |
 | In technical assessment | Engineering | A developer is assessing the ticket against the code with `/espec:assess` |
 | Further discovery required | Engineering | The assessment raised blocking items: a product decision, a confirmation from another team, a spike. Each is in the assessment comment with an owner. Product answers and updates the description; engineering re-assesses |
@@ -70,6 +77,10 @@ from that file, or map them onto the statuses you have:
 | Ready for acceptance | Engineering | Implementation is done and verified by QA; the acceptance request is a comment |
 | Accepted | Product | The product owner has seen it work and replied "Accepted" on the ticket |
 | Done | Engineering | Archived; the release note is the last comment, with who accepted and the success metrics to check after release |
+
+The same statuses as a board, one column each, with the espec step behind every move:
+
+![The espec steps as a Jira board with one column per status: Draft, Waiting for analytics, Ready for tech proposal, In technical assessment, Further discovery required, Assessed and ready for tech proposal, Tech proposal in review, In progress, Ready for acceptance, Accepted and Done. The ticket BILL-142 moves from column to column, and each column shows who moves the ticket there and the espec command behind the move](../../assets/espec-jira-board.gif)
 
 For bugs, save
 [ticket-templates/jira-bug-report.md](../../product-ai/ticket-templates/jira-bug-report.md) as the
@@ -99,8 +110,14 @@ screen. Three things to show:
 - **The product boundary.** Say a how on purpose ("use the nightly batch job") and watch the agent
   quote it, offer an outcome instead, and ask once whether to force it. Show what a forced technical
   note looks like and explain that engineering must answer it in the tech proposal.
-- **The readiness check.** Nine lines, each ✅ or ❌ with a fix. The definition is Ready for tech
-  proposal only when every line passes.
+- **The feature flag question.** The agent always asks whether the feature, or its epic, must be
+  merged before users may see it, and behind which flag. Show that "No" is a full answer when it has
+  a reason, and that an epic released together shares one flag.
+- **The prototype.** Pick a feature with a screen and no designs, say "Prototype this feature" to
+  the UI Design agent, save the page and click through it. Explain that the definition is not ready
+  until someone who will use the feature has done the same, and that nobody builds from that page.
+- **The readiness check.** One line per rule, each ✅ or ❌ with a fix. The definition is Ready for
+  tech proposal only when every line passes.
 
 Then show the hand-off: paste into the ticket, set the status, and what engineering sends back:
 a comment from `/espec:inspect-feature-definition`, then the technical assessment from
@@ -115,12 +132,36 @@ Anyone can check a ticket before engineering sees it with
 It runs the same checks as engineering's inspect command, so both sides reach the same verdict. QA
 and product leads use it most.
 
+## Step 7: the analytics follow-up (optional)
+
+Skip this unless the project wants the Analytics team to say what must be measured before
+engineering starts. It is a project decision, made once, and engineering records it in
+`espec/config.yaml` as `analytics.follow_up: enabled`.
+
+1. Set `Analytics follow-up: ON` in the Feature Definition agent's instructions (step 2). The agent
+   then ends a definition that passes every line with **Waiting for analytics**, not Ready.
+2. Give PMs the [analytics follow-up prompt](../../product-ai/prompts/analytics-follow-up.prompt.md).
+   Run once with the definition, it writes the ticket for the Analytics team and the Analytics
+   section with status Requested. Run again with the team's answer, it fills the section and sets it
+   to Complete.
+3. Agree with the Analytics team where their tickets go, and add the **Waiting for analytics**
+   status, label or tag from
+   [ticket-templates/analytics-follow-up.md](../../product-ai/ticket-templates/analytics-follow-up.md).
+4. Tell PMs the two ways out for one ticket: **Not needed**, with the reason, and **In parallel**,
+   with who decided and why. Both are written in the Analytics section, and neither is the agent's
+   to choose.
+
+With the follow-up off, a PM can still ask for it on one feature: the prompt works the same, and a
+definition that carries an Analytics section is held to it.
+
 ## Verify the setup
 
-- A PM can open the agent, say "Define a new feature with me", and reach a definition with all nine
-  readiness lines ✅ in one sitting.
+- A PM can open the agent, say "Define a new feature with me", and reach a definition with every
+  readiness line ✅ in one sitting, feature flag included.
 - A Designer can paste that definition into the UI Design agent and get an UI design
   section plus new `EC-n` and `AC-n` entries numbered after the existing ones.
+- "Prototype this feature" in the UI Design agent returns one page that opens in a browser.
+- With the analytics follow-up on, the Feature Definition agent ends on Waiting for analytics.
 - The pasted ticket starts with the marker line (GitHub) or with `# Feature:` (Jira).
 - Engineering runs `/espec-inspect-feature-definition` on that ticket and gets zero blocking findings.
 
@@ -133,4 +174,6 @@ and product leads use it most.
 | M365 agent builder rejects the instructions | Over 8,000 characters after edits | Use the file as is; it fits |
 | A Jira description starts with `<!-- espec:feature-definition v1 -->` or a `**Ticket:**` line | The agent or template is older than v1.0.22 | Delete both lines; the description starts at `# Feature:`. Update the agent's instructions |
 | Engineering's inspect finds hows the agent missed | The readiness check is the agent's own opinion | Run the review prompt before handing over; trust the inspect verdict |
+| The agent says Ready and engineering's inspection says the definition waits for analytics | The project turned the follow-up on and the agent still says `Analytics follow-up: OFF` | Set it to `ON` in the instructions and share the agent again |
+| The prototype comes back as a description of screens, not a page | The UI Design agent has old instructions | Paste the current Instructions block |
 | Ids restart at 1 after the Designer's pass | The Designer pasted an old version | Always paste the current ticket description; the agent numbers after the highest existing id |

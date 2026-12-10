@@ -54,6 +54,62 @@ The tech proposal must answer every `FT-n`:
 
 Nothing forced is lost. Nothing forced is hidden among the product requirements.
 
+## Feature flag, prototype and analytics
+
+Three things are settled before a definition leaves phase 1. Each is a what, written by product, and
+each is checked by `/espec:inspect-feature-definition`.
+
+**Feature flag.** Always answered. Naming a flag is a release decision, not a how; building it is.
+
+```markdown
+## Feature flag
+- **Required:** Yes. Finance teams get it in three steps, and support must be able to turn it off.
+- **Flag:** new
+- **Shared with:** nothing
+- **While it is off:** the invoice list has no Export action
+- **Turned on:** by Mariana Costa, for the pilot customers first
+```
+
+"No" keeps the first line only, with its reason. A flag nobody has yet is `new`, and the tech proposal
+names it. `/espec:assess` checks the answer against the code and the other changes.
+
+**Prototype.** Only for a feature with screens and no design frames. UI design opens with who
+validated it:
+
+```markdown
+## UI design
+**Prototype:** attached to BILL-142 as prototype.html · **Validated by:** Mariana Costa, 2026-12-02, with two finance leads
+```
+
+A prototype nobody validated keeps the definition a Draft. Its code is never reused.
+
+**Analytics.** Only when `analytics.follow_up` is `enabled` in `config.yaml`, or when the ticket
+asks for it. The section sits after Success metrics:
+
+```markdown
+## Analytics
+**Analytics ticket:** ANA-45 · **Status:** Complete
+
+| What is measured | Recorded when | With which details | Feeds |
+|------------------|---------------|--------------------|-------|
+| An export is requested | The user chooses Export CSV | Number of invoices, role | Success metric 1 |
+
+Where the numbers are read: the "Invoices" product dashboard, from the release date. Baseline before
+release: no.
+```
+
+| Status | The definition |
+|---|---|
+| `Requested` | Reads **Waiting for analytics**. The readiness check does not return Ready, and `espec validate` fails a change that left `draft` |
+| `Complete` | Goes on |
+| `Not needed` | Goes on, with the reason |
+| `In parallel` | Goes on while the analytics ticket stays open, with who decided and why |
+
+What is measured is a user action or an outcome. The tool, the event name and where the call sits
+are hows. Rules: [Feature flag](../template/espec/AGENTS.md#feature-flag),
+[Prototype](../template/espec/AGENTS.md#prototype) and
+[Analytics follow-up](../template/espec/AGENTS.md#analytics-follow-up).
+
 ## Feature definition ids
 
 | Id | Section | Meaning |
@@ -365,7 +421,7 @@ depends_on: []                   # changes this one builds on, on one line: [pro
 
 | Status | Set by | Meaning |
 |---|---|---|
-| `draft` | `espec new`, Phase 1 | The folder exists and the definition is still being written. `espec validate` checks `.espec.yaml` only |
+| `draft` | `espec new`, Phase 1 | The folder exists and the definition is still being written, or it is Waiting for analytics. `espec validate` checks `.espec.yaml` only |
 | `defined` | Phase 1 | `feature.md` exists and is Ready for tech proposal |
 | `proposed` | Phase 2 | `tech-proposal.md`, `specs/` (or `skip_specs: true`) and `tasks.md` exist. Approval is the **Status: Approved** line in `tech-proposal.md`, which implementation checks. A later change to a decision, scope or behaviour sets it back to In review |
 | `in-progress` | Phase 3 | At least one task is checked. An urgent change starts here |

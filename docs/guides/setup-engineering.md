@@ -61,6 +61,9 @@ anything. Keep it factual and short. The sections that change the quality of tec
   the commands.
 - **Ticketing.** Jira Story or GitHub Issue, and where tech proposals are reviewed. Write the
   pull request rhythm you chose (see [the guides index](README.md#pull-requests-along-the-way)).
+- **Feature flags.** Where flags live, how one is turned on and by whom. Every feature definition
+  says whether it ships behind a flag, and the assessment checks that answer against the code: it
+  needs to know where to look.
 - **Things engineers always get wrong here.** Legacy corners, naming oddities, modules that look
   reusable and are not. Every line here saves a Question for Product or a wrong decision later.
 
@@ -83,6 +86,9 @@ headings. Cite paths." Then correct it. A wrong `project.md` is worse than an em
 | `security.repo` | The tool's repository, `Mindera/AI-Mobile-Security-Assessment`. Change it only for a fork. |
 | `security.platforms` | `[android]`, `[ios]`, `[kmp]` or several. Empty: detected from the repository. |
 | `security.commands` | The security checks the project already trusts, each with a `name` and a `run` line: a dependency audit, a static analysis, a secret scan. The implementation step runs them on any repository before the pull request description, fixes what the change caused and reports the rest. Empty: none. |
+| `analytics.follow_up` | `disabled`, the default: nothing changes. `enabled`: after the feature definition, a ticket goes to the Analytics team, and the definition waits for the answer before the readiness check returns Ready. One ticket can skip it or go on without it. Decide it with product, and tell them: their agent has a matching `Analytics follow-up: ON` line. See [Analytics follow-up](../workflow.md#analytics-follow-up). |
+| `analytics.team` | Who receives the analytics ticket, as the ticket should name them. |
+| `analytics.project` | Where that ticket is opened when it is not next to the feature: a Jira project key, an `owner/repo`, an area path. Empty: next to the feature. |
 | `lanes.untracked_changes` | What CI does with a pull request that changes code, touches no change folder and does not say `espec: no behaviour change`. `warn`, the default, annotates it. `require` fails it: move there once the team is used to the line. `off` skips the check. See [Small and urgent changes](lanes.md). |
 | `archive.clean.prune_archived_changes_older_than_days` | `0` to keep every archived change. A number of days to have old archive folders listed for pruning. |
 | `context` | Two sentences on the product, the stack, how to run tests. The prompts apply it; they do not paste it. |
@@ -223,7 +229,9 @@ is not installed is recorded as skipped, never as passed.
 ## Step 11: tell product
 
 Send the product and design leads to [the product setup guide](setup-product.md). Their agents and
-your repository share one format; neither side needs the other's tool.
+your repository share one format; neither side needs the other's tool. One setting is kept in both
+places by hand: when `analytics.follow_up` is `enabled` here, their Feature Definition agent says
+`Analytics follow-up: ON`.
 
 ## Azure DevOps
 

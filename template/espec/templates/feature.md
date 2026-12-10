@@ -46,17 +46,34 @@
 
 ## UI design
 
-<!-- Flows, screens and states (empty, loading, error, success), content and tone, accessibility, links. -->
+<!-- Flows, screens and states (empty, loading, error, success), content and tone, accessibility, links.
+     Screens and no designs yet: the prototype line first (AGENTS.md, Prototype). No screens: "Not needed"
+     with the reason. -->
 
 ## Constraints
 
 <!-- Business, legal, compliance, brand, timing, markets, devices. Outcomes, not mechanisms. -->
+
+## Feature flag
+
+<!-- Always answered: is this feature, or the epic it belongs to, released behind a feature flag?
+     With "No", keep the first line and its reason and delete the others. -->
+
+- **Required:** <Yes or No and why>
+- **Flag:** <its name or the ticket that introduces it or new>
+- **Shared with:** <the epic or the tickets released behind the same flag or nothing>
+- **While it is off:** <what users see>
+- **Turned on:** <by whom and when or on what condition>
 
 ## Success metrics
 
 <!-- The number, by when, and who reads it. Checked after release. -->
 
 -
+
+<!-- When the analytics follow-up applies (analytics.follow_up in config.yaml, or this ticket asks for
+     it), a section named Analytics goes here: the analytics ticket, its status and what is measured
+     (AGENTS.md, Analytics follow-up). -->
 
 ## Open questions
 

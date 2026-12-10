@@ -10,7 +10,7 @@ how to set each tool up. The underlying rules are in
 
 | Phase | Product Manager | Designer | Developer | QA | Eng Manager / Architect |
 |---|---|---|---|---|---|
-| 1 Feature definition | Writes | Fills UI design | Runs the technical assessment | Reviews edge cases and ACs | Reads the assessment |
+| 1 Feature definition | Writes, answers the feature flag question, validates the prototype | Fills UI design, or builds the prototype when there are no designs | Runs the technical assessment | Reviews edge cases and ACs | Reads the assessment |
 | 2 Tech proposal | Answers Questions for Product | Answers UI design questions | Writes | Writes the test strategy | Reviews and approves |
 | 3 Implementation | Available for questions. Accepts the result | Reviews built screens | Implements, checks tasks, posts the acceptance request | Runs QA verification | Decides on design pauses |
 | 4 Archive | Reads the release note, closes the ticket, reads the success metrics on their date | | Runs archive and archive-clean | Confirms the note matches what was verified | Confirms clean verdicts |
@@ -20,7 +20,7 @@ how to set each tool up. The underlying rules are in
 
 | Phase | Does | Tool |
 |---|---|---|
-| 1 | Describes the problem to the feature definition agent. Answers the interview in short rounds. Confirms or rejects the proposed edge cases. Lists what is out of scope. Sets the status to Ready for tech proposal and pastes the document as the ticket description. | Rovo Agent or M365 Copilot agent from [product-ai/](../product-ai/README.md) |
+| 1 | Describes the problem to the feature definition agent. Answers the interview in short rounds. Confirms or rejects the proposed edge cases. Lists what is out of scope. Says whether the feature ships behind a feature flag, and which one. Without designs, walks every use case in the prototype with someone who will use the feature. With the analytics follow-up on, sends the analytics ticket to the Analytics team and copies their answer into the definition. Sets the status to Ready for tech proposal and pastes the document as the ticket description. | Rovo Agent or M365 Copilot agent from [product-ai/](../product-ai/README.md) |
 | 1, with GitHub Copilot | The same interview with `/espec-feature-definition` in a local copy of the repository. When the frames are in Figma, the same run reads them and asks how the design behaves; the PM answers with the Designer. Writes the ticket description on a yes, or pastes it. Commits nothing and deletes the local change folder once the ticket holds the final text. | `/espec-feature-definition`, the Figma MCP server, an Atlassian or GitHub MCP server for the ticket |
 | 2 | Answers the Questions for Product that engineering posts as a ticket comment. Updates the ticket description when an answer changes the definition. | The ticket. The review prompt in [product-ai/prompts/review-feature-definition.prompt.md](../product-ai/prompts/review-feature-definition.prompt.md) to check the result |
 | 3 | Stays reachable. A scope question during implementation comes back as a ticket comment. When the work is built and verified, tries it where the acceptance request says and replies "Accepted" on the ticket, or says which criterion is not as defined. | The ticket, and the environment the request names |
@@ -28,6 +28,8 @@ how to set each tool up. The underlying rules are in
 
 Never:
 
+- Hands over a feature nobody has tried. A feature with screens is validated on the designs or on a
+  prototype first.
 - Writes how. No endpoints, tables, services, libraries or architecture. A how the PM insists on
   goes under `## Forced technical notes` as `FT-n`, where engineering reviews it.
 - Commits to the repository. The ticket is the product's copy, also when Product works in GitHub
@@ -40,7 +42,7 @@ Never:
 
 | Phase | Does | Tool |
 |---|---|---|
-| 1 | Fills the **UI design** section: flows, screens, the empty / loading / error / success states, content and tone, accessibility needs, links to design files. Proposes edge cases that come from the UI (what the user sees when something fails). | The UI design agent: [product-ai/rovo/ui-design-agent.md](../product-ai/rovo/ui-design-agent.md) or [product-ai/m365-copilot/ui-design-agent.md](../product-ai/m365-copilot/ui-design-agent.md), or the prompt in [product-ai/prompts/ui-design.prompt.md](../product-ai/prompts/ui-design.prompt.md) |
+| 1 | Fills the **UI design** section: flows, screens, the empty / loading / error / success states, content and tone, accessibility needs, links to design files. Proposes edge cases that come from the UI (what the user sees when something fails). When the designs do not exist yet, asks the same agent for a prototype ("Prototype this feature"), so the PM can validate the feature with a user before engineering plans it. | The UI design agent: [product-ai/rovo/ui-design-agent.md](../product-ai/rovo/ui-design-agent.md) or [product-ai/m365-copilot/ui-design-agent.md](../product-ai/m365-copilot/ui-design-agent.md), or the prompt in [product-ai/prompts/ui-design.prompt.md](../product-ai/prompts/ui-design.prompt.md) |
 | 1, with GitHub Copilot | Joins the design step of the PM's `/espec-feature-definition` run: it reads the Figma frames, then interviews the Designer or the PM on how each screen behaves and which use cases and edge cases it serves. When the frames are ready after the definition, runs that step alone with `/espec-design-context` on the local change folder. Confirms the edge cases it proposes with the PM. Commits nothing; the PM writes the result to the ticket. | GitHub Copilot with the Figma MCP server |
 | 1, engineering side | When the frames are in Figma and the definition came from Rovo or M365, the import offers to read them, or a developer runs `/espec-design-context` afterwards. Answers the questions it lists. | The ticket |
 | 2 | Answers UI design questions from the tech proposal. | The ticket |
@@ -119,7 +121,9 @@ Never:
 4. Optional: give the agent Jira actions (create issue, edit issue) so it can write the description
    itself. Without actions, the PM pastes the output into the ticket. Either way the agent asks
    before it touches a ticket.
-5. Share the agents with the product team. Use the Jira issue type named in
+5. When the project sets `analytics.follow_up: enabled`, change `Analytics follow-up: OFF` to `ON`
+   in the Feature Definition instructions before pasting them.
+6. Share the agents with the product team. Use the Jira issue type named in
    `espec/config.yaml` under `tickets.jira.feature_issue_type`. A description template is in
    [product-ai/ticket-templates/jira-feature-definition.md](../product-ai/ticket-templates/jira-feature-definition.md),
    and the one for bug reports in
@@ -132,7 +136,8 @@ Never:
 2. Create a second agent from
    [product-ai/m365-copilot/ui-design-agent.md](../product-ai/m365-copilot/ui-design-agent.md).
 3. Optional: add a SharePoint site or document library with product context as knowledge.
-4. Share the agents with the product team.
+4. Share the agents with the product team. The `Analytics follow-up: OFF` line in the Feature
+   Definition instructions becomes `ON` when the project sets `analytics.follow_up: enabled`.
 5. No agent builder available? Paste
    [product-ai/prompts/feature-definition.prompt.md](../product-ai/prompts/feature-definition.prompt.md)
    at the start of a Copilot chat, then describe the feature. The output is the same document.
@@ -156,7 +161,8 @@ agents in Rovo or M365.
    Without a ticket server, paste the description by hand.
 3. Run `/espec-feature-definition`. One command covers the definition and its design: it interviews
    for the what and the why, then reads the Figma frames and asks how the design behaves. When the
-   frames are not ready yet, `/espec-design-context` runs that design step alone later. The change
+   frames are not ready yet, `/espec-design-context` runs that design step alone later. A feature
+   with screens and no frames at all gets a prototype under `prototype/` to validate. The change
    folder it writes is a local working copy: do not commit it, and delete it once the ticket holds the
    final text. Engineering starts from the ticket with `/espec-inspect-feature-definition`.
 
