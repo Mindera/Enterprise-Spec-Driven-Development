@@ -11,8 +11,10 @@ It also guards the prompts, which no test can run: every copy of a rule that pro
 rule in template/espec/AGENTS.md, every section of AGENTS.md that a prompt points to exists, every
 /espec command named anywhere is a prompt file, each prompt has its front matter, input, guardrails
 and consecutive steps, and each wrapper shows the same input hint as its prompt. The instructions
-of a Microsoft 365 Copilot agent must also fit the field they are pasted into. These are static
-checks: they catch drift, not what an assistant does with a prompt.
+of a Microsoft 365 Copilot agent must also fit the field they are pasted into. The ticket statuses
+have the same names wherever they are listed, and every key under tickets.columns in the config
+template is one the rules and both CLIs know. These are static checks: they catch drift, not what
+an assistant does with a prompt.
 
 Run from anywhere: python3 scripts/ci/check-docs.py
 """
@@ -83,6 +85,22 @@ RULE_COPIES = {
          "start from a known state", "fails today and passes once"],
         [AGENTS] + PRODUCT_COPIES,
     ),
+    "the ticket statuses": (
+        ["Draft", "Waiting for analytics", "Ready for tech proposal", "In technical assessment",
+         "Further discovery required", "Assessed, ready for tech proposal", "Tech proposal in review",
+         "In progress", "Ready for acceptance", "Accepted / Ready for release", "Done / Released"],
+        [AGENTS, "template/espec/config.yaml", "product-ai/ticket-templates/jira-feature-definition.md",
+         "docs/guides/setup-product.md", "docs/conventions.md", "scripts/assets/jira-board-gif.py"],
+    ),
+    "the analytics ticket": (
+        ["What we need to learn", "What users will do", "What we ask", "Done when"],
+        [AGENTS, "template/espec/templates/analytics-ticket.md",
+         "product-ai/ticket-templates/analytics-follow-up.md", "product-ai/prompts/analytics-follow-up.prompt.md"],
+    ),
+    "the flag removal ticket": (
+        ["Remove feature flag:", "Remove when", "Also released behind it", "espec: no behaviour change"],
+        [AGENTS, "template/espec/templates/flag-removal-ticket.md"],
+    ),
 }
 
 
@@ -100,6 +118,44 @@ def rule_copies():
             for term in terms:
                 if term not in text:
                     problems.append(f"{name}: the copy of {rule} lacks '{term}' (keep it in step with {AGENTS})")
+    return problems
+
+
+CONFIG = "template/espec/config.yaml"
+# Where each CLI keeps the keys it accepts under tickets.columns.
+CLI_COLUMN_KEYS = {
+    "template/espec/bin/espec": (re.compile(r'-v known="([^"]*)"'), re.compile(r"\S+")),
+    "template/espec/bin/espec.ps1": (re.compile(r"\$known = @\((.*?)\)", re.S), re.compile(r"'([^']+)'")),
+}
+
+
+def column_keys():
+    """The keys under tickets.columns in the config template are the ones the rules, the conventions
+    page and both CLIs know: a key one of them lacks is a move nobody makes or a name doctor rejects."""
+    keys, command, inside = [], None, False
+    for line in (ROOT / CONFIG).read_text(encoding="utf-8").splitlines():
+        m = re.match(r"^( *)([A-Za-z_-]+):", line)
+        if not m:
+            continue
+        indent, key = len(m.group(1)), m.group(2)
+        if indent <= 2:
+            inside = indent == 2 and key == "columns"
+        elif inside and indent == 4:
+            command = key
+        elif inside and indent == 6:
+            keys.append(f"{command}.{key}")
+    if not keys:
+        return [f"{CONFIG}: no keys found under tickets.columns"]
+    problems = []
+    for name in (AGENTS, "docs/conventions.md"):
+        text = (ROOT / name).read_text(encoding="utf-8")
+        problems += [f"{name}: does not name `{k}`, a key under tickets.columns in {CONFIG}" for k in keys if f"`{k}`" not in text]
+    for name, (block, item) in CLI_COLUMN_KEYS.items():
+        found = block.search((ROOT / name).read_text(encoding="utf-8"))
+        known = set(item.findall(found.group(1))) if found else set()
+        for k in sorted(set(keys) ^ known):
+            where = "lacks" if k in keys else "accepts"
+            problems.append(f"{name}: {where} `{k}`, which is{'' if k in keys else ' not'} a key under tickets.columns in {CONFIG}")
     return problems
 
 
@@ -196,6 +252,7 @@ def main() -> int:
                     problems.append(f"{rel}: broken link '{m.group(1)}'")
     problems += command_pairs()
     problems += rule_copies()
+    problems += column_keys()
     problems += instruction_limits()
     problems += prompt_lint()
     for p in problems:

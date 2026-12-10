@@ -115,6 +115,7 @@ checks and assesses it against the repository before the tech proposal starts.
 | Prototype, without designs | The `@espec UI Design` agent prints one page to save, open and attach to the ticket | The same command writes `espec/changes/<change-name>/prototype/index.html` |
 | Analytics follow-up | The [analytics follow-up prompt](../product-ai/prompts/analytics-follow-up.prompt.md) writes the analytics ticket, then the Analytics section from the answer | The same command prints the analytics ticket and creates it on a yes |
 | Ticket | Pasted, or written by the Rovo agent through Jira actions | Written through the Atlassian or GitHub MCP server on a yes, or pasted |
+| Ticket status | Moved by the Rovo agent once it has written the ticket. By hand from M365 Copilot | Moved by the command, on its own, once the ticket holds the definition |
 | Repository | Untouched | Untouched: the change folder is a local working copy, deleted once the ticket holds the final text |
 | Join | A developer runs `/espec-inspect-feature-definition` on the ticket, then `/espec-assess` | The same |
 
@@ -137,7 +138,9 @@ an answer. A missing section is not.
 The readiness check verifies that the answer is there and complete, and lists the other changes that
 name the same flag. The assessment checks it against the code: that a named flag exists, what else is
 behind it, and whether "new", "shared" or "not required" holds. The tech proposal's Rollout and
-migration starts from it. Rules: [Feature flag](../template/espec/AGENTS.md#feature-flag).
+migration starts from it, and says whether a new flag is removed later or stays. When the change that
+created a flag is archived, a ticket for removing it is created (see
+[Phase 4](#phase-4-archive)). Rules: [Feature flag](../template/espec/AGENTS.md#feature-flag).
 
 #### Prototype, when there are no designs
 
@@ -268,7 +271,7 @@ approval.
 | Inputs | An implemented change, merged and accepted by product on the ticket. For clean: every main spec, the archive, the code and the tests. |
 | Outputs | Archive: main specs updated from the deltas, the change folder moved to `espec/changes/archive/YYYY-MM-DD-<change-name>/`, the change's technology decisions added to `espec/decisions.md`, a release note. Clean: `cleanup.md` with keep / update / purge verdicts and evidence, applied only on confirmation. |
 | Exit criteria | **Archived**: `.espec.yaml` says `archived`, names who accepted the result and when (or why it was archived without acceptance), says where the change is live (`rollout`), and holds the date the success metrics are due. No delta headings remain in the main specs, every requirement still has a scenario. |
-| Hand-off | The release note is pasted as a ticket comment: what shipped, which specs changed, what was deferred, who accepted, and the success metrics to check after release with their dates. The ticket is closed. |
+| Hand-off | The release note is pasted as a ticket comment: what shipped, which specs changed, what was deferred, who accepted, and the success metrics to check after release with their dates. The ticket is closed, and a new one carries the removal of the feature flag the change created. |
 
 Archive runs after the implementation pull request is merged, either as its own short pull request
 or as the last commit of the implementation pull request (see
@@ -284,7 +287,10 @@ Archive-clean never deletes without evidence and a confirmed verdict.
 Merging is not releasing. The main specs describe the code on the main branch; whether users have it
 yet (a flag still off, a staged rollout, a store release in review) is recorded with the change as
 `rollout`: pending, partial or live. Archive-clean lists the changes that are not live yet and asks
-where they stand. A change that is turned off or reverted has a recipe, and it is never a hand edit
+where they stand. A flag is created to be deleted: archiving the change that created one creates a
+ticket for removing it, linked to the feature and recorded as `flag_removal`, unless
+`feature_flags.removal_ticket` says `disabled` (see
+[The feature flag](guides/08-archive.md#the-feature-flag)). A change that is turned off or reverted has a recipe, and it is never a hand edit
 of the specs: see [When a change is rolled back](guides/08-archive.md#when-a-change-is-rolled-back). In CI, a pull request that
 changes `espec/specs/` without archiving a change fails. See
 [conventions.md](conventions.md#archive-merge-order-and-conflicts).
@@ -338,16 +344,55 @@ Step by step: [Small and urgent changes](guides/lanes.md). Rules:
 
 ## On the ticket board
 
-The ticket's status follows the steps. On a Jira board with one column per status, product moves the
-ticket into four of them and engineering into the other seven. Waiting for analytics is used only
-with the analytics follow-up on, and Further discovery required only when the assessment raises
-something blocking.
+The ticket's status follows the steps, and the commands keep it there: each one moves the ticket to
+its column when it changes where the work stands, on its own, through the tool that reaches the
+ticket system (for Jira, the Atlassian MCP server). On a board with one column per status the
+ticket crosses eleven of them. Waiting for analytics is used only with the analytics follow-up on,
+and Further discovery required only when the assessment raises something blocking.
 
-![The espec steps as a Jira board with one column per status: Draft, Waiting for analytics, Ready for tech proposal, In technical assessment, Further discovery required, Assessed and ready for tech proposal, Tech proposal in review, In progress, Ready for acceptance, Accepted and Done. The ticket BILL-142 moves from column to column, and each column shows who moves the ticket there and the espec command behind the move](../assets/espec-jira-board.gif)
+![The espec steps as a Jira board with one column per status: Draft, Waiting for analytics, Ready for tech proposal, In technical assessment, Further discovery required, Assessed and ready for tech proposal, Tech proposal in review, In progress, Ready for acceptance, Accepted / Ready for release and Done / Released. The ticket BILL-142 moves from column to column, and each column shows who moves the ticket there and the espec command behind the move](../assets/espec-jira-board.gif)
 
-The statuses, who moves each and how to map them onto a workflow you already have:
-[product setup, step 4](guides/setup-product.md#step-4-add-the-ticket-template). GitHub Issues and
-Azure Boards use labels and states for the same thing.
+| Command | When | The ticket moves to |
+|---|---|---|
+| `/espec:feature-definition` | The ticket holds the definition | Draft, Waiting for analytics or Ready for tech proposal: whichever the readiness check gave |
+| `/espec:inspect-feature-definition` | Its verdict | Ready for tech proposal. Back to Draft when the verdict is Draft and the ticket said Ready |
+| `/espec:assess` | It starts, then its outcome | In technical assessment, then Further discovery required or Assessed, ready for tech proposal |
+| `/espec:tech-proposal` | The proposal, the specs and the tasks are written | Tech proposal in review |
+| `/espec:implementation` | The first task starts, then the result can be tried | In progress, then Ready for acceptance |
+| `/espec:archive` | It records the acceptance, then archives | Accepted / Ready for release, then Done / Released |
+
+A command makes one move and says so on the last line of its reply, for example
+`Ticket: BILL-142 moved from Draft to Ready for tech proposal`. It never picks a column the board
+does not have, never pulls a ticket back past another command's work, and changes nothing else on
+the ticket. Accepting stays with the accepter, who may move the ticket to
+Accepted / Ready for release by hand.
+
+Three settings in `espec/config.yaml` fit this to a team:
+
+- `tickets.board` names the board the flow is mapped on.
+- `tickets.move` is `enabled` by default. With `disabled` no command moves a ticket: each prints the
+  move for a person to make, as it does when no tool reaches the ticket.
+- `tickets.columns` holds the name each status has on that board, per command. Two statuses can
+  share a column, and an empty name skips the move.
+
+```yaml
+tickets:
+  board: Billing delivery
+  move: enabled
+  columns:
+    assess:
+      started: Refinement
+      further_discovery: Refinement      # two statuses, one column
+      ready: Ready for dev
+    archive:
+      accepted: ""                       # no such column: the ticket goes straight to the last one
+```
+
+Rules: [Ticket status](../template/espec/AGENTS.md#ticket-status). The statuses and what each
+means: [product setup, step 4](guides/setup-product.md#step-4-add-the-ticket-template). Connecting
+the ticket system:
+[engineering setup, step 7](guides/setup-engineering.md#step-7-let-copilot-reach-the-ticket-system-optional-recommended).
+GitHub Issues uses the project's Status or labels for the same thing, and Azure Boards its states.
 
 ## Where things live
 

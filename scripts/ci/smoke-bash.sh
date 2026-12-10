@@ -26,6 +26,8 @@ cd "$WORK"
 # doctor passes on a fresh project, says what is still to fill in, and fails on a missing file.
 ./espec/bin/espec doctor | grep 'project.md still holds the template text' >/dev/null
 ./espec/bin/espec doctor | grep 'tickets.system is jira' >/dev/null
+./espec/bin/espec doctor | grep 'tickets.move is enabled' >/dev/null
+./espec/bin/espec doctor | grep 'feature_flags.removal_ticket is enabled' >/dev/null
 ./espec/bin/espec doctor | grep 'analytics.follow_up is disabled' >/dev/null
 mv espec/templates/tasks.md tasks.md.away
 if ./espec/bin/espec doctor >/dev/null; then echo "expected doctor to fail on a missing template"; exit 1; fi
@@ -178,6 +180,30 @@ printf '%s\n' "$out" | grep -F "'## Feature flag' does not say whether a flag is
 printf '%s\n' "$out" | grep -F "analytics.follow_up is enabled and there is no '## Analytics' section" >/dev/null \
   || { echo "expected a warning for a missing Analytics section when the follow-up is on"; exit 1; }
 ./espec/bin/espec doctor | grep 'analytics.follow_up is enabled' >/dev/null
+./espec/bin/espec doctor | grep 'analytics.template is espec/templates/analytics-ticket.md' >/dev/null
+# Ticket moves are on unless the project turns them off. A key under tickets.columns that espec does
+# not know is a warning: its name would never be used. So is an analytics template that is not there.
+sed -e 's/^  move: enabled/  move: disabled/' -e 's/^      further_discovery:/      further_discovry:/' \
+    -e 's/^    archive:/    arhive:/' -e 's/^  follow_up: disabled/  follow_up: enabled/' \
+    -e 's|^  template: espec/templates/analytics-ticket.md|  template: docs/analytics.md|' \
+    -e 's|^  template: espec/templates/flag-removal-ticket.md|  template: docs/flag.md|' config.bak > espec/config.yaml
+out=$(./espec/bin/espec doctor)
+printf '%s\n' "$out" | grep -F 'tickets.move is disabled' >/dev/null \
+  || { echo "doctor did not read tickets.move: disabled"; exit 1; }
+printf '%s\n' "$out" | grep -F "has 'assess.further_discovry'" >/dev/null \
+  || { echo "expected a warning for an unknown key under tickets.columns"; exit 1; }
+printf '%s\n' "$out" | grep -F "has 'arhive'" >/dev/null \
+  || { echo "expected a warning for an unknown command under tickets.columns"; exit 1; }
+if printf '%s\n' "$out" | grep -F "has 'assess.started'" >/dev/null; then
+  echo "a known key under tickets.columns is not a warning"; exit 1
+fi
+printf '%s\n' "$out" | grep -F "analytics.template in espec/config.yaml is 'docs/analytics.md'" >/dev/null \
+  || { echo "expected a warning for an analytics template that does not exist"; exit 1; }
+# A change that created a feature flag leaves a ticket for removing it, unless the project says no.
+printf '%s\n' "$out" | grep -F "feature_flags.template in espec/config.yaml is 'docs/flag.md'" >/dev/null \
+  || { echo "expected a warning for a flag removal template that does not exist"; exit 1; }
+sed 's/^  removal_ticket: enabled/  removal_ticket: disabled/' config.bak > espec/config.yaml
+./espec/bin/espec doctor | grep 'feature_flags.removal_ticket is disabled' >/dev/null
 mv config.bak espec/config.yaml
 mv "$FD.bak" "$FD"
 

@@ -2,6 +2,36 @@
 
 tickets:
   system: jira                  # jira | github | azure-devops
+  # The board the espec flow is mapped on (espec/AGENTS.md, "Ticket status"): its name or its URL.
+  # A Jira board, a GitHub project or an Azure Boards team board.
+  board: ""
+  # enabled | disabled
+  # enabled: each espec command moves the ticket to its column on that board, on its own, through
+  # the tool that reaches the ticket system (the Atlassian MCP server for Jira). Where no tool
+  # reaches the ticket, the command prints the move for a person to make.
+  # disabled: no command moves a ticket. Each one prints the move instead.
+  move: enabled
+  # The column each espec status sits in on your board, per command. Keep the keys, change the
+  # names. Two statuses can share a column: give both the same name. Where a Jira column holds
+  # several workflow statuses, write the status the ticket is moved to. A key left out keeps the
+  # espec name. An empty name ("") means the board has no place for that status: no move.
+  columns:
+    feature-definition:
+      draft: Draft
+      waiting_for_analytics: Waiting for analytics   # only with analytics.follow_up
+      ready: Ready for tech proposal
+    assess:
+      started: In technical assessment
+      further_discovery: Further discovery required
+      ready: Assessed, ready for tech proposal
+    tech-proposal:
+      written: Tech proposal in review
+    implementation:
+      started: In progress
+      done: Ready for acceptance
+    archive:
+      accepted: Accepted / Ready for release   # also moved by the accepter, by hand
+      done: Done / Released
   jira:
     base_url: https://your-company.atlassian.net
     project_key: PROJ
@@ -52,8 +82,30 @@ analytics:
   # disabled: no follow-up, unless a ticket asks for one by carrying an Analytics section.
   follow_up: disabled
   team: Analytics               # Who receives the analytics ticket
-  project: ""                   # Where it is opened when not next to the feature: a Jira project key,
-                                # a GitHub owner/repo or an Azure DevOps project
+  # Where the analytics ticket is created, and what it says.
+  board: ""                     # The Analytics team's board: its name or its URL
+  project: ""                   # The project behind that board: a Jira project key, a GitHub
+                                # owner/repo or an Azure DevOps project. Empty: next to the feature
+  issue_type: Task              # The type of ticket the Analytics team works from
+  # The text of the analytics ticket. To ask your Analytics team something else, point this at a
+  # file of your own outside espec/templates/, which espec update rewrites.
+  template: espec/templates/analytics-ticket.md
+
+feature_flags:
+  # The ticket that removes a feature flag (espec/AGENTS.md, "Removing a feature flag").
+  # enabled | disabled
+  # enabled: when /espec:archive archives a change that created a feature flag, it creates a ticket
+  # for deleting that flag later and records it in .espec.yaml. Where no tool reaches the ticket
+  # system, it prints the ticket for a person to create.
+  # disabled: no ticket. The release note says the flag is still in the code.
+  removal_ticket: enabled
+  board: ""                     # The board that ticket is created on. Empty: the board of the feature
+  project: ""                   # The project behind that board: a Jira project key, a GitHub
+                                # owner/repo or an Azure DevOps project. Empty: next to the feature
+  issue_type: Task              # The type of that ticket
+  # The text of that ticket. For a text of your own, point this at a file outside espec/templates/,
+  # which espec update rewrites.
+  template: espec/templates/flag-removal-ticket.md
 
 lanes:
   # A pull request that changes code and travels with no change under espec/changes/

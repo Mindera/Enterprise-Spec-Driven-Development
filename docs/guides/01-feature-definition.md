@@ -169,7 +169,9 @@ of the repository:
    prototype instead and waits for your validation. Then it runs the readiness check on the whole
    document, and with the analytics follow-up on it prints the analytics ticket.
 3. Let Copilot write the ticket description when it asks (an Atlassian or GitHub MCP server must be
-   connected), or paste the printed text yourself.
+   connected), or paste the printed text yourself. Once the ticket holds the text, Copilot moves it
+   to the status the readiness check gave, without asking. When you pasted the text yourself, or
+   the project turned the moves off, it prints the move and you make it.
 4. Delete the local change folder. Do not commit it: the ticket is the hand-off, and engineering
    imports from it exactly as it does from the Rovo or M365 stream.
 

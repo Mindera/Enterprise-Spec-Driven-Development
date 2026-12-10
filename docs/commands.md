@@ -74,6 +74,7 @@ and the worked examples in [examples/coverage/](../examples/coverage/).
 | Writes | The feature definition, printed as one Markdown block to paste into the ticket. In-repo: `espec/changes/<change-name>/feature.md` and `.espec.yaml` with `status: defined` when the definition is ready. |
 | Pauses when | Interviewing, at most four questions per round. A how is stated: it quotes it, offers an outcome rephrasing, and asks once whether to force it. The change folder already exists: asks whether to update or create new. Figma frames are linked on an imported or existing definition: asks once whether to read them. A prototype was written: waits for its validation. The design shows behaviour the definition lacks: proposes an `EC-n` and `AC-n` for Product to confirm. Before updating a ticket: always asks. |
 | Output | The document, the review checklist as ✅ / ❌ lines with a one-line fix each, and the status: Draft, Waiting for analytics or Ready for tech proposal. With the analytics follow-up, the analytics ticket as a second block. |
+| Ticket | Once the ticket holds the definition, moves it to the status the checklist gave: Draft, Waiting for analytics or Ready for tech proposal. See [Ticket moves](#ticket-moves). |
 | Bugs | The same command and modes write a bug report when the input describes something broken: it interviews for who is affected, expected versus actual behaviour and the steps to reproduce, names the main spec scenario that describes the expected behaviour, runs the bug readiness check, skips the design step, the prototype and the analytics follow-up, and stores the report with `kind: bug`. |
 
 It never writes a tech proposal, specs, tasks or code. Asked to, it points to `/espec:tech-proposal`
@@ -91,6 +92,7 @@ and stops.
 | Writes | Inside `espec/changes/<change-name>/` only: `tech-proposal.md`, `specs/<capability>/spec.md` per capability, `tasks.md`, and `.espec.yaml` with `status: proposed` and the engineering and QA owners. `inspections/YYYY-MM-DD-assess.md`, the assessment it builds on, when that came from the ticket. With no behaviour change: `skip_specs: true` and no `specs/` folder. |
 | Pauses when | The feature definition is not Ready for tech proposal: lists the gaps and asks whether to continue (each gap becomes a Question for Product). The ticket and `feature.md` differ: asks which wins. No technical assessment exists for a feature: asks whether to run `/espec:assess` first. The assessment's outcome is Further discovery required: asks what resolved each blocking finding; an unresolved one becomes a blocking Question for Product. An ambiguity would change scope, observable behaviour, compatibility or acceptance criteria. Nothing usable was given as input. |
 | Output | The list of files written, the Questions for Product ready to paste as a ticket comment, the coverage report (every `UC`, `EC` and `AC` as Covered, Partial or Missing with the match figure, every constraint and `FT-n` as Addressed or No home, a short judgement), and the line "Review the tech proposal. When approved, start a new chat or session and run `/espec:implementation <change-name>` there, so this conversation does not steer the code." |
+| Ticket | Moves it to Tech proposal in review when the files are written, also when an approved proposal goes back to In review. The record of an urgent fix moves nothing. |
 
 Planning only. It never edits application code. It never leaves "explore the codebase" or "decide
 the approach" as a task.
@@ -107,6 +109,7 @@ the approach" as a task.
 | Writes | Application code and tests. `tasks.md`: `- [ ]` becomes `- [x]` on the exact line, only after the named verification passed; on a mobile app, `S.n` tasks under `## Security` for the findings the change caused. `pull-request.md` at the end: a description a reviewer can read without the code, with a proposal-versus-implementation table, one row per acceptance criterion, verification, security validation, rollout and a release note. `security-report.md` when the security validation leaves findings. `.espec.yaml`: `in-progress` after the first check, `implemented` after the last. |
 | Pauses when | The conversation already holds earlier work on the change: it asks for a new chat or session. The gate fails: `.espec.yaml` is not `proposed` or `in-progress`, `tech-proposal.md` or `tasks.md` is missing, or the status line of `tech-proposal.md` is not Approved. A blocking Question for Product is still open. The ticket description no longer matches `feature.md`, checked on every run: it shows the difference and asks which wins; scope product changed goes back through `/espec:tech-proposal`. A task is unclear or contradicts another. The task needs work the proposal or specs do not describe. It is tempted to narrow, defer or simplify specified behaviour. Implementation reveals a design problem. A test fails for a reason outside the task. `msa doctor` names a missing scanner: asks whether to install it or skip the security validation. |
 | Output | Progress as `N/M tasks complete` with the next pending tasks. On a mobile app, before the pull request: the security validation with [AI Mobile Security Assessment](https://github.com/Mindera/AI-Mobile-Security-Assessment), run only when the signed-in GitHub user can read its private repository (`security.tool` in `config.yaml`): findings in touched files fixed as `S.n` tasks, pre-existing ones reported, and the outcome on the pull request as "Security validation passed", "skipped: <reason>" or an alert with the report in `security-report.md`: "⚠️ Security findings: fix before merge" while a finding remains in a touched file, "⚠️ Security findings: pre-existing, not from this change" when only pre-existing ones are left. On completion: `pull-request.md` printed with `gh pr create --body-file espec/changes/<change-name>/pull-request.md`, tasks done this session, anything deferred with the reason, and "All tasks complete. Review, then run `/espec:archive <change-name>`." With `review.tool: diffcompass` in `config.yaml`, `/espec:review <change-name>` for the reviewer. At the end of every session, finished or stopped early, the coverage report: every `AC` as Delivered, Partial or Not delivered with its file, test and `Q.n`, every proposal item as proposed or differing with a reason, and the match figure. On completion, the acceptance request for the ticket: where to try the change and, per `AC`, what product should see and the `Q.n` line that verified it. |
+| Ticket | Moves it to In progress before the first task, and to Ready for acceptance when every task is checked and the acceptance request names somewhere to try the result today. A design change that sets the proposal back to In review takes it back to Tech proposal in review. |
 
 It never edits `espec/specs/`. A behaviour change found during implementation goes into the change's
 delta specs as a proposed tech proposal update, which the user confirms.
@@ -123,6 +126,8 @@ delta specs as a proposed tech proposal update, which the user confirms.
 | Writes | `espec/specs/<capability>/spec.md` for every capability the deltas touch, in the order RENAMED, REMOVED, MODIFIED, ADDED. A new main spec from `espec/templates/main-spec.md` when the capability is new. `.espec.yaml` gets `status: archived` and `archived: YYYY-MM-DD`. The folder moves to `espec/changes/archive/YYYY-MM-DD-<change-name>/`. A change that will not ship gets `status: cancelled` with the date and reason and moves without a sync. |
 | Pauses when | Tasks are unchecked: asks whether to archive anyway and records the reason. The ticket description differs from `feature.md`: shows the difference; what the ticket adds was not built and goes in the release note as not part of this change. The user says the change will not ship: asks for the reason and cancels it. `tech-proposal.md` or `specs/` is missing without `skip_specs`. Always, after showing the sync plan: "Sync and archive", "Archive without syncing" (asks for the reason and records it) or "Cancel". A conflict is found: stops before moving anything. Before posting the release note or transitioning the ticket: only when asked. |
 | Output | An "Archive complete" block: change, archive path, specs synced or skipped, task count, who accepted the result and when, and the date its success metrics are due. A release note for the ticket: what shipped, which capabilities changed, what was deferred, who accepted, and the metrics to check after release. |
+| Ticket | Moves it to Accepted / Ready for release when it records an acceptance and the ticket is not there yet, then to Done / Released when the change is archived. A cancelled change moves nothing. |
+| Feature flag | When the change created its feature flag (the definition says `new`), writes a ticket for removing it from `feature_flags.template`, creates it once the user has chosen to archive, linked to the feature, and records the key as `flag_removal` and under `follow_ups`. No ticket for a flag the proposal says stays for good (`flag_kept`), for a flag another ticket created, or with `feature_flags.removal_ticket: disabled`. |
 | Decisions | Adds one row per `D-n` and per overridden forced note to `espec/decisions.md`, creating the file on the first archive, and marks the rows a decision supersedes. |
 | Acceptance | Looks for product's acceptance of the result on the ticket (the reporter's for a bug), or asks who accepted and when, and records `accepted_by` and `accepted` in `.espec.yaml`. Without one it pauses; archiving anyway records the reason as `archived_without_acceptance`. Sets `metrics_review_due` from the definition's success metrics, asking for a date the definition does not give. Records where the change is live as `rollout` (`pending`, `partial` or `live`) and `rollout_note`. A change whose code was reverted is not archived as shipped: the command stops and shows the rollback recipe that applies. |
 
@@ -155,6 +160,7 @@ a note asking for an owner, never Purge.
 | Writes | Nothing. On request, saves the report to `espec/changes/<change-name>/inspections/`. |
 | Checks | The readiness checklist, hows outside the forced notes, `UC`/`EC` coverage by `AC`, absent edge cases from the standard list, acceptance criteria that cannot be observed or measured. That the feature flag question is answered and complete. That a feature with screens has designs or a prototype someone validated. That Analytics, where the follow-up applies, is Complete, Not needed or In parallel, and never Requested. |
 | Output | The Feature definition inspection report: checklist, product boundary, coverage, edge cases to consider, testability, numbered findings marked Blocking or Advisory, the verdict (Ready for tech proposal, or Draft) and a comment to paste on the ticket. |
+| Ticket | Moves it to Ready for tech proposal on that verdict, and back to Draft (or Waiting for analytics) when the verdict is Draft and the ticket says Ready. The status is the only thing it changes. |
 | Bugs | A bug report gets the bug readiness check, one row per `AC-n` with the expected behaviour it proves and whether it fails today, no proposed edge cases, and a comparison of the expected behaviour with the main specs and the archive. A spec that describes the current behaviour as the intended one is blocking: the report asks for a feature. |
 
 ## /espec:assess
@@ -169,6 +175,7 @@ a note asking for an owner, never Purge.
 | Writes | Nothing. On request, saves the report to `espec/changes/<change-name>/inspections/YYYY-MM-DD-assess.md`. |
 | Checks | For each `AC-n`, constraint and row of Analytics, what exists in the code and tests, with paths; which capabilities in `espec/specs/` the feature touches; the feature flag answer against the code and the other changes (a named flag exists, what else is behind it, whether "new", "shared" or "not required" holds); dependencies outside the repository, listed as unconfirmed with an owner to ask; alternatives with their consequences for product; criteria that cannot be met as written, with an outcome rephrasing; spikes with what each proves. |
 | Output | The Technical assessment report: the tables, numbered findings marked Blocking or Advisory, the outcome (Ready for tech proposal, or Further discovery required) and a comment to paste on the ticket. |
+| Ticket | Moves it to In technical assessment when it starts, then to Further discovery required or Assessed, ready for tech proposal with the outcome. The status is the only thing it changes. |
 
 It makes no design decision: the choice and its reasons belong to the tech proposal. Code evidence
 never confirms another team's commitment, and an alternative is not a requirement until product
@@ -188,8 +195,9 @@ points to `/espec:tech-proposal`, and runs only when asked, for a fix that depen
 | Checks | Ticket versus `feature.md`; what the proposal did with every blocking finding, dependency, unmet criterion and spike of the technical assessment; every `UC`, `EC` and `AC` traced to a scenario, tasks and a `Q.n` line, verified against the files rather than the table; every `FT-n` accepted or overridden with a reason; every decision with alternatives; every constraint, metric and row of Analytics with a home; Rollout and migration consistent with the definition's Feature flag section; specs complete and well formed; test strategy and QA group complete; open questions. |
 | Output | The Tech proposal inspection report: the comparison, the tables, numbered findings marked Blocking or Advisory, the verdict (Approve, or Not yet) and a comment to paste on the ticket. |
 
-All three are read-only. Fixes go through `/espec:feature-definition`, `/espec:tech-proposal` or the
-ticket. Worked example reports: [examples/inspections/](../examples/inspections/).
+All three are read-only: they write no description and no comment. The first two move the ticket
+to the status of their result (see [Ticket moves](#ticket-moves)). Fixes go through
+`/espec:feature-definition`, `/espec:tech-proposal` or the ticket. Worked example reports: [examples/inspections/](../examples/inspections/).
 
 ## /espec:review
 
@@ -244,6 +252,32 @@ The spec says what the code does today, not what it should do. Behaviour that lo
 question for an owner and a bug report, never a requirement. Walkthrough:
 [Baseline an existing capability](guides/baseline.md).
 
+## Ticket moves
+
+Every command that changes where the work stands moves the ticket to its column on the board, on
+its own, through the tool that reaches the ticket system. The **Ticket** row of each command above
+says where. `/espec:inspect-tech-proposal`, `/espec:review`, `/espec:design-context`,
+`/espec:baseline` and `/espec:archive-clean` move nothing.
+
+| In `espec/config.yaml` | What it does |
+|---|---|
+| `tickets.board` | Names the board the flow is mapped on |
+| `tickets.move` | `enabled`, the default: the commands move tickets. `disabled`: they print the move for a person to make |
+| `tickets.columns` | The name each status has on that board, per command. Two statuses can share a column. An empty name skips the move. A key left out keeps the espec name |
+
+The move is the last line of the reply, before the usage line:
+
+```text
+Ticket: BILL-142 moved from Draft to Ready for tech proposal
+Ticket: BILL-142 is already at In progress
+Ticket: move BILL-142 to Tech proposal in review
+```
+
+The third form is what a command prints when moves are off, when no tool reaches the ticket, or
+when the ticket offers no transition to that column: it names the transitions the ticket does
+offer and never picks another. A move that fails never fails the command. Rules:
+[Ticket status](../template/espec/AGENTS.md#ticket-status).
+
 ## The espec CLI (optional)
 
 The CLI is a bash script and a PowerShell script with the same behaviour. Nothing in the workflow
@@ -272,7 +306,7 @@ bash espec/bin/espec validate           # from inside a project, no toolkit need
 | `espec new <change-name> [--ticket KEY] [--title "Title"] [--kind feature\|bug] [--lane small\|urgent] [--declared-by NAME] [dir]` | Scaffolds `espec/changes/<change-name>/` from `espec/templates/`: `feature.md` (from `bug.md` with `--kind bug`, from `small.md` with `--lane small`), `tech-proposal.md`, `tasks.md`, an empty `specs/` and a `.espec.yaml` with the ticket, title, kind, lane and today's date. `--lane urgent` needs `--declared-by` and writes `.espec.yaml` only, with `catch_up_by` one week ahead. The name must be kebab-case. | `espec/changes/<change-name>/` |
 | `espec stamp <change-name> [--rebase] [dir]` | Writes the [base stamp](conventions.md#base-stamps) under every MODIFIED and REMOVED requirement of the change's deltas. Refuses to replace a stamp whose main spec requirement has changed since, unless `--rebase` is given after the delta has been merged with the newer text. | The change's delta specs |
 | `espec list [dir]` | Lists active changes with name, status, ticket and lane from `.espec.yaml` (an urgent change shows the date its paper is due, a change with `depends_on` shows what it needs) and task progress counted from `tasks.md`, plus the number of archived changes. Then names the archived changes that are not live for everyone yet, with their `rollout` and note. | Nothing |
-| `espec doctor [dir]` | Checks that a project is set up: the files espec needs, a wrapper for every prompt file, the validate workflow, `project.md` and `config.yaml` filled in, a valid `tickets.system`, and a CODEOWNERS file that names owners for espec paths. It prints the `analytics.follow_up` setting when the project has one. A missing file fails; the rest are warnings. | Nothing |
+| `espec doctor [dir]` | Checks that a project is set up: the files espec needs, a wrapper for every prompt file, the validate workflow, `project.md` and `config.yaml` filled in, a valid `tickets.system`, and a CODEOWNERS file that names owners for espec paths. It prints whether ticket moves are on (`tickets.move`), warns on a key under `tickets.columns` that is not an espec status, prints the `analytics.follow_up` setting when the project has one and, with the follow-up on, checks that the file in `analytics.template` exists. It prints the `feature_flags.removal_ticket` setting and, with it on, checks that the file in `feature_flags.template` exists. A missing file fails; the rest are warnings. | Nothing |
 | `espec validate [change-name] [dir]` | Checks one change, or every active change, plus the main specs: the feature definition marker, required sections and `UC`, `EC`, `AC` ids, the ⚠️ marker on forced notes, the feature flag answer of a standard feature (a warning when it is missing), an Analytics section that still says Requested or has no status (a failure), no Analytics section while `analytics.follow_up` is `enabled` (a warning), leftover placeholders, delta section names, `#### Scenario:` with four hashes, every requirement has a scenario, a Reason on every REMOVED requirement, unique requirement names, every delta still applying to the main spec as it is today (MODIFIED, REMOVED and RENAMED headings present, ADDED headings not present with other content, base stamps matching), no base stamp left in a main spec, the `- [ ] N.M` task format, the sections and status line of `tech-proposal.md` with every `UC`, `EC` and `AC` in its Traceability table and every `FT-n` in its Forced technical notes review as Accepted, or Overridden with a reason (Approved once implementation has started), a valid `.espec.yaml` status, kind, lane and `depends_on` (a `draft` change is checked no further; every change it names exists, active or archived; a bug needs Steps to reproduce and `AC` ids instead of `UC` and `EC`, and a shorter proposal; the small and the urgent lane take the short definition and the shorter proposal; an urgent change needs `declared_by` and `catch_up_by`, holds only `.espec.yaml` until its paper is written, and fails once that date has passed), and the sections of `pull-request.md` once a change is implemented (the urgent lane needs none). Exits non-zero on a failure, so it can run in CI. | Nothing |
 
 `[dir]` defaults to the current directory. `init` and `update` run from the toolkit checkout; `new`,

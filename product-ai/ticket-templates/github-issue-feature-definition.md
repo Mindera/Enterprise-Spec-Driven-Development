@@ -59,6 +59,11 @@ Paste the output of the espec Feature Definition agent over it, keeping the firs
 
 ## Workflow in GitHub
 
+The espec commands make the status visible on their own (`tickets.move` in `espec/config.yaml`, on
+by default): they set the Status of the project named in `tickets.board`, and without a project a
+label with the name `tickets.columns` gives that status, replacing the label of the status before.
+Done / Released also closes the issue.
+
 - Product opens the issue from the template and sets the status line to **Ready for tech proposal**
   when the readiness check passes. **Feature flag** is always answered: with "No", the first line
   and its reason are the whole section. A feature with screens and no designs gets a prototype

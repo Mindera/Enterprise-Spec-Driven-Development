@@ -80,6 +80,9 @@ headings. Cite paths." Then correct it. A wrong `project.md` is worse than an em
 | `tickets.jira.*` | Base URL, project key, the issue type that carries feature definitions |
 | `tickets.github.*` | `owner/repo` and the label the issue template applies |
 | `tickets.azure_devops.*` | The organisation URL, the project, and the work item type that carries feature definitions. See [Azure DevOps](#azure-devops) |
+| `tickets.board` | The board the flow is mapped on: its name or its URL. A Jira board, a GitHub project or an Azure Boards team board. |
+| `tickets.move` | `enabled`, the default: every command moves the ticket to its column, on its own, through the connection of [step 7](#step-7-let-copilot-reach-the-ticket-system-optional-recommended). `disabled`: the commands print each move and a person makes it. |
+| `tickets.columns` | The name each espec status has on that board, per command. Leave the defaults when the board uses the espec names. Two statuses can share a column, an empty name skips that move, and a key left out keeps the espec name. |
 | `review.tool` | `diffcompass`, the default, once the team has [DiffCompass](https://github.com/Mindera/diffcompass) installed; the implementation step then prints the review commands. `none` until then, or to turn that off. |
 | `review.base` | The branch DiffCompass compares against before a pull request exists, usually `origin/main`. The security validation uses it too, to tell the files the change touches from the rest. |
 | `security.tool` | `mobile-security-assessment`, the default: the implementation step runs [AI Mobile Security Assessment](https://github.com/Mindera/AI-Mobile-Security-Assessment) on Android, iOS and Kotlin Multiplatform repositories, when the signed-in GitHub user can read its private repository. `none` to turn it off. A non-mobile repository is skipped on its own. |
@@ -88,7 +91,13 @@ headings. Cite paths." Then correct it. A wrong `project.md` is worse than an em
 | `security.commands` | The security checks the project already trusts, each with a `name` and a `run` line: a dependency audit, a static analysis, a secret scan. The implementation step runs them on any repository before the pull request description, fixes what the change caused and reports the rest. Empty: none. |
 | `analytics.follow_up` | `disabled`, the default: nothing changes. `enabled`: after the feature definition, a ticket goes to the Analytics team, and the definition waits for the answer before the readiness check returns Ready. One ticket can skip it or go on without it. Decide it with product, and tell them: their agent has a matching `Analytics follow-up: ON` line. See [Analytics follow-up](../workflow.md#analytics-follow-up). |
 | `analytics.team` | Who receives the analytics ticket, as the ticket should name them. |
-| `analytics.project` | Where that ticket is opened when it is not next to the feature: a Jira project key, an `owner/repo`, an area path. Empty: next to the feature. |
+| `analytics.board` | The Analytics team's board, where that ticket is created: its name or its URL. |
+| `analytics.project` | The project behind that board: a Jira project key, an `owner/repo`, an area path. Empty: next to the feature. |
+| `analytics.issue_type` | The type of ticket the Analytics team works from. `Task` by default. |
+| `analytics.template` | The text of the analytics ticket: `espec/templates/analytics-ticket.md` by default. To ask your Analytics team something else, copy it outside `espec/templates/` (which `espec update` rewrites) and point this at your copy. |
+| `feature_flags.removal_ticket` | `enabled`, the default: archiving a change that created a feature flag creates a ticket for removing that flag later. `disabled`: no ticket. |
+| `feature_flags.board`, `feature_flags.project`, `feature_flags.issue_type` | Where that ticket is created and as what. Empty: next to the feature, as a `Task`. |
+| `feature_flags.template` | The text of that ticket: `espec/templates/flag-removal-ticket.md` by default. For a text of your own, copy it outside `espec/templates/` (which `espec update` rewrites) and point this at the copy. |
 | `lanes.untracked_changes` | What CI does with a pull request that changes code, touches no change folder and does not say `espec: no behaviour change`. `warn`, the default, annotates it. `require` fails it: move there once the team is used to the line. `off` skips the check. See [Small and urgent changes](lanes.md). |
 | `archive.clean.prune_archived_changes_older_than_days` | `0` to keep every archived change. A number of days to have old archive folders listed for pruning. |
 | `context` | Two sentences on the product, the stack, how to run tests. The prompts apply it; they do not paste it. |
@@ -164,6 +173,22 @@ one, `/espec-tech-proposal BILL-142` fetches it, and the inspect commands compar
 - **GitHub Issues:** the GitHub MCP server, or the `gh` CLI signed in on the machine. The prompts
   accept either.
 
+The same connection moves the ticket. With `tickets.move: enabled`, the default, each command moves
+the ticket to its column when it changes where the work stands, and says so on its last line. For
+that to work:
+
+- The server offers the tools that list and make transitions (in the Atlassian server,
+  `getTransitionsForJiraIssue` and `transitionJiraIssue`), and the signed-in developer may
+  transition issues in the project.
+- The IDE asks before a tool that writes runs. Allow the transition tool for the workspace, or each
+  move waits for a click.
+- The board's columns are in `tickets.columns` when they are not the espec names: one line per
+  status, under the command that moves the ticket there. `espec doctor` warns on a key it does not
+  know. Where the workflow has no transition between two columns, the command says which ones the
+  ticket offers and leaves it: add the transition, or move that one by hand.
+- To keep the moves with people, set `tickets.move: disabled`. Every command then prints the move
+  it would have made.
+
 - **Figma** (for the design step of `/espec-feature-definition`, which `/espec-design-context` also
   runs on its own): the Figma MCP server. The remote server needs a Figma
   seat with Dev Mode access; the desktop app's local server is an alternative when the remote one is
@@ -229,9 +254,12 @@ is not installed is recorded as skipped, never as passed.
 ## Step 11: tell product
 
 Send the product and design leads to [the product setup guide](setup-product.md). Their agents and
-your repository share one format; neither side needs the other's tool. One setting is kept in both
-places by hand: when `analytics.follow_up` is `enabled` here, their Feature Definition agent says
-`Analytics follow-up: ON`.
+your repository share one format; neither side needs the other's tool. Three settings are kept in both
+places by hand, because their agents cannot read `config.yaml`: when `analytics.follow_up` is
+`enabled` here, their Feature Definition agent says `Analytics follow-up: ON`; when `tickets.move`
+is `disabled` here, it says `Ticket status: OFF`; and the names under
+`tickets.columns.feature-definition` and the project of `analytics.board` are written in its Jira
+section.
 
 ## Azure DevOps
 
@@ -363,6 +391,8 @@ espec/bin/espec validate
 | A command only talks and never edits a file | Ask mode | Switch Copilot Chat to Agent mode |
 | `espec validate` fails on a fresh change | Template placeholders are still in `feature.md` | Expected. Fill the definition in, or keep the draft on a branch |
 | The coding agent implemented an issue directly | `copilot-instructions.md` was replaced, or the issue body lacks the marker | Restore the rule; use the issue template so the marker is the first line |
+| A command ends with `Ticket: move BILL-142 to ...` and the ticket did not move | Moves are off, no tool reaches the ticket, or the ticket offers no transition to that column | Check `tickets.move` and the connection (step 7). When the board calls the column something else, write its name under `tickets.columns`. When the workflow has no such transition, add it or move the ticket by hand |
+| A command moved a ticket nobody wanted moved | Moves are on by default | Set `tickets.move: disabled`. To skip one column only, give it an empty name under `tickets.columns` |
 | An MCP server does not start, or its tools never appear | Organisation policy blocks MCP servers, or the folder is not trusted | Ask an admin to allow the server; trust the workspace folder; restart the IDE |
 | The design step reads the whole Figma file or the wrong screen | The Figma link has no `node-id` | Ask the designer for a link to the frame (right click, Copy link to selection) |
 | Figma calls fail or are rate limited | No Dev Mode seat, or a large page read in one call | Get a seat with Dev Mode, or use the desktop server; read one frame at a time |

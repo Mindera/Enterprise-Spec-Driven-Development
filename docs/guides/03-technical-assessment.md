@@ -7,7 +7,7 @@ comment on the ticket, and the team aligns on scope in refinement before anyone 
 
 | | |
 |---|---|
-| Command | `/espec-assess <ticket key, URL or change name>` in Copilot Chat, agent mode. Read-only: it prints a report and a comment for the ticket. |
+| Command | `/espec-assess <ticket key, URL or change name>` in Copilot Chat, agent mode. Read-only: it prints a report and a comment for the ticket. The status of the ticket is the one thing it moves. |
 | Who | A developer leads. Product, Design, QA and other teams join as needed. The team closes it in refinement. |
 | Input | The ticket (Ready for tech proposal, or as far as product could take it), UI designs and research, the main specs, the code |
 | Output | An assessment comment on the ticket. The ticket description updated by product after scope decisions. An outcome: **Ready for tech proposal** or **Further discovery required**. |
@@ -92,8 +92,10 @@ is the tech proposal, and it is written against the agreed scope, which you do n
 
 Paste the **Comment for the ticket** as a comment from you. Alternatives and recommendations are
 information for product; they do not become requirements unless product accepts them and updates the
-description. Move the ticket to **In technical assessment** while the outcome is open (see
-[Product setup](setup-product.md) for the statuses).
+description. The command moved the ticket to **In technical assessment** when it started and to the
+status of its outcome when it ended (see [Product setup](setup-product.md) for the statuses). With
+`tickets.move: disabled`, or when Copilot cannot reach the ticket, it prints both moves and you make
+them.
 
 ### Refinement
 
@@ -130,7 +132,8 @@ question for product, a confirmation from another team, a spike. When they land:
 2. Re-run `/espec-inspect-feature-definition` if the description changed.
 3. Re-run `/espec-assess`. It reads the earlier assessment comment, says which blocking findings are
    now resolved and by what, and its new comment supersedes the old one. Post it.
-4. When the new outcome is Ready for tech proposal, move the ticket to that status.
+4. When the new outcome is Ready for tech proposal, the command moves the ticket to **Assessed,
+   ready for tech proposal**.
 
 The comment thread is the record of how the feature got from "not yet" to "ready".
 

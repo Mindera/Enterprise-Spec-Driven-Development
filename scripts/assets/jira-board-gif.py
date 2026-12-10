@@ -2,8 +2,9 @@
 """Draws assets/espec-jira-board.gif: the espec steps as a Jira board, one column per status.
 
 The ticket BILL-142 moves through the statuses of
-product-ai/ticket-templates/jira-feature-definition.md, one frame per status. When a status, a
-command or who moves the ticket changes, edit COLUMNS below and run:
+product-ai/ticket-templates/jira-feature-definition.md, one frame per status. Each column shows the
+command that moves the ticket into it (the Ticket status table of template/espec/AGENTS.md) and
+whose step that is. When a status, a command or who runs it changes, edit COLUMNS below and run:
 
     python3 scripts/assets/jira-board-gif.py
 
@@ -43,10 +44,10 @@ COLUMNS = [
          head="IN TECHNICAL ASSESSMENT · THE TICKET AGAINST THE CODE",
          line="/espec:assess: what exists today, whether the feature flag holds, 4 dependencies to confirm, 1 spike."),
     dict(name="Further discovery required", who="Engineering", note="if needed", chip="1 blocking",
-         cmd=[],
+         cmd=["/espec:assess"],
          desc="Product decides, owners confirm, spikes run",
          head="FURTHER DISCOVERY REQUIRED · ONLY WHEN SOMETHING BLOCKS",
-         line="FT-1 cannot meet the 10-second outcome. Product decides, the owners confirm, the spike runs."),
+         line="/espec:assess ends here: FT-1 cannot meet the 10-second outcome. Product decides, the owners confirm."),
     dict(name="Assessed, ready for tech proposal", who="Engineering", chip="0 blocking",
          cmd=["/espec:assess"],
          desc="Nothing blocks. Scope agreed",
@@ -63,24 +64,24 @@ COLUMNS = [
          head="IN PROGRESS",
          line="/espec:implementation: task by task, tests, pull-request.md. Then /espec:review walks the diff."),
     dict(name="Ready for acceptance", who="Engineering", chip="QA verified",
-         cmd=[],
-         desc="Acceptance request on the ticket",
+         cmd=["/espec:", "implementation"],
+         desc="Every task checked. It can be tried",
          head="READY FOR ACCEPTANCE · BUILT AND VERIFIED BY QA",
-         line="The acceptance request is on the ticket: where to try it and, per criterion, what product should see."),
-    dict(name="Accepted", who="Product", chip="accepted",
+         line="Every task checked: the acceptance request says where to try it and, per criterion, what product should see."),
+    dict(name="Accepted / Ready for release", who="Product", note="by hand", chip="accepted",
          cmd=[],
          desc="Product has seen it work",
-         head="ACCEPTED · PRODUCT HAS SEEN IT WORK",
+         head="ACCEPTED / READY FOR RELEASE · THE ONE MOVE A PERSON MAKES",
          line='The product owner tries it and replies "Accepted" on BILL-142, or says which criterion is not as defined.'),
-    dict(name="Done", who="Engineering", chip="archived",
+    dict(name="Done / Released", who="Engineering", chip="archived",
          cmd=["/espec:archive"],
-         desc="Specs updated, release note",
-         head="DONE · ARCHIVED",
-         line="/espec:archive: main specs updated, release note on the ticket, success metrics due on their date."),
+         desc="Specs updated, release note, flag removal ticket",
+         head="DONE / RELEASED · ARCHIVED",
+         line="/espec:archive: main specs updated, release note on the ticket, a new ticket to remove the feature flag."),
 ]
-LAST = dict(head="ONE TICKET, ONE COLUMN PER STATUS",
-            line="Product moves the ticket into four columns, engineering into seven. An espec step stands behind every move.")
-TITLE_LINE = "ESPEC ON A JIRA BOARD · BILL-142, ONE COLUMN PER STATUS"
+LAST = dict(head="THE COMMANDS MOVE THE TICKET · YOUR BOARD, YOUR COLUMN NAMES",
+            line="tickets.move: enabled · each command moves BILL-142 itself. tickets.columns holds your board's own names.")
+TITLE_LINE = "ESPEC ON A JIRA BOARD · EACH COMMAND MOVES BILL-142 TO ITS COLUMN"
 CARD_KEY, CARD_TITLE = "BILL-142", "Export invoices as CSV"
 DURATION, LAST_DURATION = 3000, 5000
 
@@ -292,7 +293,7 @@ def frame(current, final=False):
     arr = np.empty((H, W, 3), np.uint8)
     arr[:] = PAGE
     draw_text(arr, TITLE_LINE, CAPS, 44, 60, (92, 92, 86))
-    # legend, right-aligned: who moves the ticket into a column
+    # legend, right-aligned: who runs the step that moves the ticket into a column
     x = 1560
     for who in ("Engineering", "Product"):
         fill, ink = TAG_LOOK[who]["normal"]
@@ -301,7 +302,7 @@ def frame(current, final=False):
         rrect(arr, x, 40, x + tw, 64, 12, fill)
         draw_text(arr, who, TAG, x + 9, 56.5, ink)
         x -= 10
-    draw_text(arr, "moves the ticket:", NOTE, x - text_width("moves the ticket:", NOTE), 56.5, (120, 124, 116))
+    draw_text(arr, "whose step:", NOTE, x - text_width("whose step:", NOTE), 56.5, (120, 124, 116))
     for i in range(N):
         state = "normal" if final or i < current else ("hi" if i == current else "dim")
         draw_column(arr, i, state)

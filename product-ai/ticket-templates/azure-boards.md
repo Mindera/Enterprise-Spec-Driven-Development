@@ -21,7 +21,10 @@ Tip: a project administrator can add them as work item templates for the User St
 
 ## States in Azure Boards
 
-Map the espec statuses onto the states of your process, or add them as custom states:
+Map the espec statuses onto the states of your process, or add them as custom states. Write the
+State of each row under `tickets.columns` in `espec/config.yaml`, per command, and the espec commands
+move the work item there on their own (`tickets.move`, on by default). A name that is not a State of
+the work item type is set as a tag:
 
 | espec status | Agile process state | Who moves it |
 |--------------|---------------------|--------------|
@@ -32,8 +35,8 @@ Map the espec statuses onto the states of your process, or add them as custom st
 | Assessed, ready for tech proposal; Tech proposal in review | Active | Engineering |
 | In progress | Active | Engineering |
 | Ready for acceptance | Resolved | Engineering |
-| Accepted | Resolved, with the tag `accepted` | Product |
-| Done | Closed | Engineering |
+| Accepted / Ready for release | Resolved, with the tag `accepted` | Product |
+| Done / Released | Closed | Engineering |
 
 A bug skips the assessment rows. In the repository the ticket is written `AB#<id>` in `.espec.yaml`
 and in pull request titles, which links them to the work item, and the change name starts with the

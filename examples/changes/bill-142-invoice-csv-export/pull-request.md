@@ -169,6 +169,8 @@ assessment covers Android, iOS and Kotlin Multiplatform code only.
   walkthrough is already done (2026-10-24).
 - **Backward compatibility:** `GET /api/v1/invoices` unchanged; `ledgerly-v1.yaml` additive, no version bump; no
   change to `invoice`, `saved_view` or `job_queue`; no backfill.
+- **Flag removal:** the flag is temporary (tech proposal, Rollout and migration). It goes once every organisation
+  has had the export for two weeks and the January 2027 close has passed. The archive creates the ticket.
 - **Rollback:** turn the flag off. In-flight exports finish or fail harmlessly, files expire on their own and the
   clean-up job keeps running. The table can stay; if it must go, `DROP TABLE invoice_export` is the whole rollback
   of the migration, nothing else references it.

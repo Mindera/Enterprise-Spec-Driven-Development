@@ -70,6 +70,12 @@ analytics follow-up applies, an **Analytics** section goes after Success metrics
 
 ## Workflow in Jira
 
+The espec commands move the ticket through these statuses on their own, through the Jira connection
+of whoever runs them (`tickets.move` in `espec/config.yaml`, on by default), and the Rovo agent
+moves a ticket it has written. "Who moves it" is whose step it is. A workflow that names its
+statuses differently, or has fewer of them, keeps them: the project writes its own names under
+`tickets.columns`, per command, and two rows of this table can share one column.
+
 | Status | Meaning | Who moves it |
 |--------|---------|--------------|
 | Draft | Definition in progress | Product |
@@ -81,8 +87,13 @@ analytics follow-up applies, an **Analytics** section goes after Success metrics
 | Tech proposal in review | Engineering posted the tech proposal pull request and any Questions for Product as a comment | Engineering |
 | In progress | Implementation started | Engineering |
 | Ready for acceptance | Implementation is done and verified by QA. The acceptance request is a comment: where to try it and what to look for, criterion by criterion | Engineering |
-| Accepted | The product owner has seen it work and replied "Accepted", or said which criterion is not as defined | Product |
-| Done | Archived; the release note is a comment, with who accepted and the success metrics to check after release | Engineering |
+| Accepted / Ready for release | The product owner has seen it work and replied "Accepted", or said which criterion is not as defined. Accepted work can be released | Product, by hand. `/espec:archive` moves it there only after recording who accepted |
+| Done / Released | Archived: the work is merged and in the release. The release note is a comment, with who accepted, where it is live, the ticket that removes its feature flag and the success metrics to check after release | Engineering |
+
+Every command needs a transition from where the ticket is to where it moves it. The simplest
+workflow lets any status move to any other. In a stricter one, allow at least each row to move to
+the next, Further discovery required and In technical assessment to move to each other, and
+Ready for tech proposal and In progress to move back to the row before.
 
 The feature definition and `espec/changes/<change-name>/feature.md` in the repository stay identical
 from `# Feature:` down.

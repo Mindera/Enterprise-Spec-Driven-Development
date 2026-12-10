@@ -183,7 +183,8 @@ agents in Rovo or M365.
    settings.
 5. Enable an MCP server when the organisation allows it: the Atlassian MCP server for Jira, or the
    GitHub MCP server for GitHub Issues. With one of them the tech proposal fetches the ticket by key
-   or URL. Without one, the developer pastes the ticket description.
+   or URL, and every command moves the ticket to its column on the board. Without one, the developer
+   pastes the ticket description and moves the ticket by hand.
 6. For GitHub Issues with the Copilot coding agent: nothing more to set up.
    `.github/copilot-instructions.md` is read automatically and tells the agent to produce a tech
    proposal pull request before any implementation.

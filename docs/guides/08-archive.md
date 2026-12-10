@@ -129,6 +129,25 @@ plan, a role, a market) is behaviour and belongs in the requirement.
 [Archive clean](09-archive-clean.md) lists the changes that are not `live` yet and asks where they
 stand.
 
+### The feature flag
+
+A flag is created to be deleted, and the change that created it is the one that remembers. When the
+definition's **Feature flag** section says the flag is `new` (or names this ticket as the one that
+introduces it), the command writes a ticket for removing it from
+`espec/templates/flag-removal-ticket.md`: the flag, the tickets released behind it, and the
+condition on which it can go. It shows the ticket with the plan and, once you choose to archive,
+creates it through the tool that reaches your ticket system, linked to the feature, in
+`feature_flags.project` as a `feature_flags.issue_type`. Without such a tool it prints the ticket and
+asks for the key once you have created it.
+
+The key goes to `.espec.yaml` as `flag_removal`, under `follow_ups`, and into the release note. A
+flag the tech proposal says stays for good (a switch operations keep) gets no ticket: the reason is
+recorded as `flag_kept`. A change that only uses a flag another ticket created leaves nothing, and
+`feature_flags.removal_ticket: disabled` turns the ticket off for the project.
+
+The removal waits until the flag is on for everyone and for every ticket that shares it.
+[Archive clean](09-archive-clean.md) names the ticket when it records that the change went live.
+
 ### The decision log
 
 Before the folder moves, the command copies the change's technology decisions to
@@ -142,10 +161,12 @@ stays in the archived `tech-proposal.md`; the log is what the next proposal read
 
 It starts from the `## Release note` section of `pull-request.md` and updates it for anything that
 changed since: what shipped, which capabilities changed (added, modified, removed requirements by
-name), what was deferred and why, who accepted the result, where it is live, and a "To check after release" list with
-each success metric, its date and who reads it. Paste it as the closing comment on the ticket and move the ticket
-to Done. When Copilot can reach the ticket and you ask, it posts the comment and transitions the
-ticket; it never does so unasked.
+name), what was deferred and why, who accepted the result, where it is live, the ticket that removes the
+feature flag, and a "To check after release" list with
+each success metric, its date and who reads it. Paste it as the closing comment on the ticket. When
+Copilot can reach the ticket and you ask, it posts the comment; it never does so unasked. The move
+to **Done / Released** it makes on its own, after a move to **Accepted / Ready for release** when it
+recorded the acceptance and the ticket was not there yet. With `tickets.move: disabled` it prints the move and you make it.
 
 ### Commit
 
@@ -166,9 +187,9 @@ delta did, nothing more. Merge.
 - The archived folder still holds everything: `feature.md`, the proposal, the deltas, `tasks.md` with
   QA's recorded results, `pull-request.md`, any saved inspection reports, and `.espec.yaml` as the
   audit record.
-- `.espec.yaml` names who accepted the result and when, where the change is live, and the date its
-  success metrics are due.
-- The ticket's last comment is the release note, and its status is Done.
+- `.espec.yaml` names who accepted the result and when, where the change is live, the date its
+  success metrics are due, and the ticket that removes the flag the change created.
+- The ticket's last comment is the release note, and its status is Done / Released.
 
 See the main specs after archive in [examples/specs/](../../examples/README.md).
 

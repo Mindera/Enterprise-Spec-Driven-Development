@@ -85,8 +85,9 @@ Input: `${input:source:Change name, ticket key or URL, or a pasted feature defin
    - Review every `FT-n` from `feature.md` as Accepted or Overridden with a reason. Omit the section
      when there are none.
    - Rollout and migration starts from the Feature flag section of `feature.md`: the flag by name
-     (a `new` one gets its name here), what else is released behind it, and what turning it on
-     releases. Differing from the definition's answer is a Question for Product.
+     (a `new` one gets its name here), what else is released behind it, what turning it on
+     releases, and whether a flag this change creates is removed once it is on for everyone or
+     stays for good, with the reason. Differing from the definition's answer is a Question for Product.
    - Every row of the Analytics section has a home: where it is recorded, a task and a check. A
      section still In parallel is named under Risks and trade-offs.
    - The traceability table covers every `UC-n`, `EC-n` and `AC-n`. Anything that cannot be traced
@@ -126,6 +127,10 @@ Input: `${input:source:Change name, ticket key or URL, or a pasted feature defin
    unconfirmed from it, the open Questions for Product (ready to paste), and stop with:
    "Review the tech proposal. When approved, start a new chat or session and run
    `/espec:implementation <change-name>` there, so this conversation does not steer the code."
+   Then move the ticket to Tech proposal in review, as **Ticket status** in AGENTS.md says: under
+   the name `tickets.columns` in config.yaml gives it, without asking, also when this run set an
+   approved proposal back to In review. Report the move on the last line. With
+   `tickets.move: disabled`, or when no tool reaches the ticket, print the move to make instead.
 
 ## Size and dependencies
 
@@ -157,7 +162,7 @@ Read `lane:` in `.espec.yaml` (absent means standard) and follow **Lanes** in AG
   cause and the pull request in Context, what was changed in Approach. In `tasks.md`, what shipped is
   checked and what is still owed is open: the missing test, the workaround to remove, the proper
   fix. Never describe behaviour the diff does not show. Skip step 3. Set `status: implemented` when
-  every task is checked, otherwise `in-progress`.
+  every task is checked, otherwise `in-progress`. This run does not move the ticket.
 - You never pick a lane. When a standard change meets every condition of the small lane, say so once
   in the report and leave the choice to the author and the reviewer.
 
