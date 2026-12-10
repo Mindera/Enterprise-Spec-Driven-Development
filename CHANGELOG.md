@@ -7,11 +7,23 @@ bumps to (see [AGENTS.md](AGENTS.md)). When a version is merged to `main`, the r
 To move a project to a version, check it out in the toolkit clone and run `espec update`:
 
 ```bash
-git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.37
+git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.38
 ~/espec/bin/espec update /path/to/your/repo
 ```
 
 Entries marked **Action** need something done in projects that update.
+
+## v1.0.38 (2026-12-10)
+
+- **`/espec:review` offers to install DiffCompass.** When `review.tool` is `diffcompass` and the
+  command is not on the machine, the review used to point to the DiffCompass README and stop. It now
+  shows the install command for the machine (macOS and Linux, or Windows PowerShell), asks, and on a
+  yes runs it, checks it with `diffcompass doctor` and carries on with the review. When the new
+  command is not on the PATH yet, it uses `~/.local/bin/diffcompass` for that review on macOS and
+  Linux, and asks for a new terminal on Windows.
+- **Nothing is installed without a yes.** On a no, or in a chat that cannot run commands, the review
+  leaves the command with the reviewer and points to the manual review. A `diffcompass doctor` that
+  fails on an installed DiffCompass still shows its output and stops.
 
 ## v1.0.37 (2026-12-10)
 

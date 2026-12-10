@@ -20,7 +20,8 @@ happens in the pull request.
 - The pull request body is `pull-request.md`, not a hand-written summary. If it is not, ask the
   author to regenerate it: the description is the review's map.
 - With DiffCompass: it is installed (`diffcompass doctor`) and `.diffcompass.json` is at the
-  repository root. Without it: `review.tool: none` in `config.yaml`, and the manual path below.
+  repository root. When it is not installed, `/espec-review` offers to install it. Without it:
+  `review.tool: none` in `config.yaml`, and the manual path below.
 
 ## Run it
 
@@ -49,8 +50,9 @@ With DiffCompass, in Copilot Chat:
 /espec-review 1234
 ```
 
-It checks that `pull-request.md` is complete and matches the pull request body, compares the ticket
-with `feature.md` when it can reach it, then runs
+When DiffCompass is not installed, it shows the install command and offers to run it; say yes and
+the review carries on. It checks that `pull-request.md` is complete and matches the pull request body,
+compares the ticket with `feature.md` when it can reach it, then runs
 `diffcompass pr 1234 --open`; you can also run that command yourself. The tour opens in a local
 browser. `.diffcompass.json` tells its agent to read the change folder
 before explaining code, to order the tour by **How to review**, and to flag: code that differs from
@@ -101,4 +103,4 @@ Approve in the pull request. Merge. The change is at `implemented` on `main`.
 | Reviewers skip the description and start in the diff | Habit | Make the first pass a checklist item in the pull request template. The description is the shortest path to the risky code |
 | `pull-request.md` is stale against the last commits | Edited by hand, or commits after it was written | Author re-runs `/espec-implementation` and asks for the description again |
 | QA lines say Pass with no environment or date | QA edited by hand | Ask for the environment and date on each `Q.n` line; the archive carries them as evidence |
-| DiffCompass will not install or start | Not on PATH, or the GitHub CLI not signed in for `diffcompass update` | Run `diffcompass doctor` and follow it; the installer falls back to a plain download. Until then set `review.tool: none` and use the manual path |
+| DiffCompass will not install or start | Not on PATH, or the GitHub CLI not signed in for `diffcompass update` | Say yes when `/espec-review` offers to install it, or run the install command from its README. Then run `diffcompass doctor` and follow it; the installer falls back to a plain download. Until then set `review.tool: none` and use the manual path |
