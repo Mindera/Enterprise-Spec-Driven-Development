@@ -53,7 +53,10 @@ Input: `${input:change:Change name under espec/changes/ (leave empty to pick fro
    is addressed somewhere in the proposal: non-functional requirements, rollout, test strategy or
    architecture. One with no home is blocking. So is a row of the Analytics section with no task and
    no check. Rollout and migration names the flag of the Feature flag section, or no flag when the
-   definition asks for none: a difference the proposal does not explain is blocking.
+   definition asks for none: a difference the proposal does not explain is blocking. Every `SM-n`
+   and `GM-n` can be read on its date, as the tech proposal rules in AGENTS.md say: a Source nothing
+   produces, a baseline nobody reads before release, or experiment groups the Rollout does not name
+   is blocking.
 
 8. **Check the specs.** Every acceptance criterion maps to at least one scenario. Scenarios use
    `#### Scenario:` and are testable. MODIFIED blocks are whole. Existing capability paths under

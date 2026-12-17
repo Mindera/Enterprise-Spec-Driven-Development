@@ -37,8 +37,9 @@ Input: `${input:scope:Capability name to limit the run, or leave empty for all s
    - Archived change folders older than `archive.clean.prune_archived_changes_older_than_days` when
      that setting is greater than zero. List them for pruning; keep their spec effects.
    - Archived changes whose `.espec.yaml` has a `metrics_review_due` of today or earlier and no
-     `metrics_reviewed`. List each with its ticket, the product owner and the items under Success
-     metrics in its `feature.md`. Never list one of these for pruning.
+     `metrics_reviewed`. List each with its ticket, the product owner and every `SM-n` and `GM-n`
+     in its `feature.md` with its target or limit and its Source (`espec/bin/espec metrics
+     <change-name>` prints them). Never list one of these for pruning.
    - Archived changes, not cancelled, whose `tech-proposal.md` has a `D-n` or an overridden `FT-n`
      with no row in `espec/decisions.md`. List the rows you would add.
    - Archived changes whose `rollout` is `pending`, `partial` or `withdrawn`. List each with its
@@ -60,9 +61,11 @@ Input: `${input:scope:Capability name to limit the run, or leave empty for all s
      `espec/templates/decisions.md` when it is missing. Set the Status of a purged capability's rows
      to Retired, and of a reverted change's rows to Reverted. Never delete a row.
    - Metrics: for each change the user gives an outcome for, set `metrics_reviewed: YYYY-MM-DD` and
-     `metrics_outcome` (met, partly met, not met or not measured, with the numbers read) in its
-     archived `.espec.yaml`, and print a comment for the ticket: each metric, the number, the
-     outcome, and for a metric that was not met the question of what follows. Without an answer,
+     `metrics_outcome` in its archived `.espec.yaml`, one result per id with the number read
+     (`SM-1 met (64%), SM-2 not met (9 a month), GM-1 held`: met, not met or not measured for an
+     `SM-n`, held or breached for a `GM-n`, per group when there was an experiment), and print a
+     comment for the ticket: each metric, the number, the outcome, and for a metric that was not met
+     or a guardrail that was breached the question of what follows. Without an answer,
      change nothing: the change is listed again on the next run.
    - Rollout: for each change the user says where it stands now, set `rollout` and `rollout_note` in
      its archived `.espec.yaml`. One that is now `live` and has a `flag_removal` ticket: say that

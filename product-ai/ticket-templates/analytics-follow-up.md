@@ -20,14 +20,15 @@ set. Link it to the feature's ticket.
 **Feature:** <ticket key or URL> · **Requested by:** <product owner> · **For:** <the Analytics team>
 
 ## What we need to learn
-<!-- The success metrics of the feature definition, copied: the number, by when, who reads it. -->
+<!-- The success metrics (SM-n) and guardrail metrics (GM-n) of the feature definition, copied: measure, target or limit, when it is read, who reads it. -->
 
 ## What users will do
 <!-- One line per use case: its UC-n, the actor and the outcome. -->
 
 ## What we ask
-- What must be measured to read each success metric, when it is recorded and with which details.
-- Where the numbers will be read, and from when.
+- What must be measured to read each SM-n and GM-n, when it is recorded and with which details.
+- Where the numbers will be read, and from when: the Source of each metric.
+- How the groups of the experiment are told apart in the numbers, when there is one.
 - Whether a baseline is needed before release.
 
 ## Done when
@@ -52,7 +53,7 @@ When the Analytics team has answered, product copies the answer in and sets the 
 
 | What is measured | Recorded when | With which details | Feeds |
 |------------------|---------------|--------------------|-------|
-| An export is requested | The user chooses Export CSV | Number of invoices, saved view or not, role | Success metric 1 |
+| An export is requested | The user chooses Export CSV | Number of invoices, saved view or not, role | SM-1 |
 
 Where the numbers are read: the "Invoices" product dashboard, from the release date. Baseline before
 release: no.

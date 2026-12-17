@@ -207,6 +207,39 @@ sed 's/^  removal_ticket: enabled/  removal_ticket: disabled/' config.bak > espe
 mv config.bak espec/config.yaml
 mv "$FD.bak" "$FD"
 
+# Success metrics are written so an automation can read them after release. The worked example passes,
+# and espec metrics prints them as JSON, for an active change and for an archived one by its short name.
+./espec/bin/espec validate | grep -F 'feature.md: Success metrics can be read by an automation' >/dev/null
+out=$(./espec/bin/espec metrics bill-142-invoice-csv-export)
+for want in '"id": "SM-1"' '"target": ">= 60%"' '"id": "GM-1"' '"must_stay": "<= 1.5s"' \
+    '"design": "Staged rollout"' '"feature_flag_required": "Yes"' '"kpi": "Support contacts per 100 active organisations"'; do
+  printf '%s\n' "$out" | grep -F "$want" >/dev/null || { echo "espec metrics lacks $want"; exit 1; }
+done
+if command -v python3 >/dev/null 2>&1; then printf '%s\n' "$out" | python3 -c 'import json, sys; json.load(sys.stdin)'; fi
+mkdir -p espec/changes/archive
+cp -R espec/changes/bill-142-invoice-csv-export espec/changes/archive/2026-12-01-bill-142-invoice-csv-export
+printf 'released: 2026-12-01\nmetrics_review_due: 2027-03-31\n' >> espec/changes/archive/2026-12-01-bill-142-invoice-csv-export/.espec.yaml
+rm -rf espec/changes/bill-142-invoice-csv-export
+./espec/bin/espec metrics bill-142-invoice-csv-export | grep -F '"released": "2026-12-01"' >/dev/null \
+  || { echo "espec metrics did not read the archived change"; exit 1; }
+mv espec/changes/archive/2026-12-01-bill-142-invoice-csv-export espec/changes/bill-142-invoice-csv-export
+# A metric an automation cannot read fails validate and espec metrics, which names it.
+cp "$FD" "$FD.bak"
+sed -e 's/^- \*\*Target:\*\* >= 60%/- **Target:** sixty percent/' -e 's/^- \*\*Required:\*\* Yes/- **Required:** No/' "$FD.bak" > "$FD"
+if out=$(./espec/bin/espec validate); then echo "expected validate to fail on a target that is not a comparison"; exit 1; fi
+printf '%s\n' "$out" | grep -F "SM-1: Target 'sixty percent' is not a comparison" >/dev/null \
+  || { echo "expected the unreadable target to be named"; exit 1; }
+printf '%s\n' "$out" | grep -F 'Experiment: a staged rollout needs Feature flag Required: Yes' >/dev/null \
+  || { echo "expected a staged rollout without a flag to be named"; exit 1; }
+if err=$(./espec/bin/espec metrics bill-142-invoice-csv-export 2>&1 >/dev/null); then echo "expected espec metrics to fail"; exit 1; fi
+printf '%s\n' "$err" | grep -F "bill-142-invoice-csv-export: SM-1: Target 'sixty percent'" >/dev/null \
+  || { echo "expected espec metrics to name the unreadable target"; exit 1; }
+# Free-text metrics, written before the format, are a warning.
+awk '/^## Success metrics/ { print; print ""; print "- 60% of finance users export within 60 days."; skip = 1; next }
+     /^## / { skip = 0 } !skip' "$FD.bak" > "$FD"
+./espec/bin/espec validate | grep -F "'## Success metrics' has no '### SM-n' entries" >/dev/null
+mv "$FD.bak" "$FD"
+
 # After the archive the main specs hold the delta's text, which counts as already applied.
 rm -rf espec/specs/*
 cp -R "$ROOT/examples/specs/." espec/specs/

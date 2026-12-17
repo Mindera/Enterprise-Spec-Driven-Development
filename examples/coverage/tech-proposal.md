@@ -1,8 +1,8 @@
 ## Coverage: tech proposal versus feature definition
 
-**Change:** `espec/changes/bill-142-invoice-csv-export/` · **Match:** 13 of 13 product ids covered (100%), 0 partial, 0 missing · Constraints, metrics, UI design, flag, analytics and forced notes: 17 of 19 addressed
+**Change:** `espec/changes/bill-142-invoice-csv-export/` · **Match:** 13 of 13 product ids covered (100%), 0 partial, 0 missing · Constraints, metrics, UI design, flag, analytics and forced notes: 21 of 21 addressed
 
-Re-read from disk after writing: `feature.md` (3 UC, 9 EC, 13 AC, 7 constraints, the feature flag, 5 success metrics,
+Re-read from disk after writing: `feature.md` (3 UC, 9 EC, 13 AC, 7 constraints, the feature flag, 4 success metrics and 3 guardrails,
 no Analytics section, 1 FT),
 `specs/invoice-export/spec.md` (7 ADDED requirements, 23 scenarios), `specs/invoice-list/spec.md` (1 MODIFIED
 requirement, 4 scenarios), `tasks.md` (24 tasks, Q.1 to Q.16). Every scenario and task named below exists under
@@ -34,11 +34,13 @@ that name.
 | Constraint: language (English headings) | invoice-export › Export file contents › Columns and header row; task 2.3; Q.12 | Addressed |
 | Constraint: timing (Q4 2026 train, code freeze 5 December) | Rollout and migration › Timing: the design-partner step lands before 21 November so the general step clears the freeze | Addressed |
 | Feature flag: required, new, turned on in three steps | Rollout and migration: `invoice-csv-export`, default off, internal organisation, three design partners, then everyone; tasks 1.3, 5.5 | Addressed |
-| Metric: 60% of finance users export within 60 days | Non-functional requirements › Observability: `ledgerly_invoice_export_rows_total` per organisation; task 5.1 panel | Addressed |
-| Metric: support requests for extracts drop to under 5 a month | Not measurable from the repository. Named in Rollout as a product follow-up on the ticket after one quarter | No home |
-| Metric: 95% of exports up to 2,000 rows ready in 10 s, 99% complete without error | Non-functional requirements (targets); task 5.2 alert at 5% failure rate; task 5.3 load test | Addressed |
-| Metric: zero data-residency incidents | Same evidence as the data residency constraint | Addressed |
-| Metric: both enterprise renewals sign in Q1 2027 | Out of the proposal's reach; depends on the timing constraint above | No home |
+| SM-1: export adoption, >= 60% at release + 60d | Non-functional requirements › Observability: `ledgerly_invoice_export_rows_total` per organisation feeds the "Invoices" dashboard; task 5.1 panel | Addressed |
+| SM-2: support requests for extracts, < 5 at release + 90d | Read from the support "Billing" report, which exists outside the repository; nothing to build | Addressed |
+| SM-3: exports up to 2,000 rows ready in 10 s, >= 95% at release + 30d | Non-functional requirements (targets); task 5.1 panel; task 5.3 load test | Addressed |
+| SM-4: both enterprise renewals sign by 2027-03-31 | Read from the sales "Renewals" report; rides on the timing constraint above | Addressed |
+| GM-1: invoice list p95 in close week <= 1.5s, flag off on breach | Non-functional requirements (list p95 under 400 ms); task 5.2 alert; the flag turns off without a release (Rollout) | Addressed |
+| GM-2: failed exports <= 1% | Non-functional requirements; task 5.1 panel shows the failure rate the guardrail is read from (task 5.2 alerts only above 5%) | Addressed |
+| GM-3: zero data-residency incidents, flag off on breach | Same evidence as the data residency constraint | Addressed |
 | UI design: states (empty, preparing, ready, failed, expired, limit, no permission) | invoice-export scenarios for each state; task 4.3 messages in four locales; Q.4 to Q.7, Q.13 | Addressed |
 | UI design: actions on narrow screens | invoice-list › List actions › Actions on narrow screens; tasks 4.1, 4.5 | Addressed |
 | UI design: accessibility (live regions, focus, 44 px targets) | Non-functional requirements › Accessibility; task 4.5; Q.15 | Addressed |
@@ -48,8 +50,8 @@ that name.
 
 **Judgement:** Every use case, edge case and acceptance criterion has a scenario whose THEN states the result the
 criterion asks for, a task that builds it and a QA line that checks it, so the proposal follows the definition
-rather than interpreting it. Two success metrics (support requests, renewals) are business outcomes the code
-cannot measure; they are named in Rollout as a product follow-up and are the two gaps above, both advisory. The
+rather than interpreting it. Two success metrics (SM-2 support requests, SM-4 renewals) are read from reports
+outside the product, which the definition names as their Source, so the code owes them nothing. The
 Timing bullet under Rollout and the 48-hour list window are the two fixes the inspection asked for; a reviewer
 should check that the dates in Timing match the release calendar. `FT-1` is overridden with a reason product has
 already agreed to on the ticket.

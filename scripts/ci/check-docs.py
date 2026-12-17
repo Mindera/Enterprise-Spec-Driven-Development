@@ -97,6 +97,15 @@ RULE_COPIES = {
         [AGENTS, "template/espec/templates/analytics-ticket.md",
          "product-ai/ticket-templates/analytics-follow-up.md", "product-ai/prompts/analytics-follow-up.prompt.md"],
     ),
+    "the success metrics format": (
+        ["**Objective:**", "**KPI:**", "ROI", "SM-", "GM-", "Primary", "Measure", "Source", "Baseline",
+         "Target", "Read on", "Must stay", "Watched", "If breached", "Decides on", "Ship when", "release + 60d"],
+        [AGENTS, "template/espec/templates/feature.md", "template/.github/ISSUE_TEMPLATE/feature-definition.md",
+         "product-ai/ticket-templates/jira-feature-definition.md",
+         "product-ai/ticket-templates/github-issue-feature-definition.md",
+         "product-ai/prompts/feature-definition.prompt.md", "product-ai/rovo/feature-definition-agent.md",
+         "product-ai/m365-copilot/knowledge/espec-success-metrics.md"],
+    ),
     "the flag removal ticket": (
         ["Remove feature flag:", "Remove when", "Also released behind it", "espec: no behaviour change"],
         [AGENTS, "template/espec/templates/flag-removal-ticket.md"],

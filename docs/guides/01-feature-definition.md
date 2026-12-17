@@ -39,7 +39,10 @@ sentences. The agent interviews you in rounds of at most four questions, in this
    offline, partial failure, time zones, locales, currencies, duplicates, retries, undo, what the
    user sees when something fails) and asks you to confirm or reject each one.
 5. Out of scope. It proposes nearby work that is probably excluded and asks.
-6. Constraints and success metrics.
+6. Constraints and success metrics: the objective and the KPI it feeds, the ROI, each number that
+   proves it worked (`SM-n`, one of them Primary), each number that must not get worse (`GM-n`, the
+   guardrails), and whether it runs as an A/B test, a staged rollout or a before and after
+   comparison. It never invents a number: bring today's values, or say "to measure before release".
 7. The feature flag: must this be merged before users may see it, and behind which flag.
 8. Screens, and where the designs are.
 9. Open questions, each with an owner.

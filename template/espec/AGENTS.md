@@ -207,7 +207,42 @@ line:
 - **Turned on:** <by whom, and when or on what condition>
 
 ## Success metrics
-<!-- How we will know it worked: the number, by when, and who reads it. Checked after release. -->
+<!-- How we will know it worked, written so an automation can read it after release (see Measuring
+     success). One SM-n per number that says it worked, one GM-n per number that must not get worse. -->
+**Objective:** <the business outcome this feature moves> · **KPI:** <the team or company KPI it feeds>
+
+### ROI
+- **Value:** <what the business gains, per month or per year, and the SM-n that shows it>
+- **Cost:** <what it costs to build and run, as far as product knows; or "after the assessment">
+- **Payback:** <when the value covers the cost, or "not estimated", and why>
+
+### SM-1: <name>
+- **Role:** Primary | Secondary
+- **Measure:** <what is counted, over whom: for a rate, the numerator and the denominator>
+- **Source:** <the dashboard, report or analytics event the number is read from>
+- **Baseline:** <today's value and when it was read | none, new behaviour | to measure before release>
+- **Target:** <a comparison: >= 60%>
+- **Read on:** <release + 60d | YYYY-MM-DD>
+- **Owner:** <who reads it>
+
+### GM-1: <name>
+- **Measure:** <what is counted, over whom>
+- **Source:** <where the number is read>
+- **Baseline:** <today's value and when it was read>
+- **Must stay:** <a comparison: <= 1.5s, or >= baseline - 1pt>
+- **Watched:** <release to release + 30d | release to YYYY-MM-DD>
+- **If breached:** <turn the flag off | roll back | stop the experiment | tell the owner>
+- **Owner:** <who watches it>
+
+### Experiment
+- **Design:** A/B test | Staged rollout | Before and after | None, <why>
+- **Unit:** <who is assigned to a group: user, organisation, account>
+- **Groups:** <control 50%, treatment 50%>
+- **Decides on:** <the primary SM-n>
+- **Minimum effect:** <the smallest change worth detecting: +5pt>
+- **Confidence:** <95%>
+- **Runs:** <release to release + 28d, or until each group has 2,000 users>
+- **Ship when:** <SM-1 meets its target and no GM-n is breached>
 
 ## Analytics
 <!-- Only when the analytics follow-up applies (see Analytics follow-up). Rows once it is Complete;
@@ -216,7 +251,7 @@ line:
 
 | What is measured | Recorded when | With which details | Feeds |
 |------------------|---------------|--------------------|-------|
-| <a user action or an outcome> | <the moment> | <what the numbers are split by> | <the success metric> |
+| <a user action or an outcome> | <the moment> | <what the numbers are split by> | <SM-n or GM-n> |
 
 Where the numbers are read: <the dashboard or report, and from when>. Baseline before release: <yes, with what and by when, or no>.
 
@@ -254,7 +289,8 @@ In the ticket:
 
 Rules:
 
-- Use `UC-n`, `EC-n`, `AC-n`, `FT-n` ids. They are referenced by the tech proposal, specs and tasks.
+- Use `UC-n`, `EC-n`, `AC-n`, `FT-n`, `SM-n` and `GM-n` ids. They are referenced by the tech
+  proposal, specs, tasks and the reading of the metrics after release.
 - Every use case and every edge case must be covered by at least one acceptance criterion.
 - Edge cases are mandatory. Think about: empty data, maximum sizes, concurrency, permissions, offline,
   partial failure, time zones, locales, currencies, duplicates, retries, undo, and what the user sees
@@ -262,9 +298,10 @@ Rules:
 - Out of scope is mandatory and explicit.
 - The definition is **Ready for tech proposal** when Why, What, at least one UC, edge cases, out of scope
   and acceptance criteria are present, every UC and EC maps to an AC, and open questions are either
-  answered or explicitly accepted as deferred by product. Three more things hold: the feature flag
-  question is answered, a feature with screens and no designs has a validated prototype, and the
-  analytics follow-up, where it applies, is not waiting.
+  answered or explicitly accepted as deferred by product. Four more things hold: the feature flag
+  question is answered, a feature with screens and no designs has a validated prototype, the success
+  metrics can be read by an automation (see **Measuring success**), and the analytics follow-up,
+  where it applies, is not waiting.
 
 ### Feature flag
 
@@ -326,9 +363,9 @@ When it is `enabled`:
    `analytics.template`. It creates that ticket only when a tool can and the person says yes: on
    the board in `analytics.board` (the project in `analytics.project`, as an
    `analytics.issue_type`), linked to the feature it blocks.
-2. The Analytics team answers on its ticket: what must be measured to read each success metric, when
-   it is recorded and with which details, where the numbers are read, and whether a baseline is
-   needed before release.
+2. The Analytics team answers on its ticket: what must be measured to read each `SM-n` and `GM-n`,
+   when it is recorded and with which details, where the numbers are read (the Source of each
+   metric), and whether a baseline is needed before release.
 3. Product copies the answer into `## Analytics`, one row per thing to measure, and sets it to
    **Complete**. The definition is checked again and becomes Ready for tech proposal.
 4. `/espec:inspect-feature-definition` never returns Ready while Analytics is Requested.
@@ -343,14 +380,15 @@ Analytics team something else points `analytics.template` at a file of its own; 
 **Feature:** PROJ-123 · **Requested by:** <product owner> · **For:** <the Analytics team>
 
 ## What we need to learn
-<!-- The success metrics of the feature definition, copied: the number, by when, who reads it. -->
+<!-- The success metrics (SM-n) and guardrail metrics (GM-n) of the feature definition, copied: measure, target or limit, when it is read, who reads it. -->
 
 ## What users will do
 <!-- One line per use case: its UC-n, the actor and the outcome. -->
 
 ## What we ask
-- What must be measured to read each success metric, when it is recorded and with which details.
-- Where the numbers will be read, and from when.
+- What must be measured to read each SM-n and GM-n, when it is recorded and with which details.
+- Where the numbers will be read, and from when: the Source of each metric.
+- How the groups of the experiment are told apart in the numbers, when there is one.
 - Whether a baseline is needed before release.
 
 ## Done when
@@ -374,6 +412,69 @@ A ticket can say otherwise, whatever the setting, and the ticket wins:
   split by. The tool, the library and where the call sits are hows.
 - The tech proposal gives every row a home: a task and a check, like a constraint.
 - A bug report and a small change have no follow-up unless the ticket asks for one.
+
+### Measuring success
+
+The success metrics say how product will know the feature worked, what it is worth, and what must
+not get worse while finding out. They are written so that a script can read them after release
+without anyone rewording them: the definition is the contract the reading is built against.
+
+- **Objective and KPI.** One line: the business outcome the feature moves, and the KPI it feeds.
+- **ROI.** The value expected, per month or per year, with the `SM-n` that shows it; the cost as far
+  as product knows it; and when the value covers the cost. An estimate is enough. "Not estimated"
+  needs its reason.
+- **`SM-n`, success metrics.** What is counted (Measure), where the number comes from (Source),
+  today's value (Baseline), the value that means it worked (Target), when to read it (Read on) and who
+  reads it (Owner). One is **Primary**: the one the experiment decides on and the ROI rests on.
+- **`GM-n`, guardrail metrics.** What must not go down, or up, while the feature rolls out:
+  conversion, revenue, speed, errors, support contacts, on the flows the feature touches. Each says
+  the limit (Must stay), the window it is watched in (Watched) and what happens when it is crossed
+  (If breached). A definition with none says so on one line, `**Guardrails:** none, <why>`.
+- **Experiment.** How the effect is told apart from everything else that changes at the same time:
+  an A/B test, a staged rollout, a before and after comparison, or none with the reason. An A/B test
+  or a staged rollout needs **Feature flag: Required: Yes**: the flag carries the groups.
+
+Measure, Source, the groups and the decision rule are what. The analytics tool, the query, the event
+code and how users are put into groups are how: the Analytics section and the tech proposal. A Source
+names a dashboard, a report or an analytics event the Analytics team already uses, never a table.
+
+**The format**, so a script can read it:
+
+- Each metric is a `### SM-n: <name>` or `### GM-n: <name>` heading under `## Success metrics`,
+  followed by one `- **Key:** value` line per field, the keys spelled as in the template. ROI and
+  Experiment are `### ROI` and `### Experiment` with lines of the same shape. The first line of the
+  section holds `**Objective:**` and `**KPI:**`.
+- A **Target** or a **Must stay** is a comparison: `>=`, `<=`, `>`, `<` or `=`, then a number with
+  its unit (`60%`, `1.5s`, `5`, `120 EUR`) or `baseline`, plus or minus a number with its unit:
+  `>= 60%`, `< 5`, `<= 1.5s`, `>= baseline - 1pt`. `pt` is percentage points.
+- A date is `YYYY-MM-DD` or `release + <n>d` (`w` for weeks). A window is `<date> to <date>`.
+  `release` is the day the change first reaches users outside the team: the first rollout step or the
+  start of the experiment. `/espec:archive` records it in `.espec.yaml` as `released`.
+- A **Baseline** starts with its number when there is one (`35 a month, read 2026-10-01`), or says
+  `none, new behaviour` or `to measure before release`. The last one is owed by the Analytics section
+  or the tech proposal, before the release.
+- `espec/bin/espec metrics <change-name>` prints the section as JSON, with the ticket and the
+  `released` and metrics fields of `.espec.yaml`, for an active or an archived change.
+  `espec validate` checks the format.
+
+**Reading them after release:**
+
+1. `/espec:archive` records `released`, sets `metrics_review_due` to the latest Read on, and lists
+   every `SM-n` and `GM-n` in the release note under "To check after release".
+2. Each guardrail is watched from release to the end of its window. A breach goes to its owner at
+   once, with its If breached line. Turning the flag off or rolling back is a person's decision.
+3. On each Read on, the number is read from its Source and compared with its Target. With an
+   experiment it is read per group: the result is the difference between the groups and its
+   confidence, judged by Ship when.
+4. The outcome is recorded once per change, as **Product acceptance and success metrics** says, one
+   result per id: `SM-1 met (64%), SM-2 not met (9 a month), GM-1 held`.
+
+An automation can do steps 2 to 4: a scheduled job that runs `espec metrics` on each archived change,
+maps every Source to a query of its own, and posts the comment for the ticket. The mapping from
+Source to query belongs to the job, not to the definition. What follows a metric that was not met
+stays product's decision.
+
+A bug report and a small change carry the section only when product asks for it.
 
 ## Tech proposal format (`tech-proposal.md`)
 
@@ -461,6 +562,11 @@ Rules:
   releases. A proposal that differs from the definition's answer says why, as a Question for Product.
 - Every row of the definition's **Analytics** section has a home: where it is recorded, a task and a
   check. An Analytics section still `In parallel` is named under Risks and trade-offs.
+- Every `SM-n` and `GM-n` can be read on its date: its Source exists or a task produces it, a
+  baseline marked "to measure before release" has a task that reads it before the flag turns on, and
+  an Experiment's groups are named in Rollout and migration (how users are put into them and how each
+  group shows in the numbers). A guardrail whose If breached says "turn the flag off" needs a flag
+  that can be turned off without a release.
 - Decisions list alternatives. "We always do it this way" is an alternative, not a reason.
 - The traceability table is complete: every `UC-n`, `EC-n` and `AC-n` from `feature.md` appears.
   When something cannot be traced, say so in **Questions for Product**.
@@ -710,6 +816,7 @@ scenario, task or test, or leaves a question open that product must answer. Ever
 | Every UC-n and EC-n is covered by an AC-n, and every AC-n says what it covers | ✅ | |
 | UI design is filled from the designs or from a validated prototype, or marked "not needed" with a reason | ✅ | |
 | Feature flag is answered: not required with a reason, or required with the flag and what it is shared with | ✅ | |
+| Success metrics can be read by an automation: objective, ROI, one Primary SM-n, GM-n guardrails (or "none" with why), an experiment design, each metric in the format of Measuring success | ✅ | |
 | Analytics is Complete, or "Not needed" or "In parallel" with a reason (only when the follow-up applies) | ✅ | |
 | Open questions is "None" or every question has an owner | ✅ | |
 | No how outside Forced technical notes | ✅ | |
@@ -1117,9 +1224,10 @@ accepted: 2026-11-01             # the date of the acceptance
 archived_without_acceptance: ""  # set by /espec:archive when nobody accepted, with the reason
 rollout: partial                 # set by /espec:archive: pending | partial | live | withdrawn | reverted
 rollout_note: ""                 # who has it, and what the next step waits for
-metrics_review_due: 2027-01-31   # set by /espec:archive: when the success metrics can be read
-metrics_reviewed: 2027-02-03     # set by /espec:archive-clean when the outcome is recorded
-metrics_outcome: ""              # met | partly met | not met | not measured, with the numbers read
+released: 2026-12-01             # set by /espec:archive: the day users first had it; release + <n>d counts from here
+metrics_review_due: 2027-01-31   # set by /espec:archive: the latest Read on of the SM-n
+metrics_reviewed: 2027-02-03     # set by /espec:archive-clean, or the automation, when the outcome is recorded
+metrics_outcome: ""              # one result per id: "SM-1 met (64%), SM-2 not met (9 a month), GM-1 held"
 cancelled: 2026-11-02            # set by /espec:archive when the change will not ship
 cancelled_reason: ""             # why, set together with cancelled
 ```
@@ -1257,16 +1365,20 @@ Reply "Accepted", or say which criterion is not as defined.
 
 ### Success metrics
 
-- Every item under Success metrics in `feature.md` says what number is read and by when. The product
-  owner reads it unless the item names someone else.
-- `/espec:archive` lists them in the release note under "To check after release", asks for a date the
-  definition does not give, and writes the latest of the dates to `.espec.yaml` as
-  `metrics_review_due`. A change with no metrics gets none.
-- `/espec:archive-clean` lists the archived changes whose `metrics_review_due` has passed and that
-  have no `metrics_reviewed`, and asks for the outcome of each metric: the number read, and met, not
-  met or not measured. The answer is recorded in the archived `.espec.yaml` as `metrics_reviewed` and
-  `metrics_outcome`, and printed as a comment for the ticket. A change still waiting for its review
-  is never listed for pruning.
+- Every `SM-n` and `GM-n` in `feature.md` says what is read, where, against what and when, in the
+  format of **Measuring success**. Its owner reads it.
+- `/espec:archive` records `released` in `.espec.yaml`: the day the change first reached users, or
+  the planned day while the rollout is `pending`. It lists every `SM-n` and `GM-n` in the release
+  note under "To check after release", with its target or limit and the date `release + <n>d`
+  resolves to, asks for a date the definition does not give, and writes the latest Read on to
+  `metrics_review_due`. A change with no metrics gets neither. A definition whose metrics are free
+  text, written before this format, is read as it is: archive asks for each date.
+- `/espec:archive-clean`, or an automation reading `espec metrics`, lists the archived changes whose
+  `metrics_review_due` has passed and that have no `metrics_reviewed`, and gets the outcome of each
+  metric: the number read, and met, not met or not measured for an `SM-n`, held or breached for a
+  `GM-n`, per group when there was an experiment. The answer is recorded in the archived
+  `.espec.yaml` as `metrics_reviewed` and `metrics_outcome`, one result per id, and printed as a
+  comment for the ticket. A change still waiting for its review is never listed for pruning.
 - A metric that was not met is a product decision, not a defect. The comment asks product what
   follows: nothing, a new ticket, or a rollback.
 
@@ -1430,8 +1542,8 @@ reach: one line per technology decision, written at archive.
 8. A change that will not ship is cancelled instead of archived: set `status: cancelled`, `cancelled`
    and `cancelled_reason` in `.espec.yaml`, skip the spec sync, move the folder as in rule 6, and
    write a note for the ticket saying what was cancelled and why. Its deltas are never applied.
-9. Before moving the folder, record the acceptance of the result and the date its success metrics are
-   due, as **Product acceptance and success metrics** says. Never record an acceptance nobody gave.
+9. Before moving the folder, record the acceptance of the result, the release date and the date its
+   success metrics are due, as **Product acceptance and success metrics** says. Never record an acceptance nobody gave.
 10. Record where the change is live as `rollout` and `rollout_note`, as **Merged, live and rolled
     back** says. A change whose code was reverted is not archived as shipped: follow **Rolling back**.
 11. Add the change's decisions to `espec/decisions.md`, as **Decision log** says.

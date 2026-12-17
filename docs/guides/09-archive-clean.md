@@ -66,10 +66,11 @@ without scenarios, and archived change folders older than
 
 It lists one more thing, which is about outcomes, not specs: the archived changes whose
 `metrics_review_due` has passed and that have no `metrics_reviewed` yet, each with its ticket, its
-product owner and the success metrics from its `feature.md`. Take that list to product. For every
-change you bring back numbers for, the command records `metrics_reviewed` and `metrics_outcome` (met,
-partly met, not met or not measured) in the archived `.espec.yaml` and prints a comment for the
-ticket. It never fills in a number itself, and a change still waiting for its review is never listed
+product owner and the `SM-n` and `GM-n` from its `feature.md`, with their targets, limits and
+sources. Take that list to product, or let an automation that runs `espec metrics` read the numbers.
+For every change you bring back numbers for, the command records `metrics_reviewed` and
+`metrics_outcome`, one result per id (met, not met or not measured for an `SM-n`, held or breached
+for a `GM-n`), in the archived `.espec.yaml` and prints a comment for the ticket. It never fills in a number itself, and a change still waiting for its review is never listed
 for pruning. A metric that was not met is a product decision, not a defect: the comment asks what
 follows.
 

@@ -53,6 +53,8 @@ Usage: espec.ps1 <command> [arguments]
   doctor [dir]               Check that a project is set up: the files espec needs, project.md and config.yaml
                              filled in, the validate workflow, CODEOWNERS
   validate [name] [dir]      Check one change, or every active change, plus the main specs
+  metrics <name> [dir]       Print the Success metrics of an active or archived change as JSON, for an automation
+                             that reads them after release; exits 1, naming each problem, when one cannot be read
   stamp <name> [--rebase] [dir]
                              Record in each MODIFIED and REMOVED requirement of a change the version of the main
                              spec it was written against. --rebase re-records requirements whose main spec changed.
@@ -617,7 +619,7 @@ function Test-Feature([string]$Change, [string]$Dir) {
     $forced = @(Get-Section $lines '## Forced technical notes') -join "`n"
     Assert-Check ($forced.Contains($WarnSign)) 'feature.md: Forced technical notes carry the warning marker'
   }
-  if ($full) { Test-FlagAndAnalytics $lines $Dir }
+  if ($full) { Test-FlagAndAnalytics $lines $Dir; Test-Metrics $lines }
   $left = @(Get-Placeholders $lines)
   if ($left.Count -eq 0) { Add-Pass 'feature.md: no template placeholders left' }
   else { foreach ($p in $left) { Add-Fail "feature.md: placeholder: $p" } }
@@ -1055,6 +1057,201 @@ function Invoke-Validate([string[]]$Arguments) {
   if ($script:Fails -gt 0) { exit 1 }
 }
 
+# ---------------------------------------------------------------- success metrics
+
+# The Success metrics section of a feature.md, as AGENTS.md "Measuring success" defines it. Read-Metrics
+# returns it as an object; Get-MetricsProblems names what an automation could not read, one problem a
+# line; Get-MetricsJson prints it as JSON. Same rules and messages as bin/espec.
+$MiddleDot = [string][char]0x00B7
+$MetricsCmp = '^(>=|<=|>|<|=)[ \t]*(baseline|[+-]?[0-9.])'
+$MetricsDate = '(release([ \t]*[+][ \t]*[0-9]+[ \t]*[dw])?|[0-9]{4}-[0-9]{2}-[0-9]{2})'
+$MetricsDateRe = '^' + $MetricsDate + '$'
+$MetricsWindowRe = '^' + $MetricsDate + '[ \t]+to[ \t]+' + $MetricsDate + '$'
+
+function Get-TrimmedField([string]$Text) { return $Text.Trim([char[]]@(' ', "`t", '`')) }
+
+function Read-Metrics([string[]]$Lines) {
+  $m = [pscustomobject]@{ Objective = ''; Kpi = ''; HasGuardrailsNone = $false; GuardrailsNone = ''; Blocks = @() }
+  $otext = ''; $cont = ''; $on = $false; $inComment = $false; $block = $null; $lastKey = ''
+  foreach ($l in $Lines) {
+    if ($l -cmatch '^## ') { $on = ($l.TrimEnd() -ceq '## Success metrics'); continue }
+    if (-not $on) { continue }
+    if ($inComment) { if ($l.Contains('-->')) { $inComment = $false }; continue }
+    if ($l -cmatch '^[ \t]*<!--') { if (-not $l.Contains('-->')) { $inComment = $true }; continue }
+    if ($l -cmatch '^[ \t]*$') { $cont = ''; continue }
+    if ($l -cmatch '^### ') {
+      $cont = ''; $h = $l.Substring(4).TrimEnd()
+      $block = [pscustomobject]@{ Id = $h; Name = ''; Kind = '?'; Fields = [ordered]@{} }
+      if ($h -cmatch '^([SG]M-[0-9]+):[ \t]*(.*)$') { $block.Id = $Matches[1]; $block.Name = $Matches[2]; $block.Kind = $h.Substring(0, 2) }
+      elseif ($h -ceq 'ROI') { $block.Kind = 'ROI' }
+      elseif ($h -ceq 'Experiment') { $block.Kind = 'EX' }
+      $m.Blocks += $block
+      continue
+    }
+    if ($null -eq $block -and $l.Contains('**Objective:**')) { $otext = $l; $cont = 'obj'; continue }
+    if ($l.StartsWith('**Guardrails:**', [System.StringComparison]::Ordinal)) {
+      $m.GuardrailsNone = Get-TrimmedField $l.Substring(15); $m.HasGuardrailsNone = $true; $cont = 'g'; continue
+    }
+    if ($null -ne $block -and $l -cmatch '^[ \t]*- \*\*([^*]+):\*\*(.*)$') {
+      $lastKey = $Matches[1]
+      if (-not $block.Fields.Contains($lastKey)) { $block.Fields[$lastKey] = Get-TrimmedField $Matches[2] }
+      $cont = 'kv'; continue
+    }
+    if ($l -cmatch '^[ \t]*- ') { $cont = ''; continue }
+    # A wrapped line continues the field above it.
+    if ($cont -ceq 'kv') { $block.Fields[$lastKey] = $block.Fields[$lastKey] + ' ' + (Get-TrimmedField $l) }
+    elseif ($cont -ceq 'obj') { $otext = $otext + ' ' + (Get-TrimmedField $l) }
+    elseif ($cont -ceq 'g') { $m.GuardrailsNone = $m.GuardrailsNone + ' ' + (Get-TrimmedField $l) }
+  }
+  if ($otext) {
+    $t = $otext; $k = $t.IndexOf('**KPI:**', [System.StringComparison]::Ordinal)
+    if ($k -ge 0) { $m.Kpi = Get-TrimmedField $t.Substring($k + 8); $t = $t.Substring(0, $k) }
+    $t = $t.Substring($t.IndexOf('**Objective:**', [System.StringComparison]::Ordinal) + 14)
+    $m.Objective = Get-TrimmedField ($t -replace ('[ \t]*' + $MiddleDot + '[ \t]*$'), '')
+  }
+  return $m
+}
+
+function Get-MetricsField($Block, [string]$Key) { if ($Block.Fields.Contains($Key)) { return [string]$Block.Fields[$Key] }; return '' }
+function Get-MissingFields($Block, [string[]]$Keys, [string]$Label) {
+  return @($Keys | Where-Object { -not (Get-MetricsField $Block $_) } | ForEach-Object { "${Label}: no **$($_):** line" })
+}
+# Yes or No from the Feature flag section, empty when it does not say.
+function Get-FlagRequired([string[]]$Lines) {
+  foreach ($l in @(Get-Section $Lines '## Feature flag')) { if ($l -cmatch '\*\*Required:\*\*[ \t]*(Yes|No)') { return $Matches[1] } }
+  return ''
+}
+function Test-HasMetricIds([string[]]$Lines) { return (@(Get-Section $Lines '## Success metrics' | Where-Object { $_ -cmatch '^### SM-[0-9]' }).Count -gt 0) }
+
+function Get-MetricsProblems($M, [string]$Flag) {
+  $p = @()
+  $roi = @($M.Blocks | Where-Object { $_.Kind -ceq 'ROI' } | Select-Object -Last 1)
+  $ex = @($M.Blocks | Where-Object { $_.Kind -ceq 'EX' } | Select-Object -Last 1)
+  $sms = @($M.Blocks | Where-Object { $_.Kind -ceq 'SM' })
+  $gms = @($M.Blocks | Where-Object { $_.Kind -ceq 'GM' })
+  if (-not $M.Objective) { $p += 'no **Objective:** line' }
+  if (-not $M.Kpi) { $p += 'no **KPI:** on the Objective line' }
+  if ($roi.Count -eq 0) { $p += 'no ### ROI' } else { $p += @(Get-MissingFields $roi[0] @('Value', 'Cost', 'Payback') 'ROI') }
+  $seen = @{}; $prim = 0
+  foreach ($b in $M.Blocks) {
+    if (@('SM', 'GM') -ccontains $b.Kind) {
+      if ($seen.ContainsKey($b.Id)) { $p += "$($b.Id): appears twice" } else { $seen[$b.Id] = $true }
+    }
+    if ($b.Kind -ceq 'SM') {
+      $p += @(Get-MissingFields $b @('Role', 'Measure', 'Source', 'Baseline', 'Target', 'Read on', 'Owner') $b.Id)
+      $r = Get-MetricsField $b 'Role'
+      if ($r -ceq 'Primary') { $prim++ } elseif ($r -and $r -cne 'Secondary') { $p += "$($b.Id): Role is Primary or Secondary, not '$r'" }
+      $t = Get-MetricsField $b 'Target'; if ($t -and $t -cnotmatch $MetricsCmp) { $p += "$($b.Id): Target '$t' is not a comparison such as >= 60%" }
+      $t = Get-MetricsField $b 'Read on'; if ($t -and $t -cnotmatch $MetricsDateRe) { $p += "$($b.Id): Read on '$t' is not a date such as release + 60d or 2027-03-31" }
+    } elseif ($b.Kind -ceq 'GM') {
+      $p += @(Get-MissingFields $b @('Measure', 'Source', 'Baseline', 'Must stay', 'Watched', 'If breached', 'Owner') $b.Id)
+      $t = Get-MetricsField $b 'Must stay'; if ($t -and $t -cnotmatch $MetricsCmp) { $p += "$($b.Id): Must stay '$t' is not a comparison such as <= 1.5s" }
+      $t = Get-MetricsField $b 'Watched'; if ($t -and $t -cnotmatch $MetricsWindowRe) { $p += "$($b.Id): Watched '$t' is not a window such as release to release + 30d" }
+    }
+  }
+  if ($sms.Count -eq 0) { $p += 'no ### SM-n: nothing says the feature worked' }
+  elseif ($prim -ne 1) { $p += "exactly one SM-n has Role: Primary, found $prim" }
+  if ($gms.Count -eq 0 -and -not $M.HasGuardrailsNone) { $p += 'no ### GM-n guardrail, and no **Guardrails:** none line with the reason' }
+  if ($ex.Count -eq 0) { $p += 'no ### Experiment'; return $p }
+  $dsg = Get-MetricsField $ex[0] 'Design'
+  if (-not $dsg) { $p += 'Experiment: no **Design:** line' }
+  elseif ($dsg -cmatch '^(A/B test|Staged rollout)') {
+    $p += @(Get-MissingFields $ex[0] @('Unit', 'Groups', 'Decides on', 'Runs', 'Ship when') 'Experiment')
+    if ($dsg -cmatch '^A/B') { $p += @(Get-MissingFields $ex[0] @('Minimum effect', 'Confidence') 'Experiment') }
+    if ($Flag -ceq 'No') { $p += "Experiment: $(if ($dsg -cmatch '^A') { 'an A/B test' } else { 'a staged rollout' }) needs Feature flag Required: Yes" }
+    $dn = Get-MetricsField $ex[0] 'Decides on'
+    if ($dn) {
+      if ($dn -cmatch 'SM-[0-9]+') {
+        $x = $Matches[0]
+        if (@($sms | Where-Object { $_.Id -ceq $x }).Count -eq 0) { $p += "Experiment: Decides on $x, which is not an SM-n of this section" }
+      } else { $p += 'Experiment: Decides on names no SM-n' }
+    }
+  } elseif ($dsg -cnotmatch '^(Before and after|None)') { $p += "Experiment: Design is A/B test, Staged rollout, Before and after or None, not '$dsg'" }
+  return $p
+}
+
+function ConvertTo-JsonText([string]$Text) { return '"' + $Text.Replace('\', '\\').Replace('"', '\"').Replace("`t", ' ') + '"' }
+function Get-JsonKey([string]$Key) { return ($Key.ToLowerInvariant() -replace '[^a-z0-9]+', '_').Trim('_') }
+function ConvertTo-JsonBlock($Block, [string]$Pre) {
+  $parts = @(); if ($Pre) { $parts += $Pre }
+  foreach ($k in $Block.Fields.Keys) { $parts += (ConvertTo-JsonText (Get-JsonKey $k)) + ': ' + (ConvertTo-JsonText ([string]$Block.Fields[$k])) }
+  return '{' + ($parts -join ', ') + '}'
+}
+function Get-MetricsJson($M, $Head) {
+  $nl = "`n"; $out = '{' + $nl
+  foreach ($k in $Head.Keys) { $out += '  ' + (ConvertTo-JsonText $k) + ': ' + (ConvertTo-JsonText ([string]$Head[$k])) + ',' + $nl }
+  $out += '  "objective": ' + (ConvertTo-JsonText $M.Objective) + ',' + $nl
+  $out += '  "kpi": ' + (ConvertTo-JsonText $M.Kpi) + ',' + $nl
+  if ($M.HasGuardrailsNone) { $out += '  "guardrails_none": ' + (ConvertTo-JsonText $M.GuardrailsNone) + ',' + $nl }
+  $roi = @($M.Blocks | Where-Object { $_.Kind -ceq 'ROI' } | Select-Object -Last 1)
+  $out += '  "roi": ' + $(if ($roi.Count) { ConvertTo-JsonBlock $roi[0] '' } else { 'null' }) + ',' + $nl
+  foreach ($pair in @(@('SM', 'metrics'), @('GM', 'guardrails'))) {
+    $items = @($M.Blocks | Where-Object { $_.Kind -ceq $pair[0] } | ForEach-Object {
+      '    ' + (ConvertTo-JsonBlock $_ ('"id": ' + (ConvertTo-JsonText $_.Id) + ', "name": ' + (ConvertTo-JsonText $_.Name)))
+    })
+    if ($items.Count) { $out += '  "' + $pair[1] + '": [' + $nl + ($items -join (',' + $nl)) + $nl + '  ],' + $nl }
+    else { $out += '  "' + $pair[1] + '": [],' + $nl }
+  }
+  $ex = @($M.Blocks | Where-Object { $_.Kind -ceq 'EX' } | Select-Object -Last 1)
+  $out += '  "experiment": ' + $(if ($ex.Count) { ConvertTo-JsonBlock $ex[0] '' } else { 'null' }) + $nl + '}'
+  return $out
+}
+
+# A feature in the standard lane says how it will be measured after release, in the format an
+# automation reads. Free text, written before that format, is a warning; a broken format is a failure.
+function Test-Metrics([string[]]$Lines) {
+  if (@($Lines | Where-Object { $_.TrimEnd() -ceq '## Success metrics' }).Count -eq 0) {
+    Add-Warning "feature.md: no '## Success metrics': nothing says how anyone will know it worked (AGENTS.md, Measuring success)"
+  } elseif (-not (Test-HasMetricIds $Lines)) {
+    Add-Warning "feature.md: '## Success metrics' has no '### SM-n' entries: an automation cannot read it after release (AGENTS.md, Measuring success)"
+  } else {
+    $p = @(Get-MetricsProblems (Read-Metrics $Lines) (Get-FlagRequired $Lines))
+    if ($p.Count -eq 0) { Add-Pass 'feature.md: Success metrics can be read by an automation' }
+    else { foreach ($x in $p) { Add-Fail "feature.md: Success metrics: $x" } }
+  }
+}
+
+# The folder of an active or archived change, empty when there is none.
+function Find-Change([string]$Dir, [string]$Name) {
+  $active = Join-Path $Dir "espec/changes/$Name"
+  if ($Name -ne 'archive' -and (Test-Path -LiteralPath $active -PathType Container)) { return $active }
+  $archive = Join-Path $Dir 'espec/changes/archive'
+  if (Test-Path -LiteralPath (Join-Path $archive $Name) -PathType Container) { return (Join-Path $archive $Name) }
+  if (Test-Path -LiteralPath $archive -PathType Container) {
+    $hit = @(Get-ChildItem -LiteralPath $archive -Directory | Where-Object { $_.Name.EndsWith('-' + $Name, [System.StringComparison]::Ordinal) } | Sort-Object Name | Select-Object -First 1)
+    if ($hit.Count) { return $hit[0].FullName }
+  }
+  return ''
+}
+
+function Invoke-Metrics([string[]]$Arguments) {
+  $name = ''; $dir = '.'
+  if ($Arguments.Count -ge 2) { $name = $Arguments[0]; $dir = $Arguments[1] } elseif ($Arguments.Count -eq 1) { $name = $Arguments[0] }
+  if (-not $name) { Fail 'usage: espec.ps1 metrics <change-name> [dir]' }
+  Require-Project $dir
+  $c = Find-Change $dir $name
+  if (-not $c) { Fail "change not found: $name (looked in espec/changes and espec/changes/archive)" }
+  $f = Join-Path $c 'feature.md'; $meta = Join-Path $c '.espec.yaml'
+  if (-not (Test-Path -LiteralPath $f -PathType Leaf)) { Fail "$c has no feature.md" }
+  $lines = @(Get-Lines $f)
+  $head = [ordered]@{ change = (Split-Path -Leaf $c) }
+  foreach ($pair in @(@('ticket', 'ticket'), @('title', 'title'), @('status', 'status'), @('released', 'released'),
+      @('metrics_review_due', 'metrics_review_due'), @('metrics_reviewed', 'metrics_reviewed'), @('metrics_outcome', 'metrics_outcome'))) {
+    $v = Get-YamlValue $meta $pair[0]
+    if ($v.Length -ge 2 -and $v.StartsWith('"') -and $v.EndsWith('"')) { $v = $v.Substring(1, $v.Length - 2) }
+    $head[$pair[1]] = $v
+  }
+  $flag = Get-FlagRequired $lines
+  $head['feature_flag_required'] = $flag
+  $m = Read-Metrics $lines
+  Write-Output (Get-MetricsJson $m $head)
+  if (-not (Test-HasMetricIds $lines)) { $p = @("'## Success metrics' has no '### SM-n' entries") } else { $p = @(Get-MetricsProblems $m $flag) }
+  if ($p.Count -gt 0) {
+    foreach ($x in $p) { [Console]::Error.WriteLine("$(Split-Path -Leaf $c): $x") }
+    exit 1
+  }
+}
+
 # ---------------------------------------------------------------- repos (spec hub)
 
 # Entries of the top-level repos: list in config.yaml, as objects with Name, Url and Branch.
@@ -1155,6 +1352,7 @@ switch ($Command.ToLowerInvariant()) {
   'list'     { Invoke-List (Get-FirstOrDot $arguments) }
   'doctor'   { Invoke-Doctor (Get-FirstOrDot $arguments) }
   'validate' { Invoke-Validate $arguments }
+  'metrics'  { Invoke-Metrics $arguments }
   'stamp'    { Invoke-Stamp $arguments }
   'repos'    { Invoke-Repos $arguments }
   'version'  { Invoke-Version (Get-FirstOrDot $arguments) }

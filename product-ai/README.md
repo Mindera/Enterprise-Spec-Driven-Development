@@ -43,7 +43,11 @@ you state a solution they ask you to rephrase it as an outcome, and if you insis
 
 1. Open the agent and say "Define a new feature with me". Answer the questions. Insist on edge cases.
    It always asks whether the feature, or the epic it belongs to, is released behind a feature flag,
-   and which one. Answer it: "No" is fine, with the reason.
+   and which one. Answer it: "No" is fine, with the reason. It also asks how you will know it
+   worked: the business outcome and the KPI it feeds, the expected return, each number that proves
+   it (`SM-n`) with its baseline, target and date, each number that must not get worse (`GM-n`,
+   the guardrails), and whether it runs as an A/B test or a staged rollout. Bring today's numbers:
+   it never invents one. The section is written so an automation can read it after release.
 2. Ask a Designer to run the UI Design agent on the ticket and paste the UI design section back.
    Screens and no designs yet: say "Prototype this feature" to the same agent. It builds a page you
    open in a browser. Walk every use case in it with at least one person who will use or support the
@@ -73,9 +77,11 @@ you state a solution they ask you to rephrase it as an outcome, and if you insis
    say which criterion is not as defined. Moving the ticket to **Accepted / Ready for release** is yours to do, and
    nobody does it for you. This is a look at the working result, not a second test pass. Something you now want that the definition does not say is new scope: update the
    description and engineering picks it up as a proposal update or a ticket of its own.
-7. The release note that closes the ticket lists your success metrics under "To check after release",
-   each with its date. On that date engineering asks for the numbers. Give them: met, not met or not
-   measured. A metric that was not met is your call: nothing, a new ticket, or a rollback.
+7. The release note that closes the ticket lists your success metrics and guardrails under "To
+   check after release", each with its date. On that date the numbers are read from the Source each
+   metric names, by engineering or by an automation, and compared with the target: met, not met or
+   not measured, and for a guardrail held or breached. A guardrail is watched from release, and a
+   breach comes to its owner at once. A metric that was not met is your call: nothing, a new ticket, or a rollback.
 
 ## Bugs
 

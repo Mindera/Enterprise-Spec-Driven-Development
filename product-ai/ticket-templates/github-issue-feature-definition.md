@@ -2,7 +2,9 @@
 
 Repositories initialised with espec carry `.github/ISSUE_TEMPLATE/feature-definition.md`, so
 "New issue → Feature definition" gives you this structure with the `feature-definition` label.
-Paste the output of the espec Feature Definition agent over it, keeping the first line.
+Paste the output of the espec Feature Definition agent over it, keeping the first line. Keep the ids,
+headings and bold keys of **Success metrics** as they are: an automation reads them after release
+([AGENTS.md, Measuring success](../../template/espec/AGENTS.md#measuring-success)).
 
 ```markdown
 <!-- espec:feature-definition v1 -->
@@ -51,7 +53,40 @@ Paste the output of the espec Feature Definition agent over it, keeping the firs
 - **Turned on:** <by whom, and when or on what condition>
 
 ## Success metrics
--
+**Objective:** <business outcome> · **KPI:** <the KPI it feeds>
+
+### ROI
+- **Value:** <per month or year, and the SM-n that shows it>
+- **Cost:** <to build and run, as far as product knows>
+- **Payback:** <when, or not estimated and why>
+
+### SM-1: <name>
+- **Role:** Primary
+- **Measure:** <what is counted, over whom>
+- **Source:** <dashboard, report or analytics event>
+- **Baseline:** <value and when it was read>
+- **Target:** <comparison, such as >= 60%>
+- **Read on:** <release + 60d or a date>
+- **Owner:** <who reads it>
+
+### GM-1: <name>
+- **Measure:** <what must not get worse>
+- **Source:** <dashboard, report or analytics event>
+- **Baseline:** <value and when it was read>
+- **Must stay:** <comparison, such as <= 1.5s>
+- **Watched:** <release to release + 30d>
+- **If breached:** <turn the flag off, roll back or tell the owner>
+- **Owner:** <who watches it>
+
+### Experiment
+- **Design:** <A/B test, Staged rollout, Before and after, or None and why>
+- **Unit:** <user, organisation or account>
+- **Groups:** <control 50%, treatment 50%>
+- **Decides on:** SM-1
+- **Minimum effect:** <the smallest change worth detecting>
+- **Confidence:** 95%
+- **Runs:** <release to release + 28d>
+- **Ship when:** SM-1 meets its target and no GM-n is breached
 
 ## Open questions
 - None
