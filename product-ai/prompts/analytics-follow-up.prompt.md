@@ -23,14 +23,15 @@ A. There is no answer from the Analytics team yet. Print two things.
 **Feature:** <ticket key or URL> · **Requested by:** <product owner> · **For:** <the Analytics team>
 
 ## What we need to learn
-<the success metrics of the feature definition, copied: the number, by when, who reads it>
+<the SM-n and GM-n of the feature definition, copied: measure, target or limit, when it is read, who reads it>
 
 ## What users will do
 <one line per use case: its UC-n, the actor and the outcome>
 
 ## What we ask
-- What must be measured to read each success metric, when it is recorded and with which details.
-- Where the numbers will be read, and from when.
+- What must be measured to read each SM-n and GM-n, when it is recorded and with which details.
+- Where the numbers will be read, and from when: the Source of each metric.
+- How the groups of the experiment are told apart in the numbers, when there is one.
 - Whether a baseline is needed before release.
 
 ## Done when
@@ -46,10 +47,10 @@ B. The user pastes the Analytics team's answer. Print the finished section, then
 
 | What is measured | Recorded when | With which details | Feeds |
 |------------------|---------------|--------------------|-------|
-| <a user action or an outcome> | <the moment> | <what the numbers are split by> | <the success metric> |
+| <a user action or an outcome> | <the moment> | <what the numbers are split by> | <SM-n or GM-n> |
 
 Where the numbers are read: <the dashboard or report, and from when>. Baseline before release: <yes, with what and by when, or no>.
-One row per thing to measure. Every success metric is fed by at least one row: name each one that is not, and ask. Copy only what the Analytics team gave. Never invent a row.
+One row per thing to measure. Every SM-n and GM-n is fed by at least one row: name each one that is not, and ask. When the answer names where a number is read, offer it as the Source of that metric. Copy only what the Analytics team gave. Never invent a row.
 
 ## The product boundary
 What is measured is a WHAT: a user action or an outcome, the moment, the details the numbers are split by. An event name the Analytics team already uses may be kept. The tool, the library, the code and where the call sits are HOW: leave them on the analytics ticket, where engineering reads them for the tech proposal.

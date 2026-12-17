@@ -92,7 +92,7 @@ asks for it. The section sits after Success metrics:
 
 | What is measured | Recorded when | With which details | Feeds |
 |------------------|---------------|--------------------|-------|
-| An export is requested | The user chooses Export CSV | Number of invoices, role | Success metric 1 |
+| An export is requested | The user chooses Export CSV | Number of invoices, role | SM-1 |
 
 Where the numbers are read: the "Invoices" product dashboard, from the release date. Baseline before
 release: no.
@@ -432,9 +432,10 @@ depends_on: []                   # changes this one builds on, on one line: [pro
 The file stays with the folder. It is the audit record of the change.
 
 Archive also records how the change ended with product: `accepted_by` and `accepted` (who saw it
-work and when), or `archived_without_acceptance` with the reason, and `metrics_review_due`, the date
-the definition's success metrics can be read. Archive-clean lists a change once that date has passed
-and records the answer as `metrics_reviewed` and `metrics_outcome`. See
+work and when), or `archived_without_acceptance` with the reason, `released`, the day users first
+had it, and `metrics_review_due`, the date the definition's last success metric can be read.
+Archive-clean, or an automation reading `espec metrics`, lists a change once that date has passed
+and records the answer as `metrics_reviewed` and `metrics_outcome`, one result per `SM-n` and `GM-n`. See
 [Product acceptance and success metrics](../template/espec/AGENTS.md#product-acceptance-and-success-metrics).
 
 Deferred work keeps an address: archive records the tickets or changes that carry it as `follow_ups`,

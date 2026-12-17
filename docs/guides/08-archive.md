@@ -101,8 +101,11 @@ prints the acceptance request again and asks whether to wait or to archive anywa
 reason, recorded as `archived_without_acceptance` and in the release note. A merged pull request is
 not an acceptance.
 
-It then reads the Success metrics of `feature.md` and asks for a date wherever the definition gives
-none. The latest date goes to `.espec.yaml` as `metrics_review_due`.
+It then records `released`, the day the change first reached users (the planned day while the
+rollout is pending), and reads the `SM-n` and `GM-n` of `feature.md`: a Read on of `release + 60d`
+becomes a date. It asks for a date wherever the definition gives none. The latest Read on goes to
+`.espec.yaml` as `metrics_review_due`, and `espec/bin/espec metrics <change-name>` prints the lot as
+JSON for an automation that reads the numbers on those dates.
 [Archive clean](09-archive-clean.md) lists the change when that date has passed.
 
 ### Deferred work

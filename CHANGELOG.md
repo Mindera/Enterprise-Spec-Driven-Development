@@ -7,11 +7,51 @@ bumps to (see [AGENTS.md](AGENTS.md)). When a version is merged to `main`, the r
 To move a project to a version, check it out in the toolkit clone and run `espec update`:
 
 ```bash
-git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.38
+git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.39
 ~/espec/bin/espec update /path/to/your/repo
 ```
 
 Entries marked **Action** need something done in projects that update.
+
+## v1.0.39 (2026-12-17)
+
+- **Success metrics an automation can read.** The Success metrics section of a feature definition is
+  now structured, so a script can check the feature after release without anyone rewording it. It
+  holds the **Objective** and the **KPI** it feeds, the **ROI** (value, cost, payback), one
+  `### SM-n` per number that proves the feature worked (one of them Primary), one `### GM-n` per
+  guardrail, the number that must not get worse while it rolls out, and an **Experiment**: A/B test,
+  staged rollout, before and after, or none with the reason. Each metric says what is counted
+  (Measure), where it is read (Source), today's value (Baseline), the target or the limit as a
+  comparison (`>= 60%`, `<= 1.5s`, `>= baseline - 1pt`), when to read it or the window it is watched
+  in (`release + 60d`, `release to release + 30d`), what happens on a breach, and who owns it. The
+  rules are the new **Measuring success** section of `espec/AGENTS.md`; the worked example BILL-142
+  shows a filled one.
+- **`espec metrics <change-name>`** (bash and PowerShell) prints that section as JSON, with the
+  ticket, the release date and the review fields of `.espec.yaml`, for an active change or an archived
+  one by its name without the date. It exits 1 and names each problem when the section cannot be
+  read. This is the interface for a scheduled job that reads each Source, compares it with its target
+  and posts the outcome on the ticket.
+- **`espec validate`** checks the format for a feature in the standard lane: a missing key, a target
+  that is not a comparison, a date it cannot read, no single Primary, no guardrail and no reason, or
+  an A/B test or staged rollout with **Feature flag: Required: No** fails. Free-text metrics written
+  before this version are a warning.
+- **Every step follows.** The feature definition interview asks for all of it and never invents a
+  number; the readiness check and `/espec:inspect-feature-definition` have a Success metrics row; the
+  analytics ticket asks how to read each `SM-n` and `GM-n`; the tech proposal makes every metric
+  readable on its date (a Source, a baseline read before release, experiment groups in the rollout);
+  `/espec:archive` records `released` and resolves `release + <n>d` to dates in the release note;
+  `/espec:archive-clean` records `metrics_outcome` one result per id (`SM-1 met (64%), GM-1 held`).
+- **Product pack.** The Rovo agent, the pasted prompt, the review prompt and the Jira and GitHub
+  ticket templates carry the new section. The Microsoft 365 Copilot agent's Instructions field was
+  full, so the format lives in a knowledge file,
+  `product-ai/m365-copilot/knowledge/espec-success-metrics.md`, and the instructions were tightened
+  to stay under 8,000 characters.
+- **Action:** after `espec update`, copy the new Success metrics section of
+  `template/.github/ISSUE_TEMPLATE/feature-definition.md` into your repository's issue template (it is
+  not managed). Paste the new instructions into your Rovo and Microsoft 365 Copilot Feature Definition
+  agents, and upload `espec-success-metrics.md` as Knowledge of the Microsoft 365 Copilot one. Update
+  the Jira description template if your admins saved one. Definitions already in flight keep working:
+  rewrite their success metrics in the new format when you next touch them, to clear the warning.
 
 ## v1.0.38 (2026-12-10)
 

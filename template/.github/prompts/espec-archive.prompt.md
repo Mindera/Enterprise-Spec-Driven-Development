@@ -56,9 +56,13 @@ Input: `${input:change:Change name (leave empty to pick from the active changes)
      write no ticket and set `flag_kept` to its reason. Ask when the Rollout does not say.
    - The code of the change was reverted: stop. It is not archived as shipped. Show the row of
      **Rolling back** in AGENTS.md that applies and follow it.
-   - **Success metrics.** For each item under Success metrics in `feature.md`: the number, the date
-     it can first be read and who reads it. Ask for a date the definition does not give. Set
-     `metrics_review_due` in `.espec.yaml` to the latest of them. No metrics: set nothing.
+   - **Success metrics.** Follow **Product acceptance and success metrics** in AGENTS.md. Set
+     `released` in `.espec.yaml`: the day the change first reached users, from the rollout and the
+     ticket, or ask; while the rollout is `pending`, the planned day. For each `SM-n` and `GM-n` in
+     `feature.md`: its target or limit, the date its Read on or Watched resolves to from `released`,
+     and its owner. Ask for a date the definition does not give (free-text metrics written before
+     the `SM-n` format: ask for each). Set `metrics_review_due` to the latest Read on. No metrics:
+     set nothing.
    - The user says the change will not ship, or `.espec.yaml` already says `status: cancelled`: ask
      for the reason, set `status: cancelled`, `cancelled: YYYY-MM-DD` and `cancelled_reason: <reason>`,
      skip steps 3 to 5, move the folder as in step 6, and write the ticket note in step 7 as what was
@@ -116,7 +120,7 @@ Input: `${input:change:Change name (leave empty to pick from the active changes)
    acceptance and why, where it is live (the rollout and its note), the ticket that removes the
    feature flag this change created (or that the flag stays, and why), and, when the change has
    success metrics, a "To check after release" list:
-   each metric, its date and who reads it. When a tool can reach
+   each `SM-n` with its target and date, each `GM-n` with its limit and window, and who reads each. When a tool can reach
    the ticket and the user asks, post it as a comment. Never do so unasked.
 
 8. **Move the ticket to Done / Released**, as **Ticket status** in AGENTS.md says: under the name

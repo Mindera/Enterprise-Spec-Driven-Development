@@ -41,7 +41,8 @@ Mariana Costa replied "Accepted" on 2026-10-24, after trying AC-1, AC-3, AC-5 an
 reading the rest. At archive, `.espec.yaml` gets `accepted_by: Mariana Costa`, `accepted: 2026-10-24`,
 `rollout: partial` with the note "flag invoice-csv-export: internal organisation, then the three
 design partners; everyone one week later if the error rate stays under 1%", and
-`metrics_review_due: 2027-03-31`, the latest date among the definition's success metrics (the two
-enterprise renewals due in Q1 2027). The release note lists all five metrics under "To check after
-release" with their dates: 60 days after release for adoption, one quarter for the drop in support
-requests, monthly for speed and error rate.
+`released` (the day the internal organisation got the flag) and `metrics_review_due: 2027-03-31`, the
+latest Read on among the definition's success metrics (SM-4, the two enterprise renewals). The release
+note lists every `SM-n` and `GM-n` under "To check after release" with its target or limit and the
+date `release + <n>d` resolves to: release + 60d for adoption (SM-1), release + 90d for support
+requests (SM-2), release + 30d for speed (SM-3), and the three guardrails watched from release.

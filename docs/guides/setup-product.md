@@ -39,8 +39,11 @@ Configure. In both:
    `espec/config.yaml` says `analytics.follow_up: enabled` ([step 7](#step-7-the-analytics-follow-up-optional)).
    The agent cannot read that file, so this line is how it knows.
 4. **Conversation starters:** the four in the agent file.
-5. **Knowledge (optional):** the Confluence space or SharePoint site with product strategy, personas
-   and the glossary. This is what makes the agent use your words.
+5. **Knowledge:** in M365 Copilot, upload
+   [knowledge/espec-success-metrics.md](../../product-ai/m365-copilot/knowledge/espec-success-metrics.md):
+   the Instructions field is full, so the format of the success metrics lives there. Rovo carries it
+   in its instructions. Optional in both: the Confluence space or SharePoint site with product
+   strategy, personas and the glossary. This is what makes the agent use your words.
 6. **Actions (Rovo, optional):** Jira "Create work item" and "Update work item description". The
    agent uses them only when asked, and asks before every write.
 7. **Capabilities (M365):** none. Leave code interpreter and image generation off.

@@ -322,12 +322,89 @@ UI design owner: Tomasz Nowak. Design file: Figma › Ledgerly › Invoices › 
 
 ## Success metrics
 
-- 60% of active finance users export at least once within 60 days of release.
-- Support requests for invoice extracts drop from about 35 a month to under 5 within one quarter of release.
-- 95% of exports of up to 2,000 invoices are ready within 10 seconds; 99% of all exports complete without error.
-  Measured monthly, including close week.
-- Zero data-residency incidents related to exports.
-- Both enterprise renewals that named the export as a condition sign in Q1 2027.
+**Objective:** Finance teams close the month without asking support for invoice extracts · **KPI:** Support
+contacts per 100 active organisations
+
+### ROI
+- **Value:** about 30 support requests a month no longer handled by hand (SM-2), about 20 support hours a month,
+  and the two enterprise renewals that named the export as a condition (EUR 410,000 a year, SM-4)
+- **Cost:** after the assessment
+- **Payback:** within Q1 2027 if both renewals sign; within a year on the support hours alone
+
+### SM-1: Export adoption
+- **Role:** Primary
+- **Measure:** active finance users who export at least once, divided by all active finance users (Finance
+  manager, Finance clerk and Accountant roles, active in the window)
+- **Source:** the "Invoices" product dashboard, from the export events of the Analytics section
+- **Baseline:** none, new behaviour
+- **Target:** >= 60%
+- **Read on:** release + 60d
+- **Owner:** Mariana Costa
+
+### SM-2: Support requests for invoice extracts
+- **Role:** Secondary
+- **Measure:** support tickets tagged "invoice extract", per month
+- **Source:** the support "Billing" report
+- **Baseline:** 35 a month, read 2026-10-01 (average of the last six months)
+- **Target:** < 5
+- **Read on:** release + 90d
+- **Owner:** Mariana Costa
+
+### SM-3: Export speed and reliability
+- **Role:** Secondary
+- **Measure:** exports of up to 2,000 invoices that are ready within 10 seconds, divided by all such exports,
+  over the month, close week included
+- **Source:** the "Invoices" product dashboard
+- **Baseline:** none, new behaviour
+- **Target:** >= 95%
+- **Read on:** release + 30d
+- **Owner:** Mariana Costa
+
+### SM-4: Enterprise renewals
+- **Role:** Secondary
+- **Measure:** the two enterprise renewals that named the export as a condition, signed
+- **Source:** the sales "Renewals" report
+- **Baseline:** 0 of 2, read 2026-10-01
+- **Target:** = 2
+- **Read on:** 2027-03-31
+- **Owner:** Mariana Costa
+
+### GM-1: Invoice list speed in close week
+- **Measure:** time for the invoice list to load, 95th percentile, during the first five working days of the month
+- **Source:** the "Invoices" performance dashboard
+- **Baseline:** 1.2s, read 2026-10-03
+- **Must stay:** <= 1.5s
+- **Watched:** release to release + 60d
+- **If breached:** turn the flag off
+- **Owner:** Mariana Costa
+
+### GM-2: Failed exports
+- **Measure:** exports that end in an error, divided by all exports
+- **Source:** the "Invoices" product dashboard
+- **Baseline:** none, new behaviour
+- **Must stay:** <= 1%
+- **Watched:** release to release + 60d
+- **If breached:** tell the owner
+- **Owner:** Mariana Costa
+
+### GM-3: Data-residency incidents
+- **Measure:** security incidents about invoice data leaving the EU that involve an export
+- **Source:** the security incident register
+- **Baseline:** 0, read 2026-10-01
+- **Must stay:** = 0
+- **Watched:** release to 2027-03-31
+- **If breached:** turn the flag off
+- **Owner:** Mariana Costa
+
+### Experiment
+- **Design:** Staged rollout
+- **Unit:** organisation
+- **Groups:** the Ledgerly internal organisation, then the three design partner organisations, then everyone
+- **Decides on:** SM-1
+- **Minimum effect:** not set: a staged rollout, not an A/B test
+- **Confidence:** not set
+- **Runs:** release to release + 14d
+- **Ship when:** no GM-n is breached and the partners' exports run without problems for a week
 
 ## Open questions
 

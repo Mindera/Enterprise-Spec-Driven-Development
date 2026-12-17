@@ -42,6 +42,8 @@ Usage: espec <command> [arguments]
   doctor [dir]               Check that a project is set up: the files espec needs, project.md and config.yaml
                              filled in, the validate workflow, CODEOWNERS
   validate [name] [dir]      Check one change, or every active change, plus the main specs
+  metrics <name> [dir]       Print the Success metrics of an active or archived change as JSON, for an automation
+                             that reads them after release; exits 1, naming each problem, when one cannot be read
   stamp <name> [--rebase] [dir]
                              Record in each MODIFIED and REMOVED requirement of a change the version of the main
                              spec it was written against. --rebase re-records requirements whose main spec changed.
@@ -533,7 +535,7 @@ validate_feature() { # CHANGE PROJECT_DIR
   if grep -q '^## Forced technical notes' "$f"; then
     expect "feature.md: Forced technical notes carry the ⚠️ marker" forced_ok "$f"
   fi
-  [ -z "$full" ] || validate_flag_and_analytics "$c" "$dir"
+  [ -z "$full" ] || { validate_flag_and_analytics "$c" "$dir"; validate_metrics "$c"; }
   left=$(placeholders "$f")
   if [ -z "$left" ]; then ok "feature.md: no template placeholders left"; else fail_each "feature.md: placeholder" "$left"; fi
 }
@@ -947,6 +949,163 @@ cmd_validate() {
   [ "$FAILS" -eq 0 ] || exit 1
 }
 
+# ---------------------------------------------------------------- success metrics
+
+# The Success metrics section of a feature.md, as AGENTS.md "Measuring success" defines it. One awk
+# program reads it: with mode=check it prints what an automation could not read, one problem per
+# line; with mode=json it prints the section as JSON, with the change's fields passed in with -v.
+METRICS_AWK='
+function trim(s) { gsub(/^[ \t`]+|[ \t`\r]+$/, "", s); return s }
+function esc(s,   o, i, c) {
+  o = ""; for (i = 1; i <= length(s); i++) { c = substr(s, i, 1); o = o (c == "\\" || c == "\"" ? "\\" c : c == "\t" ? " " : c) }
+  return o }
+function jkey(k) { k = tolower(k); gsub(/[^a-z0-9]+/, "_", k); gsub(/^_+|_+$/, "", k); return k }
+function get(b, k,   i) { for (i = 1; i <= nk[b]; i++) if (key[b, i] == k) return val[b, i]; return "" }
+function need(b, list, label,   n, a, i) {
+  n = split(list, a, ","); for (i = 1; i <= n; i++) if (get(b, a[i]) == "") print label ": no **" a[i] ":** line" }
+function obj(b, pre,   i, o) {
+  o = "{" pre; for (i = 1; i <= nk[b]; i++) o = o ((i > 1 || pre != "") ? ", " : "") "\"" jkey(key[b, i]) "\": \"" esc(val[b, i]) "\""
+  return o "}" }
+function str(k, v) { return "  \"" k "\": \"" esc(v) "\",\n" }
+BEGIN {
+  cmp = "^(>=|<=|>|<|=)[ \t]*(baseline|[+-]?[0-9.])"
+  d = "(release([ \t]*[+][ \t]*[0-9]+[ \t]*[dw])?|[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9])"
+  date_re = "^" d "$"; win_re = "^" d "[ \t]+to[ \t]+" d "$"
+}
+{ sub(/\r$/, "") }
+/^## / { t = $0; sub(/[ \t]+$/, "", t); on = (t == "## Success metrics"); next }
+!on { next }
+inc { if (/-->/) inc = 0; next }
+/^[ \t]*<!--/ { if (!/-->/) inc = 1; next }
+/^[ \t]*$/ { cont = ""; next }
+/^### / {
+  cont = ""; h = substr($0, 5); sub(/[ \t]+$/, "", h); nb++; nk[nb] = 0; id[nb] = h; kind[nb] = "?"
+  if (h ~ /^[SG]M-[0-9]+:/) { id[nb] = h; sub(/:.*/, "", id[nb]); nm = h; sub(/^[^:]*:[ \t]*/, "", nm); name[nb] = nm; kind[nb] = substr(h, 1, 2) }
+  else if (h == "ROI") kind[nb] = "ROI"
+  else if (h == "Experiment") kind[nb] = "EX"
+  next
+}
+nb == 0 && index($0, "**Objective:**") { otext = $0; cont = "obj"; next }
+index($0, "**Guardrails:**") == 1 { gnone = trim(substr($0, 16)); hasgnone = 1; cont = "g"; next }
+nb > 0 && /^[ \t]*- \*\*[^*]+:\*\*/ {
+  l = $0; sub(/^[ \t]*- \*\*/, "", l); k = l; sub(/:\*\*.*/, "", k); v = l; sub(/^[^*]*:\*\*/, "", v)
+  nk[nb]++; key[nb, nk[nb]] = k; val[nb, nk[nb]] = trim(v); cont = "kv"; next
+}
+/^[ \t]*- / { cont = ""; next }
+# A wrapped line continues the field above it.
+cont == "kv" { val[nb, nk[nb]] = val[nb, nk[nb]] " " trim($0); next }
+cont == "obj" { otext = otext " " trim($0); next }
+cont == "g" { gnone = gnone " " trim($0); next }
+END {
+  if (otext != "") {
+    l = otext; k = index(l, "**KPI:**")
+    if (k) { kpi = trim(substr(l, k + 8)); l = substr(l, 1, k - 1) }
+    l = substr(l, index(l, "**Objective:**") + 14); sub(/[ \t]*·[ \t]*$/, "", l); objective = trim(l)
+  }
+  for (b = 1; b <= nb; b++) {
+    if (kind[b] == "ROI") roi = b
+    else if (kind[b] == "EX") ex = b
+    else if (kind[b] == "SM") { sm++; smids[id[b]] = 1 }
+    else if (kind[b] == "GM") gm++
+  }
+  if (mode == "json") {
+    printf "{\n%s%s%s%s%s%s%s%s", str("change", change), str("ticket", ticket), str("title", title), str("status", status), \
+      str("released", released), str("metrics_review_due", due), str("metrics_reviewed", reviewed), str("metrics_outcome", outcome)
+    printf "%s%s%s", str("feature_flag_required", flag), str("objective", objective), str("kpi", kpi)
+    if (hasgnone) printf "%s", str("guardrails_none", gnone)
+    printf "  \"roi\": %s,\n", (roi ? obj(roi, "") : "null")
+    for (pass = 1; pass <= 2; pass++) {
+      want = (pass == 1 ? "SM" : "GM"); printf "  \"%s\": [", (pass == 1 ? "metrics" : "guardrails"); n = 0
+      for (b = 1; b <= nb; b++) if (kind[b] == want)
+        printf "%s\n    %s", (n++ ? "," : ""), obj(b, "\"id\": \"" id[b] "\", \"name\": \"" esc(name[b]) "\"")
+      printf "%s],\n", (n ? "\n  " : "")
+    }
+    printf "  \"experiment\": %s\n}\n", (ex ? obj(ex, "") : "null")
+    exit
+  }
+  if (objective == "") print "no **Objective:** line"
+  if (kpi == "") print "no **KPI:** on the Objective line"
+  if (!roi) print "no ### ROI"; else need(roi, "Value,Cost,Payback", "ROI")
+  for (b = 1; b <= nb; b++) {
+    if ((kind[b] == "SM" || kind[b] == "GM") && seen[id[b]]++) print id[b] ": appears twice"
+    if (kind[b] == "SM") {
+      need(b, "Role,Measure,Source,Baseline,Target,Read on,Owner", id[b])
+      r = get(b, "Role"); if (r == "Primary") prim++; else if (r != "" && r != "Secondary") print id[b] ": Role is Primary or Secondary, not " q r q
+      t = get(b, "Target"); if (t != "" && t !~ cmp) print id[b] ": Target " q t q " is not a comparison such as >= 60%"
+      t = get(b, "Read on"); if (t != "" && t !~ date_re) print id[b] ": Read on " q t q " is not a date such as release + 60d or 2027-03-31"
+    } else if (kind[b] == "GM") {
+      need(b, "Measure,Source,Baseline,Must stay,Watched,If breached,Owner", id[b])
+      t = get(b, "Must stay"); if (t != "" && t !~ cmp) print id[b] ": Must stay " q t q " is not a comparison such as <= 1.5s"
+      t = get(b, "Watched"); if (t != "" && t !~ win_re) print id[b] ": Watched " q t q " is not a window such as release to release + 30d"
+    }
+  }
+  if (!sm) print "no ### SM-n: nothing says the feature worked"
+  else if (prim != 1) print "exactly one SM-n has Role: Primary, found " (prim + 0)
+  if (!gm && !hasgnone) print "no ### GM-n guardrail, and no **Guardrails:** none line with the reason"
+  if (!ex) { print "no ### Experiment"; exit }
+  dsg = get(ex, "Design")
+  if (dsg == "") print "Experiment: no **Design:** line"
+  else if (dsg ~ /^(A\/B test|Staged rollout)/) {
+    need(ex, "Unit,Groups,Decides on,Runs,Ship when", "Experiment")
+    if (dsg ~ /^A\/B/) need(ex, "Minimum effect,Confidence", "Experiment")
+    if (flag == "No") print "Experiment: " (dsg ~ /^A/ ? "an A/B test" : "a staged rollout") " needs Feature flag Required: Yes"
+    dn = get(ex, "Decides on")
+    if (dn != "") {
+      if (match(dn, /SM-[0-9]+/)) { x = substr(dn, RSTART, RLENGTH); if (!(x in smids)) print "Experiment: Decides on " x ", which is not an SM-n of this section" }
+      else print "Experiment: Decides on names no SM-n"
+    }
+  } else if (dsg !~ /^(Before and after|None)/) print "Experiment: Design is A/B test, Staged rollout, Before and after or None, not " q dsg q
+}'
+
+# flag_required FEATURE: Yes or No from the Feature flag section, empty when it does not say.
+flag_required() { section "$1" "## Feature flag" | sed -nE 's/.*\*\*Required:\*\*[[:blank:]]*(Yes|No).*/\1/p' | head -n 1; }
+# metrics_problems FEATURE: what an automation could not read in its Success metrics, one per line.
+metrics_problems() { awk -v mode=check -v q="'" -v flag="$(flag_required "$1")" "$METRICS_AWK" "$1"; }
+# has_metric_ids FEATURE: the Success metrics section uses SM-n headings.
+has_metric_ids() { section "$1" "## Success metrics" | grep -q '^### SM-[0-9]'; }
+
+# A feature in the standard lane says how it will be measured after release, in the format an
+# automation reads. Free text, written before that format, is a warning; a broken format is a failure.
+validate_metrics() { # CHANGE
+  local f="$1/feature.md" p
+  if ! grep -q '^## Success metrics[[:space:]]*$' "$f"; then
+    warn "feature.md: no '## Success metrics': nothing says how anyone will know it worked (AGENTS.md, Measuring success)"
+  elif ! has_metric_ids "$f"; then
+    warn "feature.md: '## Success metrics' has no '### SM-n' entries: an automation cannot read it after release (AGENTS.md, Measuring success)"
+  else
+    p=$(metrics_problems "$f")
+    if [ -z "$p" ]; then ok "feature.md: Success metrics can be read by an automation"
+    else fail_each "feature.md: Success metrics" "$p"; fi
+  fi
+}
+
+# find_change DIR NAME: the folder of an active or archived change, empty when there is none.
+find_change() {
+  local d
+  if [ -d "$1/espec/changes/$2" ] && [ "$2" != archive ]; then echo "$1/espec/changes/$2"; return 0; fi
+  if [ -d "$1/espec/changes/archive/$2" ]; then echo "$1/espec/changes/archive/$2"; return 0; fi
+  for d in "$1"/espec/changes/archive/*-"$2"/; do [ -d "$d" ] && { echo "${d%/}"; return 0; }; done
+  return 0
+}
+
+cmd_metrics() {
+  local name="" dir="." c f m p
+  if [ $# -ge 2 ]; then name="$1"; dir="$2"; elif [ $# -eq 1 ]; then name="$1"; fi
+  [ -n "$name" ] || die "usage: espec metrics <change-name> [dir]"
+  need_project "$dir"
+  c=$(find_change "$dir" "$name")
+  [ -n "$c" ] || die "change not found: $name (looked in espec/changes and espec/changes/archive)"
+  f="$c/feature.md"; m="$c/.espec.yaml"
+  [ -f "$f" ] || die "$c has no feature.md"
+  unq() { local v; v=$(yaml_value "$m" "$1"); v=${v#\"}; echo "${v%\"}"; }
+  awk -v mode=json -v change="$(basename "$c")" -v ticket="$(unq ticket)" -v title="$(unq title)" \
+    -v status="$(unq status)" -v released="$(unq released)" -v due="$(unq metrics_review_due)" \
+    -v reviewed="$(unq metrics_reviewed)" -v outcome="$(unq metrics_outcome)" -v flag="$(flag_required "$f")" \
+    "$METRICS_AWK" "$f"
+  if ! has_metric_ids "$f"; then p="'## Success metrics' has no '### SM-n' entries"; else p=$(metrics_problems "$f"); fi
+  [ -z "$p" ] || { printf '%s\n' "$p" | sed "s|^|$(basename "$c"): |" >&2; exit 1; }
+}
+
 # ---------------------------------------------------------------- repos (spec hub)
 
 # config_repos FILE: prints "name|url|branch" for each entry of the top-level repos: list.
@@ -1038,6 +1197,7 @@ case "$cmd" in
   list)     cmd_list "$@" ;;
   doctor)   cmd_doctor "$@" ;;
   validate) cmd_validate "$@" ;;
+  metrics)  cmd_metrics "$@" ;;
   stamp)    cmd_stamp "$@" ;;
   repos)    cmd_repos "$@" ;;
   version|--version) cmd_version "$@" ;;

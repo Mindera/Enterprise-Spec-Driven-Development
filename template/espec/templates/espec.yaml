@@ -23,8 +23,9 @@ depends_on: []                   # changes this one builds on, on one line: [pro
 # archived_without_acceptance: <reason>   # set by /espec:archive when nobody accepted
 # rollout: <state>                       # set by /espec:archive: pending | partial | live | withdrawn | reverted
 # rollout_note: <note>                    # who has it, and what the next step waits for
-# metrics_review_due: <YYYY-MM-DD>        # set by /espec:archive: when the success metrics can be read
-# metrics_reviewed: <YYYY-MM-DD>          # set by /espec:archive-clean when the outcome is recorded
-# metrics_outcome: <outcome>              # met | partly met | not met | not measured, with the numbers
+# released: <YYYY-MM-DD>                  # set by /espec:archive: the day users first had it; release + <n>d counts from here
+# metrics_review_due: <YYYY-MM-DD>        # set by /espec:archive: the latest Read on of the SM-n
+# metrics_reviewed: <YYYY-MM-DD>          # set by /espec:archive-clean, or the automation, when the outcome is recorded
+# metrics_outcome: <outcome>              # one result per id: SM-1 met (64%), SM-2 not met (9 a month), GM-1 held
 # cancelled: <YYYY-MM-DD>                 # set by /espec:archive when the change will not ship
 # cancelled_reason: <reason>              # set together with cancelled

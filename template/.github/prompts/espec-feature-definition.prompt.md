@@ -47,8 +47,21 @@ Skip questions whose answers are already in the input. Suggested order:
    partial failure, time zones, locales, currencies, duplicates, retries, undo, error states).
    Propose edge cases yourself and ask the user to confirm or reject each one.
 5. Out of scope. Propose nearby work that is probably excluded and ask.
-6. Constraints and success metrics. For each metric: the number, by when, and who reads it. It is
-   checked after release.
+6. Constraints, then success metrics, in the format of **Measuring success** in AGENTS.md, which
+   an automation reads after release:
+   - the objective (the business outcome) and the KPI it feeds;
+   - the ROI: the value expected per month or year, the cost as far as product knows, the payback;
+   - each number that proves it worked, as `SM-n`, one of them Primary: what is counted over whom,
+     where it is read, today's value, the target, when to read it, who reads it;
+   - each number that must not get worse while it rolls out, as `GM-n`: conversion, revenue,
+     speed, errors, support contacts on the flows it touches, with its limit, the window it is
+     watched in and what happens when it is crossed. None needs the reason;
+   - the experiment: A/B test, staged rollout, before and after, or none with the reason; for the
+     first two, the unit, the groups, the smallest effect worth detecting, the confidence, how long it
+     runs and the rule that decides. Both need a feature flag: say so in step 7.
+   Ask for every number. Never invent a baseline or a target: "to measure before release" is an
+   answer, and the Analytics section or the tech proposal owes it. The analytics tool, the query and
+   how users are put into groups are hows: guard them as below.
 7. Feature flag. Whether the feature, or the epic it belongs to, must be merged before users may see
    it: it ships in parts, waits for other tickets, a date, a market or an approval, or needs a
    gradual rollout or a way to turn it off. When yes: an existing flag or a new one, which tickets
@@ -177,6 +190,10 @@ Report each item as ✅ or ❌ with a one-line fix:
   a reason.
 - `Feature flag` is answered: not required with a reason, or required with the flag and what it is
   shared with.
+- `Success metrics` can be read by an automation: objective and KPI, ROI, one Primary `SM-n`, `GM-n`
+  guardrails or "none" with the reason, an experiment design, and every metric in the format of
+  **Measuring success** in AGENTS.md. Run `espec/bin/espec metrics <change-name>` when you can run
+  commands: it prints what an automation will read and names what it cannot.
 - `Analytics` is Complete, or "Not needed" or "In parallel" with a reason, when the follow-up applies.
   Otherwise it reads "Does not apply".
 - `Open questions` is either `None` or every question has an owner.

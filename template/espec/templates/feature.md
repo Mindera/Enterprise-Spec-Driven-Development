@@ -67,9 +67,48 @@
 
 ## Success metrics
 
-<!-- The number, by when, and who reads it. Checked after release. -->
+<!-- Read after release, by a person or an automation (AGENTS.md, Measuring success). Keep the ids,
+     the headings and the bold keys as they are: they are what a script reads.
+     Target and Must stay are comparisons: >= 60%, < 5, <= 1.5s, >= baseline - 1pt.
+     Dates are YYYY-MM-DD or release + 60d; a window is "release to release + 30d".
+     Design is A/B test, Staged rollout, Before and after, or None with the reason.
+     Add one SM-n per number that says it worked and one GM-n per number that must not get worse.
+     No guardrail: replace the GM-1 block with the line "**Guardrails:** none, because ...". -->
 
--
+**Objective:** <business outcome> · **KPI:** <team or company KPI>
+
+### ROI
+- **Value:** <value per month or year and the SM-n that shows it>
+- **Cost:** <cost to build and run as far as product knows>
+- **Payback:** <when the value covers the cost or not estimated and why>
+
+### SM-1: <name>
+- **Role:** Primary
+- **Measure:** <what is counted over whom>
+- **Source:** <dashboard or report or analytics event>
+- **Baseline:** <value and when it was read>
+- **Target:** <comparison>
+- **Read on:** <release plus days or a date>
+- **Owner:** <who reads it>
+
+### GM-1: <name>
+- **Measure:** <what must not get worse>
+- **Source:** <dashboard or report or analytics event>
+- **Baseline:** <value and when it was read>
+- **Must stay:** <comparison>
+- **Watched:** <window>
+- **If breached:** <turn the flag off or roll back or stop the experiment or tell the owner>
+- **Owner:** <who watches it>
+
+### Experiment
+- **Design:** <design>
+- **Unit:** <user or organisation or account>
+- **Groups:** <control and treatment shares>
+- **Decides on:** SM-1
+- **Minimum effect:** <smallest change worth detecting>
+- **Confidence:** 95%
+- **Runs:** <window>
+- **Ship when:** SM-1 meets its target and no GM-n is breached
 
 <!-- When the analytics follow-up applies (analytics.follow_up in config.yaml, or this ticket asks for
      it), a section named Analytics goes here: the analytics ticket, its status and what is measured

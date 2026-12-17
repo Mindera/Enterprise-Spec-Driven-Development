@@ -140,10 +140,16 @@ it; archiving anyway needs a recorded reason. A merged pull request is not an ac
 
 ## Does anyone check the success metrics afterwards?
 
-Yes. At archive each success metric in the definition gets a date, listed in the release note under
-"To check after release". When the date has passed, `/espec:archive-clean` lists the change and asks
-for the numbers, records the outcome in the archived change and prints a comment for the ticket. A
-metric that was not met is product's call: nothing, a new ticket, or a rollback.
+Yes, and a script can. The definition writes each success metric (`SM-n`) and each guardrail (`GM-n`)
+in a fixed shape: what is counted, where the number is read, today's value, the target or the limit,
+and the date or the window, counted from the release. At archive each gets its date, listed in the
+release note under "To check after release". `espec/bin/espec metrics <change-name>` prints them as
+JSON, with the release date, so a scheduled job can read the numbers, compare them with the targets
+and post the result. Without one, `/espec:archive-clean` lists the change once its date has passed
+and asks for the numbers. Either way the outcome is recorded in the archived change, one result per
+id, and a comment goes to the ticket. A metric that was not met, or a guardrail that was breached, is
+product's call: nothing, a new ticket, or a rollback. See
+[AGENTS.md, Measuring success](../template/espec/AGENTS.md#measuring-success).
 
 ## The feature is merged but still behind a flag. Do the specs lie?
 

@@ -46,13 +46,22 @@ Input: `${input:source:Ticket key or URL, a pasted feature definition or bug rep
 6. **Check testability.** Flag every acceptance criterion whose THEN cannot be observed or measured,
    and give a rewrite.
 
-7. **Check the feature flag, the prototype and the analytics follow-up.** They decide three rows of
-   the checklist. Each ❌ is a blocking finding.
+7. **Check the feature flag, the success metrics, the prototype and the analytics follow-up.** They
+   decide four rows of the checklist. Each ❌ is a blocking finding.
    - **Feature flag.** The section is there. "No" carries its reason. "Yes" names the flag (its name,
      the ticket that introduces it, or `new`), what is released behind the same flag, what users see
      while it is off and who turns it on. List the other changes under `espec/changes/` that name the
      same flag or the same epic: a definition that shares a flag and says "nothing" is a finding.
      Whether the flag exists in the code is the assessment's check, not yours.
+   - **Success metrics.** Follow **Measuring success** in AGENTS.md. Objective and KPI on the first
+     line, ROI with value, cost and payback, exactly one Primary `SM-n`, `GM-n` guardrails or
+     `**Guardrails:** none` with the reason, and an Experiment whose design is answered. Every
+     `SM-n` and `GM-n` has all its keys, a Target or Must stay that is a comparison, and a Read on or
+     Watched that is a date or a window. An A/B test or a staged rollout with **Feature flag:
+     Required: No** fails. Run `espec/bin/espec metrics <change-name>` when you can run commands: it
+     names what an automation could not read. Judge the numbers too, as advisory findings: a target
+     with no baseline, a guardrail missing on a flow the use cases change (checkout, sign-up, search,
+     page speed), a Source that names a table or a query (a how), an ROI with no `SM-n` behind it.
    - **Prototype.** A feature with screens links its designs, or its UI design opens with the
      prototype line: where the prototype is, who validated it, when and with whom. Screens with
      neither, or a prototype nobody validated, fails the UI design row. Do not judge how it looks.

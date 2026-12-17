@@ -264,6 +264,51 @@ try {
     [System.IO.File]::WriteAllText($config, $configText)
     [System.IO.File]::WriteAllText($fd, $fdText)
 
+    # Success metrics are written so an automation can read them after release. The worked example
+    # passes, and espec metrics prints them as JSON, for an active change and for an archived one by its
+    # short name.
+    $global:LASTEXITCODE = 1
+    $out = (& $cli validate) -join "`n"
+    if ($LASTEXITCODE -ne 0 -or -not $out.Contains('feature.md: Success metrics can be read by an automation')) { throw "expected the success metrics to be readable:`n$out" }
+    $global:LASTEXITCODE = 1
+    $out = (& $cli metrics bill-142-invoice-csv-export) -join "`n"
+    if ($LASTEXITCODE -ne 0) { throw "espec metrics failed on the worked example:`n$out" }
+    foreach ($want in @('"id": "SM-1"', '"target": ">= 60%"', '"id": "GM-1"', '"must_stay": "<= 1.5s"', '"design": "Staged rollout"',
+        '"feature_flag_required": "Yes"', '"kpi": "Support contacts per 100 active organisations"')) {
+      if (-not $out.Contains($want)) { throw "espec metrics lacks ${want}:`n$out" }
+    }
+    $json = $out | ConvertFrom-Json
+    if (@($json.metrics).Count -ne 4 -or @($json.guardrails).Count -ne 3) { throw "expected 4 metrics and 3 guardrails:`n$out" }
+    $active = Join-Path $Work 'espec/changes/bill-142-invoice-csv-export'
+    $archived = Join-Path $Work 'espec/changes/archive/2026-12-01-bill-142-invoice-csv-export'
+    New-Item -ItemType Directory -Force -Path (Join-Path $Work 'espec/changes/archive') | Out-Null
+    Move-Item -LiteralPath $active -Destination $archived
+    Add-Content -LiteralPath (Join-Path $archived '.espec.yaml') -Value "released: 2026-12-01`nmetrics_review_due: 2027-03-31"
+    $out = (& $cli metrics bill-142-invoice-csv-export) -join "`n"
+    if (-not $out.Contains('"released": "2026-12-01"')) { throw "espec metrics did not read the archived change:`n$out" }
+    Move-Item -LiteralPath $archived -Destination $active
+    $meta = Join-Path $active '.espec.yaml'
+    [System.IO.File]::WriteAllText($meta, ([System.IO.File]::ReadAllText($meta) -replace '(?m)^(released|metrics_review_due): .*\r?\n?', ''))
+    # A metric an automation cannot read fails validate and espec metrics.
+    $broken = $fdText -replace '(?m)^- \*\*Target:\*\* >= 60%', '- **Target:** sixty percent'
+    $broken = $broken -replace '(?m)^- \*\*Required:\*\* Yes', '- **Required:** No'
+    [System.IO.File]::WriteAllText($fd, $broken)
+    $global:LASTEXITCODE = 0
+    $out = (& $cli validate) -join "`n"
+    if ($LASTEXITCODE -eq 0) { throw 'expected validate to fail on a target that is not a comparison' }
+    if (-not $out.Contains("SM-1: Target 'sixty percent' is not a comparison")) { throw "expected the unreadable target to be named:`n$out" }
+    if (-not $out.Contains('Experiment: a staged rollout needs Feature flag Required: Yes')) { throw "expected a staged rollout without a flag to be named:`n$out" }
+    $global:LASTEXITCODE = 0
+    & $cli metrics bill-142-invoice-csv-export 2>$null | Out-Null
+    if ($LASTEXITCODE -eq 0) { throw 'expected espec metrics to fail on a target that is not a comparison' }
+    # Free-text metrics, written before the format, are a warning.
+    $free = [regex]::Replace($fdText, '(?ms)^## Success metrics\r?\n.*?(?=^## )', "## Success metrics`n`n- 60% of finance users export within 60 days.`n`n")
+    [System.IO.File]::WriteAllText($fd, $free)
+    $global:LASTEXITCODE = 1
+    $out = (& $cli validate) -join "`n"
+    if ($LASTEXITCODE -ne 0 -or -not $out.Contains("'## Success metrics' has no '### SM-n' entries")) { throw "expected free-text metrics to be a warning:`n$out" }
+    [System.IO.File]::WriteAllText($fd, $fdText)
+
     # After the archive the main specs hold the delta's text, which counts as already applied.
     Remove-Item -Recurse -Force (Join-Path $Work 'espec/specs/invoice-list'), (Join-Path $Work 'espec/specs/invoice-export') -ErrorAction SilentlyContinue
     Get-ChildItem -LiteralPath (Join-Path $Root 'examples/specs') -Directory | ForEach-Object {
