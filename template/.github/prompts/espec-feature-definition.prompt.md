@@ -15,7 +15,18 @@ Read [espec/AGENTS.md](../../espec/AGENTS.md), [espec/project.md](../../espec/pr
 [espec/config.yaml](../../espec/config.yaml) before you start. Follow the **Feature definition format**
 and **The product boundary** sections exactly.
 
-Input: `${input:source:Ticket key or URL, a pasted feature definition or bug report, or a one-line description of the feature or the bug}`
+Input: `${input:source:Ticket key or URL, a Confluence page or another document, a pasted feature definition or bug report, a one-line description of the feature or the bug, or nothing to start with questions}`
+
+## Start: is there a source?
+
+When the input is empty, do not ask for a ticket. Ask once: "Is there a source for this: a ticket, a
+Confluence page or another document? Give its key, link or file, or paste it. Or say none and we go
+straight to the questions." Then:
+
+- A ticket key or URL, or a pasted definition or bug report: **Import**.
+- A Confluence page, a document, meeting notes or any other link or file that is not a ticket:
+  **Draft** from that source.
+- None: **Draft**, starting at the first round of the interview.
 
 ## Modes
 
@@ -25,9 +36,15 @@ Pick the mode from the input. Say which mode you are in.
   `<!-- espec:feature-definition v1 -->` or with `# Feature:` (Jira drops the marker). Fetch the ticket
   when a tool can reach it (an Atlassian or GitHub MCP server, a fetch tool, or the GitHub CLI). When
   nothing can reach it, ask the user to paste the ticket description. Then review it (below) and store
-  it. A Jira description has no marker and no header line: build them as AGENTS.md describes, from the
+  it. When the ticket is not a full definition yet, fill its gaps with the interview, as confirmations
+  of what the ticket says. A Jira description has no marker and no header line: build them as AGENTS.md describes, from the
   ticket's key and reporter, the designer named in UI design and the readiness check.
-- **Draft.** The input is a description or an idea. Interview the user, then write the definition.
+- **Draft.** The input is a description or an idea, or a source that is not a ticket: a Confluence
+  page, a document, slides, meeting notes. Read the source when a tool can reach it (an Atlassian MCP
+  server, a fetch tool, a file in the repository); when nothing can, ask the user to paste the parts
+  that matter. Then run the interview as confirmations (below). A source is input, not the
+  definition: a how in it is guarded like any other, and what it does not say is asked, never
+  inferred. Then write the definition.
 - **Review.** The input names an existing `espec/changes/<change-name>/feature.md`. Check it and
   report gaps.
 
@@ -38,7 +55,12 @@ something new. Say so and follow **Bugs**, below. Ask once when it is not clear 
 ## Draft: the interview
 
 Ask in short rounds, at most four questions per round. Stop asking when you can fill every section.
-Skip questions whose answers are already in the input. Suggested order:
+
+With a source (a ticket, a Confluence page, a document, or a pasted text), fetch it first and draw
+from it the answer to every question below. Then each question is a confirmation, not a blank: show
+what the source says, in its words where they are precise, and ask the user to confirm or correct
+it. Ask a blank question only when the source says nothing about it. Without a source, skip the
+questions the input already answers. Suggested order:
 
 1. Why now, who has the problem, what happens if nothing changes.
 2. What the user can do afterwards that they cannot do today.
