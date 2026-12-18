@@ -24,6 +24,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 FORBIDDEN = [r"openspec", r"\bopsx\b"]
+FORBIDDEN_OK = {"site/index.html"}  # the website compares espec with OpenSpec by name, on purpose
 SKIP_DIRS = {".git", "node_modules"}
 SKIP_TOP = {".claude"}  # the repository's own .claude holds local tool state such as worktrees
 FENCE = re.compile(r"```.*?```", re.S)
@@ -244,7 +245,7 @@ def main() -> int:
     links = 0
     for path, text in text_files():
         rel = path.relative_to(ROOT)
-        for pattern in FORBIDDEN:
+        for pattern in [] if rel.as_posix() in FORBIDDEN_OK else FORBIDDEN:
             for m in re.finditer(pattern, text, re.IGNORECASE):
                 line = text.count("\n", 0, m.start()) + 1
                 problems.append(f"{rel}:{line}: forbidden reference '{m.group(0)}'")
