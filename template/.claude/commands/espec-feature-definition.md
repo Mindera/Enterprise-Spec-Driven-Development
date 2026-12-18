@@ -1,6 +1,6 @@
 ---
 description: "espec phase 1 · AI Assisted Feature Definition: write, import or review a feature definition or a bug report (what and why, never how), read a feature's Figma frames into the UI design section in the same run, and store it as feature.md. Runs .github/prompts/espec-feature-definition.prompt.md (for GitHub Copilot CLI and Claude Code)."
-argument-hint: "<Ticket key or URL, a pasted feature definition or bug report, or a one-line description of the feature or the bug>"
+argument-hint: "<Ticket key or URL, a Confluence page or another document, a pasted feature definition or bug report, a one-line description of the feature or the bug, or nothing to start with questions>"
 disable-model-invocation: true
 ---
 
@@ -16,7 +16,8 @@ directly.
    Its links are relative to `.github/prompts/`, so `../../espec/AGENTS.md` means `espec/AGENTS.md`.
    If the file is missing, say so and stop: run `espec update` from the toolkit to restore it.
 2. The prompt's input is `source`. Its value is everything typed after `/espec-feature-definition`, exactly as typed.
-3. If nothing was typed, ask for `source` with the hint from the prompt's `Input:` line before you
-   start its steps, as the IDE does.
+3. If nothing was typed, do not ask for a ticket: follow the prompt's **Start: is there a source?**
+   section, which asks whether a ticket, a Confluence page or another document holds the feature, or
+   whether to go straight to the questions.
 4. When the prompt names another command, written `/espec:<name>` or `/espec-<name>`, its file is
    `.github/prompts/espec-<name>.prompt.md` and the user types it as `/espec-<name>`.

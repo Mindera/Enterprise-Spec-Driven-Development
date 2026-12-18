@@ -7,11 +7,23 @@ bumps to (see [AGENTS.md](AGENTS.md)). When a version is merged to `main`, the r
 To move a project to a version, check it out in the toolkit clone and run `espec update`:
 
 ```bash
-git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.39
+git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.40
 ~/espec/bin/espec update /path/to/your/repo
 ```
 
 Entries marked **Action** need something done in projects that update.
+
+## v1.0.40 (2026-12-18)
+
+- **`/espec:feature-definition` asks for a source first.** Run without input, it no longer asks for a
+  ticket. It asks whether a ticket, a Confluence page or another document already describes the
+  feature, or whether to go straight to the questions. A ticket is imported as before. A Confluence
+  page, a document, slides or meeting notes start Draft mode: the command reads the source when a
+  tool can reach it (or asks for it pasted) and turns the interview into confirmations: each question
+  shows what the source says, for the person to confirm or correct, and only what the source does
+  not cover is asked blank. The same goes for a ticket that is not a full definition yet. A how in
+  the source is guarded like any other. The Rovo and
+  Microsoft 365 Copilot agents and the pasted prompt ask the same first question.
 
 ## v1.0.39 (2026-12-17)
 
