@@ -51,7 +51,8 @@ Input: `${input:source:Change name, ticket key or URL, or a pasted feature defin
      each: an answer or a description change on the ticket, an owner's confirmation, a spike result.
      One that nothing resolved is a pause. Continuing, it becomes a blocking Question for Product.
    - Carry it into the proposal. What exists today is where Context starts, checked again against
-     the code as it is now. Each dependency outside the repository is confirmed, by a named owner, or
+     the code as it is now, and against the `related_repos:` it depends on (**Related repositories**
+     in AGENTS.md). Each dependency outside the repository is confirmed, by a named owner, or
      stays under Risks and trade-offs with the owner to ask, and is a blocking Question for Product
      when scope depends on it. An alternative product accepted is in the description; the others
      feed the alternatives of your `D-n`. A spike's result is cited, or the spike becomes a task.

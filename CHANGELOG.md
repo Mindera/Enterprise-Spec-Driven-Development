@@ -7,11 +7,33 @@ bumps to (see [AGENTS.md](AGENTS.md)). When a version is merged to `main`, the r
 To move a project to a version, check it out in the toolkit clone and run `espec update`:
 
 ```bash
-git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.40
+git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.41
 ~/espec/bin/espec update /path/to/your/repo
 ```
 
 Entries marked **Action** need something done in projects that update.
+
+## v1.0.41 (2026-12-18)
+
+- **Related repositories.** `config.yaml` has a new `related_repos:` list: the other repositories the
+  features defined here touch (the backend behind an app, a shared library, the other platform), each
+  with a `name`, a `url`, the `branch` read and an `about` line in product words. They are read-only
+  context: no command changes them. The rules are the new **Related repositories** section of
+  `espec/AGENTS.md`.
+- **`/espec:feature-definition` reads the code.** In GitHub Copilot it reads this repository's code
+  and each related repository's, where the feature touches the product, before the interview. It
+  proposes what users see and can do there today for the person to confirm or correct, proposes edge
+  cases and out-of-scope items from it, and says where the definition contradicts today's behaviour.
+  The product boundary holds: what it found is said in product language, and no repository, file,
+  endpoint, table or library name, and nothing about how today's behaviour is built, reaches the
+  definition.
+- **`/espec:assess` and `/espec:tech-proposal`** read the related repositories a change depends on and
+  cite their code as `repos/<name>/...`.
+- **`espec repos`** (bash and PowerShell) clones and fast-forwards the related repositories under
+  `repos/` too, beside a spec hub's, and fails when a name is listed twice.
+- **Action:** to use it, list the repositories under `related_repos:` in `espec/config.yaml`, run
+  `espec/bin/espec repos` and add `/repos/` to `.gitignore`. `espec update` does not change
+  `config.yaml`: copy the `related_repos:` block from the toolkit's template.
 
 ## v1.0.40 (2026-12-18)
 

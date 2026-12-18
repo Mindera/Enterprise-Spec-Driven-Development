@@ -47,8 +47,8 @@ Usage: espec <command> [arguments]
   stamp <name> [--rebase] [dir]
                              Record in each MODIFIED and REMOVED requirement of a change the version of the main
                              spec it was written against. --rebase re-records requirements whose main spec changed.
-  repos [--no-pull] [dir]    Spec hub only: clone the code repositories listed under repos: in espec/config.yaml
-                             into repos/, or fetch and fast-forward the clones already there
+  repos [--no-pull] [dir]    Clone the repositories listed under repos: (spec hub) and related_repos: in
+                             espec/config.yaml into repos/, or fetch and fast-forward the clones already there
   version [dir]              Show the toolkit version a project was set up or last updated with
   help                       Show this help
 
@@ -1106,18 +1106,19 @@ cmd_metrics() {
   [ -z "$p" ] || { printf '%s\n' "$p" | sed "s|^|$(basename "$c"): |" >&2; exit 1; }
 }
 
-# ---------------------------------------------------------------- repos (spec hub)
+# ---------------------------------------------------------------- repos (spec hub, related repositories)
 
-# config_repos FILE: prints "name|url|branch" for each entry of the top-level repos: list.
+# config_repos FILE [KEY]: prints "name|url|branch" for each entry of the top-level KEY: list
+# (repos by default).
 config_repos() {
   [ -f "$1" ] || return 0
-  awk -v q="'" '
+  awk -v q="'" -v key="${2:-repos}" '
     function clean(v) {
       sub(/[ \t]+#.*$/, "", v); gsub(/^[ \t]+|[ \t\r]+$/, "", v)
       gsub("^[\"" q "]|[\"" q "]$", "", v); return v
     }
     function flush() { if (name != "" || url != "") print name "|" url "|" branch; name = url = branch = "" }
-    /^repos:/ { inside = 1; next }
+    $0 ~ "^" key ":" { inside = 1; next }
     inside && /^[^ \t#-]/ { flush(); inside = 0 }
     !inside || /^[ \t]*#/ || /^[ \t\r]*$/ { next }
     /^[ \t]*- / { flush(); sub(/^[ \t]*- /, "") }
@@ -1131,7 +1132,7 @@ config_repos() {
 }
 
 cmd_repos() {
-  local pull=1 dir="." arg entries name url branch dest current failed=0
+  local pull=1 dir="." arg entries name url branch dest current failed=0 seen=" "
   for arg in "$@"; do
     case "$arg" in
       --no-pull) pull=0 ;;
@@ -1140,9 +1141,9 @@ cmd_repos() {
     esac
   done
   need_project "$dir"
-  entries=$(config_repos "$dir/espec/config.yaml")
+  entries=$(config_repos "$dir/espec/config.yaml"; config_repos "$dir/espec/config.yaml" related_repos)
   if [ -z "$entries" ]; then
-    echo "No repos listed in espec/config.yaml: the specs live next to the code, so there is nothing to clone."
+    echo "No repos or related_repos listed in espec/config.yaml: there is nothing to clone."
     return 0
   fi
   command -v git >/dev/null 2>&1 || die "git is not installed"
@@ -1152,6 +1153,8 @@ cmd_repos() {
     case "$name" in
       ""|.|..|*[!A-Za-z0-9._-]*) echo "  ✖ '$name': a repo name is letters, digits, dots, dashes or underscores"; failed=1; continue ;;
     esac
+    case "$seen" in *" $name "*) echo "  ✖ $name: listed twice in espec/config.yaml"; failed=1; continue ;; esac
+    seen="$seen$name "
     [ -n "$url" ] || { echo "  ✖ $name: no url in espec/config.yaml"; failed=1; continue; }
     dest="$dir/repos/$name"
     if [ -d "$dest/.git" ]; then
@@ -1181,7 +1184,7 @@ cmd_repos() {
 $entries
 EOF
   if git -C "$dir" rev-parse --is-inside-work-tree >/dev/null 2>&1 && ! git -C "$dir" check-ignore -q repos/; then
-    echo "  ⚠ warning: repos/ is not ignored. Add /repos/ to .gitignore so code never lands in the spec hub."
+    echo "  ⚠ warning: repos/ is not ignored. Add /repos/ to .gitignore so their code is never committed here."
   fi
   [ "$failed" -eq 0 ] || exit 1
 }

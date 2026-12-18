@@ -130,6 +130,18 @@ repos: []
 #    url: https://github.com/your-org/web-app.git
 #    branch: main                 # Default branch: what repos checks out, and the review base
 
+# Related repositories (optional). The other code the features defined here touch: the backend
+# behind this app, a shared library, the other platform. Read-only context: no command changes them.
+# /espec:feature-definition reads them, with this repository's own code, to learn how the product
+# behaves today, and writes what it learns in product language only. /espec:assess and
+# /espec:tech-proposal read them for the dependencies a change has on them. `espec/bin/espec repos`
+# clones them under repos/ too. See "Related repositories" in espec/AGENTS.md.
+related_repos: []
+#  - name: payments-api           # Folder under repos/
+#    url: https://github.com/your-org/payments-api.git
+#    branch: main                 # The branch read
+#    about: Invoices, payments and refunds for every app   # What it holds, in product words
+
 archive:
   clean:
     # Archived change folders older than this many days are listed for pruning by /espec:archive-clean.

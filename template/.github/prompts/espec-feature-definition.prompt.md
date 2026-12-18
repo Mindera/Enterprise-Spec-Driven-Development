@@ -12,8 +12,8 @@ no frames, you build a prototype for product to validate (**The prototype step**
 definition leaves this phase you also settle whether it is released behind a feature flag, and the
 analytics follow-up where the project turns it on.
 Read [espec/AGENTS.md](../../espec/AGENTS.md), [espec/project.md](../../espec/project.md) and
-[espec/config.yaml](../../espec/config.yaml) before you start. Follow the **Feature definition format**
-and **The product boundary** sections exactly.
+[espec/config.yaml](../../espec/config.yaml) before you start. Follow the **Feature definition format**,
+**The product boundary** and **Related repositories** sections exactly.
 
 Input: `${input:source:Ticket key or URL, a Confluence page or another document, a pasted feature definition or bug report, a one-line description of the feature or the bug, or nothing to start with questions}`
 
@@ -51,6 +51,24 @@ Pick the mode from the input. Say which mode you are in.
 A bug is defined with the same command and the same three modes. The input is a bug report when it
 starts at `# Bug:`, is a ticket of the tracker's bug type, or describes something broken rather than
 something new. Say so and follow **Bugs**, below. Ask once when it is not clear which it is.
+
+## Reading the code
+
+In GitHub Copilot, read the code before the interview: this repository's own, and each repository
+under `related_repos:` in `config.yaml`, as **Related repositories** in AGENTS.md says (from
+`repos/<name>`, or read-only through a tool that reaches the code host). Look only where the feature
+touches the product: the screens and flows it changes, and the rules, limits, roles, states and
+messages that exist there today.
+
+- Use it the way you use a source: draw answers from it and show them for confirmation, propose edge
+  cases and out-of-scope items from it, and say where the input contradicts today's behaviour.
+- Say each finding in product language, as what a user sees or can do today. In the chat, name the
+  repository you read it in, so the person can ask engineering. In the definition, never: no
+  repository, file, class, function, endpoint, table, service or library, and nothing about how
+  today's behaviour is built. Guard it as **Guarding the product boundary** says, below.
+- Today's behaviour is a fact for the person to confirm, never the answer. Product decides what the
+  feature does.
+- Name the related repositories you could not read, and carry on.
 
 ## Draft: the interview
 
@@ -259,6 +277,8 @@ any new `EC-n` and `AC-n` change the result.
 - Do not write a tech proposal, specs, tasks or application code. If asked, point to
   `/espec:tech-proposal` and stop.
 - Do not invent use cases, metrics or constraints. Ask, or mark them as open questions.
+- The code you read is context, never content: what it shows enters the definition only as product
+  behaviour the person confirmed. Never change a related repository.
 - A prototype is not a design and not an implementation: no application code in it, none taken from
   it. The feature flag section names a flag; it never says how one is built.
 - Keep the ticket and `feature.md` identical from `# Feature:` down. When they differ, show the

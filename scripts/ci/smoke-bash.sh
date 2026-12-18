@@ -279,8 +279,9 @@ mv espec.yaml.new "$UM"
 ./espec/bin/espec list | grep 'bill-180-fix-export-timeout.*in-progress.*5/6.*urgent, paper due 2999-12-31' >/dev/null
 rm -rf espec/changes/bill-180-fix-export-timeout
 
-# repos: nothing to do without a list, clones then fast-forwards the listed repos, rejects bad names.
-./espec/bin/espec repos | grep 'No repos listed' >/dev/null
+# repos: nothing to do without a list, clones then fast-forwards the listed repos, clones related_repos,
+# rejects bad names and a name listed twice.
+./espec/bin/espec repos | grep 'No repos or related_repos listed' >/dev/null
 SRC="$WORK.src"
 git init -q -b main "$SRC"
 git -C "$SRC" -c user.name=smoke -c user.email=smoke@example.com commit -q --allow-empty -m init
@@ -294,6 +295,12 @@ set_repos "repos:\n  - name: app\n    url: '$SRC'\n    branch: main"
 ./espec/bin/espec repos --no-pull | grep 'skipped' >/dev/null
 set_repos 'repos:\n  - name: bad/name\n    url: x'
 if ./espec/bin/espec repos >/dev/null 2>&1; then echo "expected repos to reject a bad name"; exit 1; fi
+awk -v b="related_repos:\n  - name: api\n    url: '$SRC'\n    about: the backend" '/^related_repos: \[\]/ { print b; next } { print }' config.bak > espec/config.yaml
+./espec/bin/espec repos | grep 'cloned     repos/api' >/dev/null
+[ -d repos/api/.git ] || { echo "expected repos/api to be cloned from related_repos"; exit 1; }
+awk -v r="repos:\n  - name: api\n    url: '$SRC'" -v b="related_repos:\n  - name: api\n    url: '$SRC'" \
+  '/^repos: \[\]/ { print r; next } /^related_repos: \[\]/ { print b; next } { print }' config.bak > espec/config.yaml
+if ./espec/bin/espec repos >/dev/null 2>&1; then echo "expected repos to reject a name listed twice"; exit 1; fi
 mv config.bak espec/config.yaml
 rm -rf repos "$SRC"
 
