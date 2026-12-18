@@ -233,6 +233,16 @@ The ticket is closed when the last one ships.
 When features span the same repositories all the time and product wants one definition and one
 approval per ticket, a [spec hub](guides/setup-spec-hub.md) keeps one change folder for all of them.
 
+## Can the feature definition see code in other repositories?
+
+Yes, read-only. List them under `related_repos:` in `config.yaml`, each with a line on what it holds,
+and run `espec repos` to clone them under `repos/`. In GitHub Copilot, `/espec:feature-definition`
+then reads the code of this repository and of those, where the feature touches the product, and
+proposes today's behaviour for product to confirm: the limits, roles, states and messages users meet
+now. It stays in product language: no repository, file, endpoint or library name reaches the
+definition. `/espec:assess` and `/espec:tech-proposal` read the same repositories for dependencies.
+No command changes them; when the changes also change their code, use a spec hub (next answer).
+
 ## Can the specs live in a separate repository from the code?
 
 Yes, as an opt-in **spec hub**, but we recommend specs next to the code whenever you can. With

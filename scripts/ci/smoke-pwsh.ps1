@@ -353,8 +353,9 @@ try {
     if (((& $cli list) -join "`n") -notmatch 'bill-180-fix-export-timeout.*in-progress.*5/6.*urgent, paper due 2999-12-31') { throw 'list did not show the urgent-lane example' }
     Remove-Item -Recurse -Force (Join-Path $Work 'espec/changes/bill-180-fix-export-timeout')
 
-    # repos: nothing to do without a list, clones then fast-forwards the listed repos, rejects bad names.
-    if (((& $cli repos) -join "`n") -notmatch 'No repos listed') { throw 'repos did not report an empty list' }
+    # repos: nothing to do without a list, clones then fast-forwards the listed repos, clones related_repos,
+    # rejects bad names and a name listed twice.
+    if (((& $cli repos) -join "`n") -notmatch 'No repos or related_repos listed') { throw 'repos did not report an empty list' }
     $src = "$Work.src"
     git init -q -b main $src
     git -C $src -c user.name=smoke -c user.email=smoke@example.com commit -q --allow-empty -m init
@@ -369,6 +370,14 @@ try {
     $global:LASTEXITCODE = 0
     & $cli repos 2>$null | Out-Null
     if ($LASTEXITCODE -eq 0) { throw 'expected repos to reject a bad name' }
+    [System.IO.File]::WriteAllText($cfgPath, ($cfg -replace '(?m)^related_repos: \[\]', "related_repos:`n  - name: api`n    url: '$src'`n    about: the backend"))
+    if (((& $cli repos) -join "`n") -notmatch 'cloned     repos/api') { throw 'repos did not clone a related repository' }
+    if (-not (Test-Path -LiteralPath (Join-Path $Work 'repos/api/.git'))) { throw 'expected repos/api to be cloned from related_repos' }
+    $twice = $cfg -replace '(?m)^repos: \[\]', "repos:`n  - name: api`n    url: '$src'"
+    [System.IO.File]::WriteAllText($cfgPath, ($twice -replace '(?m)^related_repos: \[\]', "related_repos:`n  - name: api`n    url: '$src'"))
+    $global:LASTEXITCODE = 0
+    & $cli repos 2>$null | Out-Null
+    if ($LASTEXITCODE -eq 0) { throw 'expected repos to reject a name listed twice' }
     [System.IO.File]::WriteAllText($cfgPath, $cfg)
     Remove-Item -Recurse -Force (Join-Path $Work 'repos'), $src
 

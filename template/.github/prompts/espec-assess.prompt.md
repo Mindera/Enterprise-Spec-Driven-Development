@@ -60,7 +60,9 @@ Input: `${input:source:Ticket key or URL, a pasted feature definition, or a chan
    not control: another team's service, an API contract, infrastructure, a dashboard, a licence, a
    release slot, an approval. Mark each one **Unconfirmed** with the owner to ask and what they must
    confirm. Code that calls a service proves the call exists today; it does not prove the owner will
-   support the new use.
+   support the new use. Read the repositories under `related_repos:` in `config.yaml` that the
+   feature depends on, as **Related repositories** in AGENTS.md says, and cite their code as
+   `repos/<name>/...`.
 
 6. **List alternatives with consequences for product.** Where the code offers a materially different
    way to meet a use case, or where a Forced technical note conflicts with an outcome in the

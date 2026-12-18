@@ -58,8 +58,8 @@ Usage: espec.ps1 <command> [arguments]
   stamp <name> [--rebase] [dir]
                              Record in each MODIFIED and REMOVED requirement of a change the version of the main
                              spec it was written against. --rebase re-records requirements whose main spec changed.
-  repos [--no-pull] [dir]    Spec hub only: clone the code repositories listed under repos: in espec/config.yaml
-                             into repos/, or fetch and fast-forward the clones already there
+  repos [--no-pull] [dir]    Clone the repositories listed under repos: (spec hub) and related_repos: in
+                             espec/config.yaml into repos/, or fetch and fast-forward the clones already there
   version [dir]              Show the toolkit version a project was set up or last updated with
   help                       Show this help
 
@@ -1252,15 +1252,15 @@ function Invoke-Metrics([string[]]$Arguments) {
   }
 }
 
-# ---------------------------------------------------------------- repos (spec hub)
+# ---------------------------------------------------------------- repos (spec hub, related repositories)
 
-# Entries of the top-level repos: list in config.yaml, as objects with Name, Url and Branch.
-function Get-ConfigRepos([string]$File) {
+# Entries of the top-level $Key list in config.yaml (repos by default), as objects with Name, Url and Branch.
+function Get-ConfigRepos([string]$File, [string]$Key = 'repos') {
   $result = @()
   if (-not (Test-Path -LiteralPath $File)) { return $result }
   $inside = $false; $entry = $null
   foreach ($line in @(Get-Lines $File)) {
-    if ($line -match '^repos:') { $inside = $true; continue }
+    if ($line -match "^${Key}:") { $inside = $true; continue }
     if (-not $inside) { continue }
     if ($line -match '^[^\s#-]') { break }
     if ($line -match '^\s*#' -or $line -match '^\s*$') { continue }
@@ -1298,11 +1298,13 @@ function Invoke-Repos([string[]]$Arguments) {
     else { $dir = $a }
   }
   Require-Project $dir
-  $entries = @(Get-ConfigRepos (Join-Path $dir 'espec/config.yaml'))
+  $config = Join-Path $dir 'espec/config.yaml'
+  $entries = @(Get-ConfigRepos $config) + @(Get-ConfigRepos $config 'related_repos')
   if ($entries.Count -eq 0) {
-    Write-Output 'No repos listed in espec/config.yaml: the specs live next to the code, so there is nothing to clone.'
+    Write-Output 'No repos or related_repos listed in espec/config.yaml: there is nothing to clone.'
     return
   }
+  $seen = @{}
   if (-not (Get-Command git -ErrorAction SilentlyContinue)) { Fail 'git is not installed' }
   New-Item -ItemType Directory -Force -Path (Join-Path $dir 'repos') | Out-Null
   Write-Output "Code repositories in $(Join-Path $dir 'repos')"
@@ -1311,6 +1313,8 @@ function Invoke-Repos([string[]]$Arguments) {
     if ($name -cnotmatch '^[A-Za-z0-9._-]+$' -or $name -eq '.' -or $name -eq '..') {
       Write-Output "  $Cross '$name': a repo name is letters, digits, dots, dashes or underscores"; $failed = $true; continue
     }
+    if ($seen.ContainsKey($name)) { Write-Output "  $Cross ${name}: listed twice in espec/config.yaml"; $failed = $true; continue }
+    $seen[$name] = $true
     if (-not $r.Url) { Write-Output "  $Cross ${name}: no url in espec/config.yaml"; $failed = $true; continue }
     $dest = Join-Path (Join-Path $dir 'repos') $name
     if (Test-Path -LiteralPath (Join-Path $dest '.git')) {
@@ -1336,7 +1340,7 @@ function Invoke-Repos([string[]]$Arguments) {
     }
   }
   if ((Invoke-Git @('-C', $dir, 'rev-parse', '--is-inside-work-tree')).Ok -and -not (Invoke-Git @('-C', $dir, 'check-ignore', '-q', 'repos/')).Ok) {
-    Write-Output "  $WarnSign warning: repos/ is not ignored. Add /repos/ to .gitignore so code never lands in the spec hub."
+    Write-Output "  $WarnSign warning: repos/ is not ignored. Add /repos/ to .gitignore so their code is never committed here."
   }
   if ($failed) { exit 1 }
 }
