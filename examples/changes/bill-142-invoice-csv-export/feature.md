@@ -135,6 +135,10 @@ views can be exported the same way. Nothing changes for users who never export.
 - **Expected behaviour:** The user is told the export failed in plain words and can try again. No partial file is
   offered. The failed export no longer counts towards the three in progress.
 
+**Checked, not applicable:** undo (an export changes no invoice, and a file nobody wants is simply not opened);
+something it relies on is unavailable (the export relies on nothing outside Ledgerly, and a failure inside it is
+EC-9)
+
 ## Out of scope
 
 - PDF export of invoices (single or bulk).

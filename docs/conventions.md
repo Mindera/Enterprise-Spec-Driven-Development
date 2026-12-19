@@ -115,7 +115,7 @@ are hows. Rules: [Feature flag](../template/espec/AGENTS.md#feature-flag),
 | Id | Section | Meaning |
 |---|---|---|
 | `UC-n` | Use cases | Actor, trigger, preconditions, main flow, outcome |
-| `EC-n` | Edge cases | An unusual situation and the expected behaviour. Mandatory. |
+| `EC-n` | Edge cases | An unusual situation, what the user sees and how they recover. Mandatory, found by the edge case sweep; what it rules out goes on the Checked, not applicable line. |
 | `AC-n` | Acceptance criteria | GIVEN / WHEN / THEN. Each one names what it covers: `### AC-1: <name> (covers UC-1, EC-2)` |
 | `FT-n` | Forced technical notes | A how that product forced in. Only present when needed. |
 

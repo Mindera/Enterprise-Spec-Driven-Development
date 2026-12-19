@@ -37,11 +37,18 @@ Input: `${input:source:Ticket key or URL, a pasted feature definition or bug rep
 4. **Check coverage.** For every `UC-n` and `EC-n`, list the `AC-n` entries that name it. A use case
    or edge case with no acceptance criterion is a gap. An `AC-n` that names nothing is a gap.
 
-5. **Propose missing edge cases.** Walk the standard list (empty data, limits, two people at once,
-   permissions and roles, offline or slow connection, partial failure, time zones, locales,
-   currencies, duplicates, retries, undo, what the user sees when something fails). For each item that
-   applies to this feature and has no `EC-n`, write the proposed edge case with a situation and an
-   expected behaviour. Do not propose items that do not apply.
+5. **Propose missing edge cases.** Run the **edge case sweep** from AGENTS.md yourself, both passes.
+   First every step of every use case: what the user sees while it is loading or slow, when it
+   fails, when it times out or never finishes, when it is interrupted (they leave, close it, lose the
+   connection, their session ends) and when it is repeated (a double submit, a retry, going back).
+   Then the list: empty data and first use, limits and maximum sizes, two people at once,
+   permissions and roles (and access that changes midway), offline or slow connection, partial
+   failure, something it relies on is unavailable, data changed or deleted meanwhile, time zones and
+   dates, languages and locales, currencies, duplicates, retries, undo. Say what each pass found
+   covered, and where. For each case that applies and has neither an `EC-n` nor a place on the
+   **Checked, not applicable** line, write the proposed edge case with a situation and the expected
+   behaviour: what the user sees and how they recover. Check that every `EC-n` says both. Challenge
+   each reason on that line that does not hold. Do not propose items that do not apply.
 
 6. **Check testability.** Flag every acceptance criterion whose THEN cannot be observed or measured,
    and give a rewrite.

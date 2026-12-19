@@ -41,7 +41,8 @@ you state a solution they ask you to rephrase it as an outcome, and if you insis
 
 ## Using it
 
-1. Open the agent and say "Define a new feature with me". Answer the questions. Insist on edge cases.
+1. Open the agent and say "Define a new feature with me". Answer the questions. Expect it to
+   push on edge cases: what the user sees at every step when it is slow, fails or times out.
    It always asks whether the feature, or the epic it belongs to, is released behind a feature flag,
    and which one. Answer it: "No" is fine, with the reason. It also asks how you will know it
    worked: the business outcome and the KPI it feeds, the expected return, each number that proves

@@ -83,9 +83,18 @@ questions the input already answers. Suggested order:
 1. Why now, who has the problem, what happens if nothing changes.
 2. What the user can do afterwards that they cannot do today.
 3. Use cases: actor, trigger, main flow, outcome. Ask for the second and third use case explicitly.
-4. Edge cases. Walk the list from AGENTS.md (empty data, limits, concurrency, permissions, offline,
-   partial failure, time zones, locales, currencies, duplicates, retries, undo, error states).
-   Propose edge cases yourself and ask the user to confirm or reject each one.
+4. Edge cases. Run the **edge case sweep** from AGENTS.md yourself; the user will not list them.
+   First every step of every use case: what the user sees while it is loading or slow, when it
+   fails, when it times out or never finishes, when it is interrupted (they leave, close it, lose the
+   connection, their session ends) and when it is repeated (a double submit, a retry, going back).
+   Then the list: empty data and first use, limits and maximum sizes, two people at once,
+   permissions and roles (and access that changes midway), offline or slow connection, partial
+   failure, something it relies on is unavailable, data changed or deleted meanwhile, time zones and
+   dates, languages and locales, currencies, duplicates, retries, undo. Draw candidates from the
+   source and the code too. Propose each case that applies, with what the user sees and how they
+   recover, and ask the user to confirm or reject it. An answer of "show an error" is not enough: ask
+   which message, what is kept and what they can do next. Put what you ruled out on the
+   **Checked, not applicable** line, each with why, and show that line for confirmation too.
 5. Out of scope. Propose nearby work that is probably excluded and ask.
 6. Constraints, then success metrics, in the format of **Measuring success** in AGENTS.md, which
    an automation reads after release:
@@ -223,7 +232,9 @@ Report each item as ✅ or ❌ with a one-line fix:
 - `Why` explains the problem and the cost of doing nothing.
 - `What` is written from the user's point of view with no solution.
 - At least one `UC-n` with actor, trigger, main flow and outcome.
-- `Edge cases` has at least one `EC-n`, or an explicit justification why none apply.
+- `Edge cases` has at least one `EC-n`, or an explicit justification why none apply, and a
+  **Checked, not applicable** line. Run the sweep once more on the finished text: a step of a use
+  case with no answer for loading, failure, timeout, interruption or repeat fails this item.
 - `Out of scope` is an explicit list.
 - Every `UC-n` and `EC-n` is covered by an `AC-n`; every `AC-n` names what it covers.
 - `UI design` is filled from the designs or from a validated prototype, or marked "not needed" with

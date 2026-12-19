@@ -35,9 +35,15 @@ sentences. The agent interviews you in rounds of at most four questions, in this
 1. Why now, who has the problem, what happens if nothing changes.
 2. What the user can do afterwards that they cannot do today.
 3. Use cases: actor, trigger, main flow, outcome. It asks for a second and a third.
-4. Edge cases. It proposes from a checklist (empty data, limits, two people at once, permissions,
-   offline, partial failure, time zones, locales, currencies, duplicates, retries, undo, what the
-   user sees when something fails) and asks you to confirm or reject each one.
+4. Edge cases. It runs the edge case sweep instead of waiting for you to remember them. First every
+   step of every use case: what the user sees while it is loading or slow, when it fails, times out,
+   is interrupted (they leave, lose the connection, their session ends) or is repeated (a double
+   submit, a retry). Then a list: empty data and first use, limits, two people at once, permissions
+   and access that changes midway, offline, partial failure, something it relies on being down, data
+   changed or deleted meanwhile, time zones, locales, currencies, duplicates, retries, undo. It
+   proposes each case that applies, and you confirm or reject it. "Show an error" is not an answer:
+   say which message, what is kept and what the user can do next. What it rules out goes on a
+   **Checked, not applicable** line with why, so a reviewer can tell skipped from forgotten.
 5. Out of scope. It proposes nearby work that is probably excluded and asks.
 6. Constraints and success metrics: the objective and the KPI it feeds, the ROI, each number that
    proves it worked (`SM-n`, one of them Primary), each number that must not get worse (`GM-n`, the
@@ -230,8 +236,10 @@ straight to [the tech proposal](04-tech-proposal.md). Format and rules:
 
 - Every readiness line passes, and you agree with them.
 - Every use case has a named actor and a concrete trigger, not "the user" and "when needed".
-- Edge cases came from the checklist and from the Designer's states. Each one has an acceptance
-  criterion.
+- Edge cases came from the sweep and from the Designer's states. Each one says what the user sees
+  and how they recover, and has an acceptance criterion. Every step of every use case says what
+  happens when it is slow, fails or times out, and the Checked, not applicable line gives a reason
+  you would defend.
 - Out of scope is a list a stakeholder could argue with. "Nothing" is not an answer.
 - Constraints are outcomes with numbers and dates (within 10 seconds, EU only, before the December
   freeze).
