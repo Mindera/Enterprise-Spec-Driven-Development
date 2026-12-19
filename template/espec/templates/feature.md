@@ -33,6 +33,8 @@
 - **Situation:**
 - **Expected behaviour:**
 
+**Checked, not applicable:** <item of the edge case sweep> (<why>)
+
 ## Out of scope
 
 -

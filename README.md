@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="./VERSION"><img alt="Version: v1.0.42" src="https://img.shields.io/badge/version-v1.0.42-orange.svg?style=flat-square"></a>
+  <a href="./VERSION"><img alt="Version: v1.0.43" src="https://img.shields.io/badge/version-v1.0.43-orange.svg?style=flat-square"></a>
   <a href="./LICENSE.md"><img alt="License: Sustainable Use 1.0" src="https://img.shields.io/badge/License-Sustainable%20Use%201.0-blue.svg?style=flat-square"></a>
   <img alt="GitHub Copilot" src="https://img.shields.io/badge/Developers-GitHub%20Copilot-24292f?style=flat-square">
   <img alt="Rovo" src="https://img.shields.io/badge/Product-Rovo-0052cc?style=flat-square">
@@ -63,6 +63,10 @@ Agent:          "Use the nightly batch job" looks like implementation detail. Co
                 "the export must be ready within 10 seconds" instead? Or force it in?
 PM:             Force it. Finance monitors that job already.
 Agent:          Noted as ⚠️ FT-1 with your reason. Now, the second use case...
+                ...
+                Edge cases. UC-2 promises the file in two minutes: what does the user see
+                if it is still preparing at minute ten? And if an invoice is paid while
+                the file is prepared, which version goes in it?
                 ...
                 Must this be merged before users may see it? Behind which flag?
 PM:             Yes, a new one. Design partners first, and support can turn it off.
@@ -144,8 +148,10 @@ Copilot:          Synced invoice-export (new) and invoice-list (1 modified).
 | 3 | **Implementation** | `/espec:implementation` | Developers, QA | Code and tests, tasks checked off, PR description |
 | 4 | **Archive** | `/espec:archive` · `/espec:archive-clean` | Developers | Main specs updated; a ticket to remove the feature flag; outdated specs purged or corrected |
 
-**Phase 1** starts in product language only. It asks for every use case, every edge case and an
-explicit out of scope. In GitHub Copilot the same command then reads the Figma frames and asks how
+**Phase 1** starts in product language only. It asks for every use case and an explicit out of
+scope, and it hunts for edge cases instead of waiting for them: what the user sees at every step
+while it loads, fails, times out, is interrupted or is repeated, then a list from empty data to
+undo. What it rules out is written down with why, so nothing is skipped silently. In GitHub Copilot the same command then reads the Figma frames and asks how
 the design behaves, so the definition and its UI design come out of one run. When a *how* slips in, it asks you to rephrase it as an outcome. If you insist,
 it is recorded as a ⚠️ **forced technical note** that engineering must accept or override, with a
 reason, in the tech proposal. It ends with a developer's technical assessment of the ticket against
@@ -350,7 +356,7 @@ Your repo also gets its own copy of the validator in `espec/bin` and a GitHub Ac
 runs it on every pull request, so format rules are checked without any dependency
 on this toolkit. Then name your tech proposal approvers in CODEOWNERS
 ([engineering setup, step 5](docs/guides/setup-engineering.md#step-5-protect-approval-and-the-main-specs)).
-To pin a version, check out its tag (`git -C ~/espec checkout v1.0.42`) before `init` or `update`.
+To pin a version, check out its tag (`git -C ~/espec checkout v1.0.43`) before `init` or `update`.
 
 ### Product and design
 
@@ -440,7 +446,7 @@ Questions, bugs and ideas go to [GitHub Issues](https://github.com/Mindera/Enter
 Pull requests are welcome. Keep the README simple and the prompts shorter than the documents they
 produce.
 
-The current version is **v1.0.42**, kept in [`VERSION`](VERSION). Every change bumps the last number
+The current version is **v1.0.43**, kept in [`VERSION`](VERSION). Every change bumps the last number
 (`vX.Y.Z` → `vX.Y.Z+1`) and adds an entry to the [changelog](CHANGELOG.md); every version merged to
 `main` is tagged and released. See [`AGENTS.md`](AGENTS.md) for the rules every contributor and every
 AI assistant follows.

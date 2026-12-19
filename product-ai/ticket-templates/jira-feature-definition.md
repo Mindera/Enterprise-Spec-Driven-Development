@@ -48,6 +48,8 @@ with `**Guardrails:** none, <why>`. Targets and limits are comparisons (`>= 60%`
 - **Situation:**
 - **Expected behaviour:**
 
+**Checked, not applicable:** <item of the edge case sweep> (<why>)
+
 ## Out of scope
 -
 

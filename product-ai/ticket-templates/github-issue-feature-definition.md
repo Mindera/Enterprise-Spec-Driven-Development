@@ -32,6 +32,8 @@ headings and bold keys of **Success metrics** as they are: an automation reads t
 - **Situation:**
 - **Expected behaviour:**
 
+**Checked, not applicable:** <item of the edge case sweep> (<why>)
+
 ## Out of scope
 -
 

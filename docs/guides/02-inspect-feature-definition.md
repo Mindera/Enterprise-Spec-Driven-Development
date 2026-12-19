@@ -51,9 +51,11 @@ The report has seven parts:
    a reason is a finding too.
 3. **Coverage.** One row per `UC-n` and `EC-n` with the `AC-n` entries that name it. A gap is
    blocking.
-4. **Edge cases to consider.** Items from the standard list that apply to this feature and have no
-   `EC-n`, each written out as a proposed edge case with a situation and an expected behaviour.
-   Advisory, unless the missing case changes scope.
+4. **Edge cases to consider.** The edge case sweep run again: every step of every use case for
+   loading, failure, timeout, interruption and repeats, then the list. It says what is covered and
+   where, writes each case that applies and is missing as a proposed edge case with a situation and
+   what the user sees and how they recover, and challenges any reason on the Checked, not applicable
+   line that does not hold. Advisory, unless the missing case changes scope.
 5. **Testability.** Acceptance criteria whose THEN cannot be observed or measured, with a rewrite.
 6. **Findings.** Numbered, each Blocking or Advisory, with where and a suggested fix.
 7. **Comment for the ticket.** The verdict, the blocking findings as questions for product, the
@@ -61,8 +63,9 @@ The report has seven parts:
 
 Read the findings, not just the verdict. The worked example report in
 [examples/inspections/feature-definition.md](../../examples/inspections/feature-definition.md) came
-back Ready with five advisory findings; two of them (can an export be cancelled, what happens when
-access changes mid-export) were worth a product answer before the proposal.
+back Ready with seven advisory findings; four of them (can an export be cancelled, what happens when
+access changes mid-export, when a slow export counts as failed, which version of a changed invoice the
+file holds) were worth a product answer before the proposal.
 
 ### Act on the verdict
 

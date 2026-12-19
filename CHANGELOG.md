@@ -7,13 +7,13 @@ bumps to (see [AGENTS.md](AGENTS.md)). When a version is merged to `main`, the r
 To move a project to a version, check it out in the toolkit clone and run `espec update`:
 
 ```bash
-git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.42
+git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.43
 ~/espec/bin/espec update /path/to/your/repo
 ```
 
 Entries marked **Action** need something done in projects that update.
 
-## v1.0.42 (2026-12-18)
+## v1.0.43 (2026-12-19)
 
 - **Website.** espec has a page on GitHub Pages,
   [mindera.github.io/Enterprise-Spec-Driven-Development](https://mindera.github.io/Enterprise-Spec-Driven-Development/):
@@ -21,6 +21,30 @@ Entries marked **Action** need something done in projects that update.
   framework, and the Mindera tools it plugs into. Its source is `site/index.html`; the new `pages`
   workflow publishes it with the GIFs and the version from `VERSION` whenever they change on `main`.
   Nothing changes for projects.
+
+## v1.0.42 (2026-12-19)
+
+- **Edge case sweep.** Drafting a feature definition now hunts for edge cases instead of waiting for
+  product to list them. The new **edge case sweep** in `espec/AGENTS.md` makes two passes: every step
+  of every use case (what the user sees while it is loading or slow, when it fails, when it times out
+  or never finishes, when it is interrupted, when it is repeated), then a longer list that adds first
+  use, access that changes midway, something it relies on being unavailable and data changed or
+  deleted meanwhile. Every `EC-n` says what the user sees and how they recover, and what the sweep
+  rules out goes on a new **Checked, not applicable** line under the edge cases, each with why.
+  `/espec:feature-definition` runs the sweep in the interview and again on the finished text: a step
+  with no answer for loading, failure, timeout, interruption or repeat fails the readiness check.
+  `/espec:inspect-feature-definition`, the Rovo agent and the product prompts run it too, and the M365
+  agent reads it from a new knowledge file, `espec-edge-cases.md`, since its instructions are full.
+  `scripts/ci/check-docs.py` keeps the seven copies in step. The worked inspection of BILL-142 shows
+  two cases the old list missed: an export that never finishes and invoices that change while the
+  file is prepared.
+- **Action:** product teams re-paste the instructions of the Rovo and M365 Copilot Feature Definition
+  agents, and upload
+  [`product-ai/m365-copilot/knowledge/espec-edge-cases.md`](product-ai/m365-copilot/knowledge/espec-edge-cases.md)
+  to the M365 agent. Projects that copied `.github/ISSUE_TEMPLATE/feature-definition.md` or the Jira
+  template copy them again for the new line; `espec update` brings the prompts and `feature.md`
+  template. Definitions already Ready are not re-checked; a review or inspection of one asks for the
+  Checked, not applicable line.
 
 ## v1.0.41 (2026-12-18)
 
