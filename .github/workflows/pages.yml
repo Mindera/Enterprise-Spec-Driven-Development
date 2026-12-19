@@ -1,0 +1,50 @@
+name: pages
+
+# Publishes the website in site/ to GitHub Pages, with the README GIFs from assets/ beside it and the
+# version from VERSION written into the page. It runs when any of them change on main.
+
+on:
+  push:
+    branches: [main]
+    paths: [site/**, assets/**, VERSION, .github/workflows/pages.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build the site
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Assemble _site
+        run: |
+          version="$(tr -d '\r\n' < VERSION)"
+          mkdir -p _site/assets
+          cp -R site/. _site/
+          cp assets/*.gif assets/*.svg _site/assets/
+          sed -i "s/{{VERSION}}/${version}/g" _site/index.html
+          ! grep -q '{{VERSION}}' _site/index.html
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: _site
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

@@ -7,11 +7,20 @@ bumps to (see [AGENTS.md](AGENTS.md)). When a version is merged to `main`, the r
 To move a project to a version, check it out in the toolkit clone and run `espec update`:
 
 ```bash
-git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.42
+git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.43
 ~/espec/bin/espec update /path/to/your/repo
 ```
 
 Entries marked **Action** need something done in projects that update.
+
+## v1.0.43 (2026-12-19)
+
+- **Website.** espec has a page on GitHub Pages,
+  [mindera.github.io/Enterprise-Spec-Driven-Development](https://mindera.github.io/Enterprise-Spec-Driven-Development/):
+  how to install it, how to use it step by step with the README GIFs, why espec over a generic spec
+  framework, and the Mindera tools it plugs into. Its source is `site/index.html`; the new `pages`
+  workflow publishes it with the GIFs and the version from `VERSION` whenever they change on `main`.
+  Nothing changes for projects.
 
 ## v1.0.42 (2026-12-19)
 
