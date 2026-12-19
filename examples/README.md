@@ -97,7 +97,7 @@ change, in that order. They show what a reviewer gets: the checklist and tables,
 marked Blocking or Advisory, the verdict or outcome, and the comment to paste on the ticket.
 
 All three reports are honest snapshots, taken before approval. The feature definition came back **Ready
-for tech proposal** with five advisory findings, which product chose to leave as they were. The technical
+for tech proposal** with seven advisory findings, which product chose to leave as they were. The technical
 assessment came back **Further discovery required** with one blocking finding: the forced note `FT-1`
 asks for the nightly batch, which runs once at 02:00 UTC and cannot meet the 10-second outcome in AC-1.
 Product chose the same day to let engineering override it as long as exports show on the same Ops

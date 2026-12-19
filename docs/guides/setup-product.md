@@ -40,9 +40,10 @@ Configure. In both:
    The agent cannot read that file, so this line is how it knows.
 4. **Conversation starters:** the four in the agent file.
 5. **Knowledge:** in M365 Copilot, upload
-   [knowledge/espec-success-metrics.md](../../product-ai/m365-copilot/knowledge/espec-success-metrics.md):
-   the Instructions field is full, so the format of the success metrics lives there. Rovo carries it
-   in its instructions. Optional in both: the Confluence space or SharePoint site with product
+   [knowledge/espec-success-metrics.md](../../product-ai/m365-copilot/knowledge/espec-success-metrics.md)
+   and [knowledge/espec-edge-cases.md](../../product-ai/m365-copilot/knowledge/espec-edge-cases.md):
+   the Instructions field is full, so the format of the success metrics and the edge case sweep live
+   there. Rovo carries both in its instructions. Optional in both: the Confluence space or SharePoint site with product
    strategy, personas and the glossary. This is what makes the agent use your words.
 6. **Actions (Rovo, optional):** Jira "Create work item" and "Update work item description". The
    agent uses them only when asked, and asks before every write.

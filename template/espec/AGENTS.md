@@ -175,7 +175,9 @@ line:
 ## Edge cases
 ### EC-1: <name>
 - **Situation:** <the unusual condition>
-- **Expected behaviour:** <what the user sees or gets>
+- **Expected behaviour:** <what the user sees or gets, and how they recover>
+
+**Checked, not applicable:** <item of the edge case sweep> (<why>); <item> (<why>)
 
 ## Out of scope
 <!-- Explicit list. "Nothing" is not an answer; state at least what nearby work is excluded. -->
@@ -292,9 +294,20 @@ Rules:
 - Use `UC-n`, `EC-n`, `AC-n`, `FT-n`, `SM-n` and `GM-n` ids. They are referenced by the tech
   proposal, specs, tasks and the reading of the metrics after release.
 - Every use case and every edge case must be covered by at least one acceptance criterion.
-- Edge cases are mandatory. Think about: empty data, maximum sizes, concurrency, permissions, offline,
-  partial failure, time zones, locales, currencies, duplicates, retries, undo, and what the user sees
-  when something goes wrong. If none apply, write why.
+- Edge cases are mandatory, and they are looked for, not waited for: nobody lists them unprompted.
+  The **edge case sweep** makes two passes, in product language:
+  1. **Every step of every use case:** what the user sees while it is loading or slow, when it fails,
+     when it times out or never finishes, when it is interrupted (they leave, close it, lose the
+     connection, their session ends) and when it is repeated (a double submit, a retry, going back).
+  2. **The list:** empty data and first use, limits and maximum sizes, two people at once,
+     permissions and roles (and access that changes midway), offline or slow connection, partial
+     failure, something it relies on is unavailable (another product, a provider, an email), data
+     changed or deleted meanwhile, time zones and dates, languages and locales, currencies,
+     duplicates, retries, undo.
+  Every `EC-n` says what the user sees and how they recover when something went wrong: the message,
+  what is kept, what they can do next. The sweep proposes the cases nobody mentioned, and product confirms or rejects each. What
+  it rules out goes on the **Checked, not applicable** line under the edge cases, each with why, so a
+  reader can tell a case left out from a case forgotten. If no edge case applies at all, write why.
 - Out of scope is mandatory and explicit.
 - The definition is **Ready for tech proposal** when Why, What, at least one UC, edge cases, out of scope
   and acceptance criteria are present, every UC and EC maps to an AC, and open questions are either
@@ -811,7 +824,7 @@ scenario, task or test, or leaves a question open that product must answer. Ever
 | Why explains the problem and the cost of doing nothing | ✅ | |
 | What is from the user's point of view, with no solution | ✅ | |
 | At least one UC-n with actor, trigger, main flow and outcome | ✅ | |
-| At least one EC-n, or a stated reason why none apply | ✅ | |
+| At least one EC-n, or a stated reason why none apply, and a Checked, not applicable line | ✅ | |
 | Out of scope is an explicit list | ✅ | |
 | Every UC-n and EC-n is covered by an AC-n, and every AC-n says what it covers | ✅ | |
 | UI design is filled from the designs or from a validated prototype, or marked "not needed" with a reason | ✅ | |
@@ -830,7 +843,7 @@ scenario, task or test, or leaves a question open that product must answer. Ever
 | UC-1 | AC-1, AC-2 | |
 
 ## Edge cases to consider
-<!-- Standard-list items that apply and are absent, each as a proposed EC-n. "None" when complete. -->
+<!-- The edge case sweep: what it covered, each case it finds absent as a proposed EC-n, and each reason on the Checked, not applicable line that does not hold. "None" when complete. -->
 
 ## Testability
 <!-- Acceptance criteria whose THEN is not observable or measurable, each with a rewrite. "None" when clean. -->
