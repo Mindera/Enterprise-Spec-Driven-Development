@@ -296,6 +296,131 @@ footer .top a{color:var(--muted)}
   *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
   .rv{opacity:1;transform:none}
 }
+
+/* ---------- review cases ---------- */
+#review{background:linear-gradient(180deg,transparent,rgba(167,139,250,.035) 40%,rgba(45,212,191,.03) 80%,transparent)}
+.rc-cases{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:48px;padding:6px;border:1px solid var(--line);border-radius:20px;background:rgba(7,11,20,.55)}
+.rc-case{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:0;background:none;color:var(--ink);padding:12px 16px;border-radius:15px;cursor:pointer;font:inherit;transition:background .25s,box-shadow .25s}
+.rc-case:hover{background:var(--glass)}
+.rc-case[aria-selected="true"]{background:linear-gradient(150deg,rgba(45,212,191,.16),rgba(167,139,250,.08));box-shadow:inset 0 0 0 1px rgba(45,212,191,.45),0 12px 30px -14px rgba(45,212,191,.6)}
+.rc-case small{font:600 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.rc-case[aria-selected="true"] small{color:var(--teal)}
+.rc-case b{font:600 16px/1.3 var(--head);letter-spacing:-.01em}
+.rc-case span{font-size:12.5px;color:var(--muted)}
+.rc-flow{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;margin-top:24px;align-items:start}
+.rc-flow>*{min-width:0}
+
+.rc-mock{position:relative;border-radius:20px;overflow:hidden;background:#060a12;border:1px solid rgba(45,212,191,.28);box-shadow:0 40px 100px -40px rgba(45,212,191,.4),0 0 0 1px rgba(255,255,255,.02);transition:opacity .22s,transform .22s}
+.rc-mock.switching{opacity:0;transform:translateY(8px)}
+.rc-bar{display:flex;align-items:center;gap:14px;padding:11px 14px;border-bottom:1px solid var(--line);background:#0b1220}
+.rc-dots{display:flex;gap:7px}
+.rc-dots i{width:11px;height:11px;border-radius:50%}
+.rc-dots i:nth-child(1){background:#f87171}.rc-dots i:nth-child(2){background:#fbbf24}.rc-dots i:nth-child(3){background:#34d399}
+.rc-tabs{display:flex;gap:2px;font:500 12.5px Inter,sans-serif;color:var(--dim);overflow-x:auto;scrollbar-width:none}
+.rc-tabs span{padding:4px 10px;border-radius:8px;white-space:nowrap;transition:background .25s,color .25s}
+.rc-mock[data-step="0"] [data-t="0"],.rc-mock[data-step="1"] [data-t="1"],.rc-mock[data-step="2"] [data-t="2"],.rc-mock[data-step="3"] [data-t="3"],.rc-mock[data-step="4"] [data-t="4"]{background:rgba(45,212,191,.16);color:var(--ink)}
+.rc-file{display:flex;justify-content:space-between;gap:10px;padding:11px 16px;border-bottom:1px solid var(--line);font:12px var(--mono);color:var(--muted)}
+.rc-file b{color:var(--violet);margin-right:6px}
+.rc-add{color:#4ade80}.rc-del{color:var(--rose)}
+.rc-body{position:relative}
+.rc-code{min-height:330px;padding:10px 0 14px;font:12px/1.62 var(--mono);tab-size:2;transition:opacity .45s,filter .45s}
+.rc-ln{display:grid;grid-template-columns:44px 18px 1fr;padding-right:14px;border-left:2px solid transparent;white-space:pre-wrap;word-break:break-word;color:#cbd5e1;opacity:0;transform:translateX(-8px);animation:rcIn .45s cubic-bezier(.2,.7,.2,1) forwards;animation-delay:calc(var(--d)*40ms + 60ms);transition:opacity .4s,background .4s,box-shadow .4s}
+@keyframes rcIn{to{opacity:1;transform:none}}
+.rc-ln i{font-style:normal;text-align:right;padding-right:12px;color:#475569;user-select:none}
+.rc-ln b{font-weight:400;color:#475569;user-select:none}
+.rc-ln.add{background:rgba(34,197,94,.13);border-left-color:#4ade80}.rc-ln.add b{color:#4ade80}
+.rc-ln.del{background:rgba(251,113,133,.13);border-left-color:var(--rose)}.rc-ln.del b{color:var(--rose)}
+.rc-code s,.rc-code u{text-decoration:none}
+.rc-code k{color:#c4b5fd}.rc-code f{color:#7dd3fc}.rc-code t{color:#fcd34d}.rc-code s{color:#86efac}.rc-code u{color:#fdba74}.rc-code c{color:#64748b;font-style:italic}
+.rc-prio{display:inline-grid;place-items:center;flex:none;font:800 10px var(--mono);font-style:normal;padding:2px 6px;border-radius:5px;color:#1c0d03}
+.rc-prio.p1{background:#fb923c;box-shadow:0 0 14px rgba(251,146,60,.55)}.rc-prio.p2{background:var(--amber);box-shadow:0 0 14px rgba(251,191,36,.45)}
+.rc-ln .rc-prio{margin-left:10px;opacity:0;transition:opacity .4s}
+
+.rc-layer{position:absolute;z-index:3;opacity:0;pointer-events:none;transform:translateY(14px) scale(.98);filter:blur(4px);transition:opacity .5s,transform .5s,filter .5s}
+.rc-mock[data-step="1"] .rc-brief,.rc-mock[data-step="2"] .rc-map,.rc-mock[data-step="3"] .rc-tour,.rc-mock[data-step="4"] .rc-ask{opacity:1;transform:none;filter:none;pointer-events:auto}
+.rc-mock[data-step="1"] .rc-code,.rc-mock[data-step="2"] .rc-code{opacity:.22;filter:blur(2px)}
+.rc-kicker{font:600 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin-bottom:6px}
+.rc-brief{left:16px;right:16px;top:56px;padding:22px 24px;border-radius:16px;background:rgba(11,18,32,.97);border:1px solid var(--line);border-top:2px solid var(--teal);box-shadow:0 30px 60px -20px #000}
+.rc-brief h4{margin:0 0 10px;font:700 clamp(20px,2.2vw,27px)/1.12 var(--head);letter-spacing:-.03em}
+.rc-brief p{color:var(--muted);font-size:14.5px}
+.rc-brief code,.rc-tour code,.rc-ask code,.rc-step code{font-size:.86em;padding:1px 5px;border-radius:5px;background:rgba(255,255,255,.07);color:var(--ink)}
+.rc-cite{display:flex;justify-content:space-between;margin-top:14px;padding:9px 12px;border-radius:10px;background:rgba(255,255,255,.035);border:1px solid var(--line);font:11.5px var(--mono);color:var(--dim)}
+.rc-map{left:14px;right:14px;top:46px;padding:18px;border-radius:16px;background:rgba(6,10,18,.96);border:1px solid rgba(45,212,191,.3);box-shadow:0 0 60px -20px rgba(45,212,191,.4)}
+.rc-svg{width:100%;height:auto;overflow:visible;border-radius:10px;background-image:radial-gradient(rgba(45,212,191,.12) 1px,transparent 1px);background-size:16px 16px}
+.rc-svg .n rect{fill:#0c2a28;stroke:#14b8a6;stroke-width:1.3}
+.rc-svg .n text{fill:#e6fffb;font:700 11.5px var(--mono);text-anchor:middle}
+.rc-svg .n text.sub{fill:#7dd3c8;font-weight:400;font-size:9px}
+.rc-svg .n.hot rect{fill:#1e1b4b;stroke:#c4b5fd;filter:drop-shadow(0 0 10px rgba(167,139,250,.8))}
+.rc-svg .n.chg rect{fill:#172036;stroke:var(--cyan)}
+.rc-svg .n.end rect{fill:#0d2a1a;stroke:#4ade80}
+.rc-svg .n.warn rect{fill:#2d2212;stroke:var(--amber);filter:drop-shadow(0 0 10px rgba(251,191,36,.45))}
+.rc-svg .n.warn text.sub{fill:var(--amber)}
+.rc-svg .e{fill:none;stroke:#2dd4bf;stroke-width:1.4;stroke-dasharray:5 5;animation:rcFlow 1.2s linear infinite}
+.rc-svg .e.new{stroke:var(--violet)}.rc-svg .e.warn{stroke:var(--amber)}.rc-svg .e.hot{stroke:var(--violet);stroke-width:2}.rc-svg .e.ret{stroke-dasharray:3 4}
+.rc-svg .lbl{fill:#94a3b8;font:9.5px var(--mono);text-anchor:middle}
+.rc-svg .lbl.hot{fill:var(--violet);font-weight:700}
+.rc-svg .pulse{fill:none;stroke:rgba(167,139,250,.35);stroke-dasharray:2 4;transform-origin:260px 85px;animation:rcPulse 3s ease-out infinite}
+.rc-svg .pulse.p2{animation-delay:-1.5s}
+.rc-svg .life rect{fill:#111a2c;stroke:#334155}.rc-svg .life text{fill:var(--ink);font:700 11px var(--mono);text-anchor:middle}.rc-svg .life path{stroke:#273449;stroke-dasharray:3 4}
+.rc-mock[data-step="2"] .rc-svg .msg{opacity:0;animation:rcShow .5s forwards,rcFlow 1.2s linear infinite;animation-delay:calc(var(--k)*260ms + 200ms),0s}
+@keyframes rcFlow{to{stroke-dashoffset:-20}}
+@keyframes rcPulse{from{transform:scale(.7);opacity:1}to{transform:scale(1.5);opacity:0}}
+@keyframes rcShow{to{opacity:1}}
+.rc-ev{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12.5px;color:var(--muted)}
+.rc-ev .mono{font-family:var(--mono);color:var(--teal)}
+.rc-ev::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--teal);box-shadow:0 0 10px var(--teal);flex:none}
+
+.rc-dock{position:relative;height:236px;border-top:1px solid var(--line);background:linear-gradient(180deg,rgba(11,18,32,.9),rgba(6,10,18,.95))}
+.rc-idle{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 16px;text-align:center;font-size:12.5px;color:var(--dim);transition:opacity .4s}
+.rc-idle::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--teal);box-shadow:0 0 10px var(--teal);flex:none}
+.rc-mock[data-step="1"] .rc-idle,.rc-mock[data-step="2"] .rc-idle{opacity:.35}
+.rc-mock[data-step="3"] .rc-idle,.rc-mock[data-step="4"] .rc-idle{opacity:0}
+.rc-tour,.rc-ask{left:12px;right:12px;bottom:12px;display:flex;flex-direction:column;gap:8px}
+.rc-mock[data-step="3"] .rc-ln:not(.stop){opacity:.28}
+.rc-mock[data-step="3"] .rc-ln.stop{background-color:rgba(45,212,191,.12);box-shadow:inset 3px 0 0 var(--teal)}
+.rc-pips{display:flex;align-items:center;gap:5px}
+.rc-pips i{width:26px;height:4px;border-radius:4px;background:rgba(255,255,255,.12)}
+.rc-pips i.done{background:rgba(45,212,191,.45)}
+.rc-pips i.on{background:var(--teal);box-shadow:0 0 10px var(--teal)}
+.rc-pips span{margin-left:8px;font:11px var(--mono);color:var(--dim)}
+.rc-stop{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-radius:13px;background:rgba(10,30,32,.97);border:1px solid rgba(45,212,191,.7);box-shadow:0 0 0 4px rgba(45,212,191,.1)}
+.rc-stop strong{font:600 16px var(--head);letter-spacing:-.01em}
+.rc-stop>span:last-child{font-size:13.5px;color:var(--muted)}
+.rc-tk{font:600 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--teal)}
+.rc-tk.amber{color:var(--amber);margin-right:8px}
+.rc-next{padding:10px 14px;border-radius:11px;border:1px dashed rgba(251,191,36,.5);background:rgba(42,34,14,.9);font-size:13px;color:var(--muted)}
+.rc-mock[data-step="4"] .rc-ln.flag{background-color:rgba(251,146,60,.15);box-shadow:inset 3px 0 0 #fb923c}
+.rc-mock[data-step="4"] .rc-ln.flag .rc-prio{opacity:1}
+.rc-mock[data-step="4"] .rc-ln:not(.flag){opacity:.5}
+.rc-q,.rc-a{max-width:88%;padding:10px 14px;border-radius:14px;font-size:13.5px;line-height:1.5}
+.rc-q{align-self:flex-end;background:linear-gradient(135deg,#3b2f6b,#2a2450);border:1px solid rgba(167,139,250,.5);border-bottom-right-radius:4px}
+.rc-a{align-self:flex-start;background:rgba(11,18,32,.97);border:1px solid var(--line);border-bottom-left-radius:4px;color:var(--muted)}
+.rc-a b{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--ink);margin-bottom:3px}
+.rc-a b::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--violet);box-shadow:0 0 10px var(--violet)}
+.rc-mock[data-step="4"] .rc-a span{animation:rcFade .6s .5s both}
+.rc-find{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:9px 12px;border-radius:11px;font-size:12.5px;font-weight:600;background:rgba(11,18,32,.97);border:1px solid rgba(251,146,60,.45)}
+.rc-mock[data-step="4"] .rc-find{animation:rcFade .6s 1s both}
+.rc-find em{margin-left:auto;font-style:normal;font-weight:500;font-size:11px;color:var(--dim)}
+@keyframes rcFade{from{opacity:0;filter:blur(4px)}to{opacity:1;filter:none}}
+
+.rc-steps{display:grid;gap:8px}
+.rc-step{position:relative;display:grid;grid-template-columns:34px 1fr;gap:4px 14px;text-align:left;border:1px solid transparent;background:none;color:var(--muted);padding:14px 16px;border-radius:16px;cursor:pointer;font:inherit;overflow:hidden;transition:background .25s,border-color .25s,color .25s}
+.rc-step:hover{background:var(--glass);color:var(--ink)}
+.rc-step[aria-selected="true"]{border-color:rgba(45,212,191,.4);background:rgba(45,212,191,.07);color:var(--ink)}
+.rc-step .k{grid-row:span 2;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font:600 13px var(--mono);border:1px solid var(--line)}
+.rc-step[aria-selected="true"] .k{background:var(--teal);color:#04201c;border-color:var(--teal)}
+.rc-step h3{font-size:17px;line-height:1.3;color:inherit}
+.rc-step h3 small{font:600 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin-right:8px}
+.rc-step p{grid-column:2;font-size:14.5px;line-height:1.55;color:var(--muted);display:none}
+.rc-step[aria-selected="true"] p{display:block;animation:rcFade .4s both}
+.rc-step .cmd{display:block;margin-top:10px;padding:8px 12px;border-radius:10px;background:#050810;border:1px solid var(--line);font:12.5px/1.6 var(--mono);color:#cbd5e1;white-space:pre-wrap}
+.rc-step .cmd .u{color:var(--violet)}.rc-step .cmd .a{color:var(--teal)}
+.rc-step .prog{position:absolute;left:0;bottom:0;height:2px;width:0;background:linear-gradient(90deg,var(--teal),var(--violet))}
+.rc-note{margin-top:18px;text-align:center;font-size:13px;color:var(--dim)}
+
+@media (max-width:1000px){.rc-cases{grid-template-columns:repeat(2,minmax(0,1fr))}.rc-flow{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:600px){.rc-cases{display:flex;overflow-x:auto;scrollbar-width:none}.rc-case{min-width:180px}.rc-code{min-height:0;font-size:11px}.rc-ln{grid-template-columns:34px 14px 1fr}.rc-dock{height:320px}.rc-brief{left:10px;right:10px;top:50px;padding:16px}}
+@media (prefers-reduced-motion:reduce){.rc-ln{opacity:1;transform:none}}
 </style>
 </head>
 <body>
@@ -313,6 +438,7 @@ footer .top a{color:var(--muted)}
       <a href="#why">Why espec</a>
       <a href="#install">Install</a>
       <a href="#use">Use</a>
+      <a href="#review">Review</a>
       <a href="#ecosystem">Ecosystem</a>
     </div>
     <a class="btn sm" href="https://github.com/Mindera/Enterprise-Spec-Driven-Development">
@@ -566,10 +692,37 @@ Follow .github/prompts/espec-assess.prompt.md for BILL-142<button class="copy">c
       <figure class="gpanel" id="g3" style="margin:0">
         <div class="frame" style="margin-top:36px"><div class="frame-in"><div class="chrome"><i></i><i></i><i></i><em>diffcompass</em></div>
           <img loading="lazy" data-src="assets/diffcompass-demo.gif" width="960" height="540" alt="A DiffCompass tour of a pull request: briefing, guided tour, diagrams, dry runs and findings."></div></div>
-        <figcaption><code>/espec:review</code> opens a guided tour of the diff that already knows the change folder, and flags code that drifts from the proposal.</figcaption>
+        <figcaption><code>/espec:review</code> opens a guided tour of the diff that already knows the change folder, and flags code that drifts from the proposal. <a href="#review">See it case by case</a>.</figcaption>
       </figure>
     </div>
   </div>
+</section>
+
+<!-- ================= REVIEW CASES ================= -->
+<section id="review">
+  <div class="wrap">
+    <div class="eyebrow rv">Code review, case by case</div>
+    <h2 class="rv d1">Every kind of change, <span class="grad">reviewed step by step.</span></h2>
+    <p class="lead rv d2">Step 7 hands the pull request to DiffCompass, primed with the change folder. Pick a case: each one goes from raw hunks to a checked explanation in the same five steps.</p>
+
+    <div class="rc-cases rv" role="tablist" aria-label="Example reviews" id="rc-cases"></div>
+
+    <div class="rc-flow rv">
+      <div class="rc-mock" id="rc-mock" data-step="0">
+        <div class="rc-bar">
+          <span class="rc-dots"><i></i><i></i><i></i></span>
+          <span class="rc-tabs"><span data-t="0">Changes</span><span data-t="1">Briefing</span><span data-t="2" id="rc-diagram-tab">Diagram</span><span data-t="3">Tour</span><span data-t="4">Ask</span></span>
+        </div>
+        <div id="rc-body"></div>
+      </div>
+      <div class="rc-steps" role="tablist" aria-label="Review steps" id="rc-steps"></div>
+    </div>
+    <p class="rc-note">Illustrative examples written to show the flow. Real reviews are generated by your agent from your pull request and its change folder.</p>
+  </div>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+    <marker id="rc-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2dd4bf"/></marker>
+    <marker id="rc-arrow-hot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#a78bfa"/></marker>
+  </defs></svg>
 </section>
 
 <!-- ================= ECOSYSTEM ================= -->
@@ -758,6 +911,148 @@ Follow .github/prompts/espec-assess.prompt.md for BILL-142<button class="copy">c
     io.unobserve(e.target);
   }), {threshold:.12, rootMargin:"0px 0px -40px 0px"});
   document.querySelectorAll(".rv").forEach(el => io.observe(el));
+})();
+</script>
+<script>
+// Code review, case by case: four illustrative pull requests, five review steps each.
+(() => {
+  const CASES = [{"id":"feature","label":"Feature","lang":"ts","title":"Discounted checkout","meta":"TypeScript · 2 files · +17 −1","file":"src/cart.ts","counts":["+11","−1"],"diagramTab":"Architecture","lines":[{"t":"ctx","n":3,"s":"  quantity: number;"},{"t":"ctx","n":4,"s":"}"},{"t":"del","n":6,"s":"export function total(items: Item[]): number {"},{"t":"add","n":6,"s":"export interface Discount {"},{"t":"add","n":7,"s":"  percentage: number;"},{"t":"add","n":8,"s":"}"},{"t":"add","n":10,"s":"export function subtotal(items: Item[]): number {","stop":true},{"t":"ctx","n":11,"s":"  return items.reduce((sum, item) => sum + item.price * item.quantity, 0);","stop":true},{"t":"ctx","n":12,"s":"}","stop":true},{"t":"add","n":14,"s":"export function total(items: Item[], discount?: Discount): number {"},{"t":"add","n":15,"s":"  const amount = subtotal(items);"},{"t":"add","n":16,"s":"  if (!discount) return amount;"},{"t":"add","n":17,"s":"  return amount - amount * discount.percentage;","flag":"P1"},{"t":"add","n":18,"s":"}"}],"brief":{"kicker":"fixture/checkout · Briefing","title":"Show the discounted total on the receipt","body":"Checkout previously returned an undiscounted number. It can now apply a fractional percentage and produce receipt text such as “Total: 18.00”.","cite":["src/cart.ts · diff","+5 −1"]},"diagram":{"kicker":"Architecture · How checkout components fit together","svg":"arch","evidence":"<span class=\"mono\">src/receipt.ts:3–5</span> bound to the captured Git tree"},"tour":{"phase":"Phase 1 · Calculate a discounted total","stop":"Keep the original calculation reusable","body":"The old total calculation now has its own name, so full-price and discounted totals share the same arithmetic.","next":"Apply the optional discount","at":2,"of":5},"ask":{"q":"Why is the percentage finding high priority?","a":"A common input such as <code>20</code> turns a €100 subtotal into −€1,900. The ambiguity affects the core result, not only its presentation.","finding":["P1","Percentage units are ambiguous"]},"steps":["The pull request adds a discount type and a receipt formatter. DiffCompass captures both trees before the agent writes a word.","The Briefing leads with the outcome: receipts can show a discounted total. Then it shows how the existing sum became a reusable <code>subtotal</code>.","An architecture map places the new receipt formatter between the checkout caller and cart totals. Each box links to its source.","Stop 2 of 5 reads the extracted <code>subtotal</code> on its own before the discount logic that depends on it.","You ask about line 17. The agent explains the units problem, and the P1 finding records the evidence and waits for your decision."],"pr":311},{"id":"bugfix","label":"Bug fix","lang":"go","title":"Retries that ignore cancellation","meta":"Go · 3 files · +24 −6","file":"internal/sync/worker.go","counts":["+7","−2"],"diagramTab":"Lifecycle","lines":[{"t":"ctx","n":41,"s":"func (w *Worker) Run(ctx context.Context) error {"},{"t":"del","n":42,"s":"\tfor {"},{"t":"add","n":42,"s":"\tfor attempt := 0; attempt < w.maxAttempts; attempt++ {","flag":"P2"},{"t":"ctx","n":43,"s":"\t\terr := w.sync(ctx)"},{"t":"ctx","n":44,"s":"\t\tif err == nil {"},{"t":"ctx","n":45,"s":"\t\t\treturn nil"},{"t":"ctx","n":46,"s":"\t\t}"},{"t":"del","n":47,"s":"\t\ttime.Sleep(time.Second)"},{"t":"add","n":47,"s":"\t\tselect {","stop":true},{"t":"add","n":48,"s":"\t\tcase <-ctx.Done():","stop":true},{"t":"add","n":49,"s":"\t\t\treturn ctx.Err()","stop":true},{"t":"add","n":50,"s":"\t\tcase <-time.After(w.backoff(attempt)):","stop":true},{"t":"add","n":51,"s":"\t\t}","stop":true},{"t":"ctx","n":52,"s":"\t}"},{"t":"add","n":53,"s":"\treturn ErrRetriesExhausted"},{"t":"ctx","n":54,"s":"}"}],"brief":{"kicker":"acme/ledger · PR #482 · Briefing","title":"Stop retrying once the sync is cancelled","body":"Sync workers used to retry forever, sleeping through shutdown. They now stop as soon as the context ends and give up after a bounded number of attempts with backoff.","cite":["internal/sync/worker.go · diff","+7 −2"]},"diagram":{"kicker":"Lifecycle · Worker run states","svg":"lifecycle","evidence":"<span class=\"mono\">worker.go:47–51</span> transition <b>Waiting → Cancelled</b>"},"tour":{"phase":"Phase 1 · Respect cancellation","stop":"Cancellation wins over the backoff timer","body":"The <code>select</code> returns as soon as the context ends, instead of sleeping through a fixed second.","next":"Bound the number of attempts","at":1,"of":4},"ask":{"q":"What happens if maxAttempts is zero?","a":"The loop body never runs, so <code>Run</code> returns <code>ErrRetriesExhausted</code> without calling <code>sync</code> once. The config default is 5, but an empty environment value parses to 0.","finding":["P2","Zero maxAttempts skips the sync entirely"]},"steps":["A pull request touches the worker, its config and a test. DiffCompass fetches the PR head and captures the exact comparison.","The Briefing names the bug it fixes: shutdown hung while a worker slept between retries. Then it explains the two-part fix.","A lifecycle diagram shows the new terminal states, <b>Cancelled</b> and <b>Exhausted</b>, and which lines create each transition.","The first stop reads the <code>select</code> on its own, because the rest of the change only makes sense once cancellation is reliable.","You probe an edge case. The agent traces it through the config parser and records a P2 finding with the path it followed."],"pr":482},{"id":"refactor","label":"Refactor","lang":"py","title":"Centralised VAT rates","meta":"Python · 4 files · +31 −19","file":"billing/invoice.py","counts":["+3","−3"],"diagramTab":"Impact","lines":[{"t":"add","n":1,"s":"from billing.tax import rate_for"},{"t":"ctx","n":2,"s":""},{"t":"ctx","n":3,"s":"def invoice_total(lines, region):","stop":true},{"t":"ctx","n":4,"s":"    net = sum(l.price * l.qty for l in lines)","stop":true},{"t":"del","n":5,"s":"    rate = 0.23 if region == \"PT\" else 0.20","stop":true},{"t":"del","n":6,"s":"    return round(net * (1 + rate), 2)","stop":true},{"t":"add","n":5,"s":"    return round(net * (1 + rate_for(region)), 2)","stop":true,"flag":"P1"},{"t":"ctx","n":7,"s":""},{"t":"ctx","n":8,"s":"def quote_total(lines, region):"},{"t":"del","n":9,"s":"    rate = 0.23 if region == \"PT\" else 0.20"},{"t":"add","n":9,"s":"    rate = rate_for(region)"},{"t":"ctx","n":10,"s":"    return round(sum_lines(lines) * (1 + rate), 2)"}],"brief":{"kicker":"acme/billing · Briefing","title":"Keep VAT rates in one place","body":"Invoices and quotes each hard-coded their own VAT rates. Both now ask <code>billing.tax.rate_for</code>, so a rate change lands once. Totals for regions in the table are unchanged.","cite":["billing/invoice.py · diff","+3 −3"]},"diagram":{"kicker":"Blast radius · rate_for","svg":"impact","evidence":"3 callers · 2 test files · <span class=\"mono\">refunds.py</span> not migrated"},"tour":{"phase":"Phase 1 · One source of truth","stop":"Invoices delegate the rate lookup","body":"The inline conditional is gone; the invoice total now depends only on <code>rate_for</code>.","next":"Quotes follow the same path","at":1,"of":3},"ask":{"q":"Is this really behaviour-preserving?","a":"For the regions in the table, yes. An unknown region used to fall back to 20%; <code>rate_for</code> now raises <code>KeyError</code>. That's a behaviour change for any invoice outside the table.","finding":["P1","Unknown regions now raise instead of defaulting"]},"steps":["A refactor spread across four files. DiffCompass captures them together, so moved code can be followed by content, not line numbers.","The Briefing states the technical outcome without inventing a user benefit: one table of rates instead of copies in each module.","The impact view puts <code>rate_for</code> at the centre with its callers and tests, and flags a module that still computes its own rate.","The stop shows the deleted conditional and its replacement together, so the change in fallback behaviour is visible.","“Pure refactor” is a claim. You ask, and the agent finds the one input where behaviour changed, recorded as a P1 with evidence."],"pr":527},{"id":"api","label":"API change","lang":"kt","title":"Token refresh on 401","meta":"Kotlin · 2 files · +14 −2","file":"api/ApiClient.kt","counts":["+5","−1"],"diagramTab":"Sequence","lines":[{"t":"ctx","n":22,"s":"suspend fun <T> call(request: Request<T>): T {"},{"t":"del","n":23,"s":"    return http.execute(request).body()"},{"t":"add","n":23,"s":"    val response = http.execute(request.withToken(tokens.current()))"},{"t":"add","n":24,"s":"    if (response.status != 401) return response.body()","stop":true},{"t":"add","n":25,"s":"    val fresh = auth.refresh(tokens.current())","stop":true,"flag":"P1"},{"t":"add","n":26,"s":"    tokens.store(fresh)","stop":true},{"t":"add","n":27,"s":"    return http.execute(request.withToken(fresh)).body()"},{"t":"ctx","n":28,"s":"}"}],"brief":{"kicker":"acme/mobile · PR #1207 · Briefing","title":"Retry once with a fresh token after a 401","body":"An expired access token used to surface as an error screen. The client now refreshes the token and repeats the request once, so sessions survive token expiry.","cite":["api/ApiClient.kt · diff","+5 −1"]},"diagram":{"kicker":"Sequence · Request with an expired token","svg":"sequence","evidence":"Message <b>refresh(token)</b> → <span class=\"mono\">ApiClient.kt:25</span>"},"tour":{"phase":"Phase 1 · Recover from expiry","stop":"Refresh only on 401","body":"Every other status returns straight away. Only a 401 triggers a refresh, and the new token is stored before the retry.","next":"The retry happens exactly once","at":2,"of":3},"ask":{"q":"What if two calls get a 401 at the same time?","a":"Both refresh independently. With rotating refresh tokens the second refresh uses a token that was just invalidated and fails, which signs the user out. Serialising <code>refresh</code> behind a mutex avoids it.","finding":["P1","Concurrent 401s refresh twice"]},"steps":["A pull request on the mobile client. DiffCompass reviews it from its number and keeps the PR head it captured.","The Briefing explains what the user sees differently: an expired token no longer ends the session.","A sequence diagram follows one request through the client, the API and the auth service. Each arrow links to the line that sends it.","The stop isolates the guard and the refresh, the three lines that decide whether a second request happens.","You ask about concurrency. The agent explains the race with rotating tokens and suggests a fix you can apply or leave."],"pr":1207}];
+  const STEP_TITLES = [["Capture", "Capture the comparison"], ["Brief", "Read the outcome first"], ["Diagram", "See the shape of the change"], ["Tour", "Walk the code, one stop at a time"], ["Ask", "Ask, comment, decide"]];
+  const KW = {
+    ts: "export function interface return const let if else import from type async await new",
+    go: "func return for if else select case range go defer var const package import struct",
+    py: "def return from import if else for in and or not lambda class",
+    kt: "suspend fun val var return if else when class object import"
+  };
+  const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  function highlight(src, lang) {
+    const kws = new Set(KW[lang].split(" "));
+    const re = /(#.*$|\/\/.*$)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`[^`]*`)|\b(\d+(?:\.\d+)?)\b|([A-Za-z_]\w*)(?=\s*\()|([A-Za-z_]\w*)|([\s\S])/gm;
+    let out = "", m;
+    while ((m = re.exec(src))) {
+      if (m[1]) out += `<c>${esc(m[1])}</c>`;
+      else if (m[2]) out += `<s>${esc(m[2])}</s>`;
+      else if (m[3]) out += `<u>${m[3]}</u>`;
+      else if (m[4]) out += kws.has(m[4]) ? `<k>${m[4]}</k>` : `<f>${m[4]}</f>`;
+      else if (m[5]) out += kws.has(m[5]) ? `<k>${m[5]}</k>` : /^[A-Z]/.test(m[5]) ? `<t>${m[5]}</t>` : m[5];
+      else out += esc(m[6]);
+    }
+    return out;
+  }
+  const A = 'marker-end="url(#rc-arrow)"', H = 'marker-end="url(#rc-arrow-hot)"';
+  const DIAGRAMS = {
+    arch: `<svg viewBox="0 0 520 170" class="rc-svg" role="img" aria-label="Checkout caller requests a receipt from the receipt formatter, which calculates the amount with cart totals">
+      <path class="e" d="M128 85 H196" ${A}/><path class="e" d="M326 85 H392" ${A}/>
+      <text x="162" y="72" class="lbl">requests</text><text x="359" y="72" class="lbl">calculates</text>
+      <g class="n"><rect x="18" y="57" width="110" height="56" rx="9"/><text x="73" y="83">Checkout caller</text><text x="73" y="99" class="sub">context only</text></g>
+      <g class="n hot"><rect x="198" y="57" width="128" height="56" rx="9"/><text x="262" y="83">Receipt formatter</text><text x="262" y="99" class="sub">added</text></g>
+      <g class="n chg"><rect x="394" y="57" width="110" height="56" rx="9"/><text x="449" y="83">Cart totals</text><text x="449" y="99" class="sub">changed</text></g></svg>`,
+    lifecycle: `<svg viewBox="0 0 520 170" class="rc-svg" role="img" aria-label="Worker states: Syncing, Waiting, Done, Cancelled and Exhausted">
+      <path class="e" d="M110 60 H186" ${A}/><path class="e" d="M240 82 C240 120 210 128 160 128 C110 128 80 116 76 84" ${A}/>
+      <path class="e new" d="M296 54 L388 28" ${A}/><path class="e new" d="M296 70 L388 86" ${A}/><path class="e new" d="M290 80 L388 140" ${A}/>
+      <text x="148" y="50" class="lbl">error</text><text x="160" y="146" class="lbl">backoff elapsed</text><text x="340" y="30" class="lbl">success</text><text x="350" y="70" class="lbl">ctx done</text><text x="326" y="130" class="lbl">max attempts</text>
+      <g class="n"><rect x="20" y="38" width="90" height="44" rx="22"/><text x="65" y="64">Syncing</text></g>
+      <g class="n chg"><rect x="188" y="38" width="108" height="44" rx="22"/><text x="242" y="64">Waiting</text></g>
+      <g class="n end"><rect x="390" y="10" width="112" height="34" rx="17"/><text x="446" y="31">Done</text></g>
+      <g class="n hot"><rect x="390" y="68" width="112" height="34" rx="17"/><text x="446" y="89">Cancelled</text></g>
+      <g class="n hot"><rect x="390" y="124" width="112" height="34" rx="17"/><text x="446" y="145">Exhausted</text></g></svg>`,
+    impact: `<svg viewBox="0 0 520 170" class="rc-svg" role="img" aria-label="rate_for is called by invoice_total and quote_total; refunds is not migrated">
+      <circle class="pulse" cx="260" cy="85" r="44"/><circle class="pulse p2" cx="260" cy="85" r="74"/>
+      <path class="e" d="M210 74 L118 40"/><path class="e" d="M210 96 L118 130"/><path class="e" d="M310 74 L398 40"/><path class="e warn" d="M310 96 L398 130"/>
+      <g class="n hot"><rect x="206" y="64" width="108" height="42" rx="10"/><text x="260" y="84">rate_for</text><text x="260" y="98" class="sub">billing/tax.py</text></g>
+      <g class="n chg"><rect x="20" y="22" width="110" height="36" rx="8"/><text x="75" y="45">invoice_total</text></g>
+      <g class="n chg"><rect x="20" y="112" width="110" height="36" rx="8"/><text x="75" y="135">quote_total</text></g>
+      <g class="n"><rect x="390" y="22" width="110" height="36" rx="8"/><text x="445" y="45">test_tax.py</text></g>
+      <g class="n warn"><rect x="390" y="112" width="110" height="36" rx="8"/><text x="445" y="129">refunds.py</text><text x="445" y="141" class="sub">own rate, not migrated</text></g></svg>`,
+    sequence: `<svg viewBox="0 0 520 190" class="rc-svg" role="img" aria-label="ApiClient executes a request, receives 401, refreshes with AuthService, then retries">
+      <g class="life"><rect x="20" y="4" width="96" height="26" rx="6"/><text x="68" y="21">ApiClient</text><path d="M68 30 V186"/></g>
+      <g class="life"><rect x="212" y="4" width="96" height="26" rx="6"/><text x="260" y="21">API</text><path d="M260 30 V186"/></g>
+      <g class="life"><rect x="404" y="4" width="96" height="26" rx="6"/><text x="452" y="21">AuthService</text><path d="M452 30 V186"/></g>
+      <path class="e msg" style="--k:0" d="M68 50 H254" ${A}/><text x="160" y="45" class="lbl">execute(request)</text>
+      <path class="e msg ret" style="--k:1" d="M260 76 H74" ${A}/><text x="160" y="71" class="lbl">401 Unauthorized</text>
+      <path class="e msg hot" style="--k:2" d="M68 104 H446" ${H}/><text x="260" y="99" class="lbl hot">refresh(token)</text>
+      <path class="e msg ret" style="--k:3" d="M452 130 H74" ${A}/><text x="260" y="125" class="lbl">fresh token</text>
+      <path class="e msg" style="--k:4" d="M68 160 H254" ${A}/><text x="160" y="155" class="lbl">retry with fresh token</text></svg>`
+  };
+
+  const casesEl = document.getElementById("rc-cases"), mock = document.getElementById("rc-mock");
+  const body = document.getElementById("rc-body"), stepsEl = document.getElementById("rc-steps");
+  const dtab = document.getElementById("rc-diagram-tab");
+  if (!casesEl || !mock) return;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let ci = 0, si = 0, auto = !reduce, inView = false, timer;
+  const STEP_MS = 5200;
+
+  function render() {
+    const c = CASES[ci];
+    const lines = c.lines.map((l, i) => {
+      const sign = l.t === "add" ? "+" : l.t === "del" ? "−" : " ";
+      const badge = l.flag ? `<em class="rc-prio ${l.flag.toLowerCase()}">${l.flag}</em>` : "";
+      return `<div class="rc-ln ${l.t}${l.stop ? " stop" : ""}${l.flag ? " flag" : ""}" style="--d:${i}"><i>${l.n}</i><b>${sign}</b><span>${highlight(l.s, c.lang) || "&nbsp;"}${badge}</span></div>`;
+    }).join("");
+    const pips = Array.from({ length: c.tour.of }, (_, k) => `<i class="${k + 1 === c.tour.at ? "on" : k + 1 < c.tour.at ? "done" : ""}"></i>`).join("");
+    body.innerHTML = `
+      <div class="rc-file"><span><b>MODIFIED</b>${esc(c.file)}</span><span><span class="rc-add">${c.counts[0]}</span> <span class="rc-del">${c.counts[1]}</span></span></div>
+      <div class="rc-body">
+        <div class="rc-code">${lines}</div>
+        <div class="rc-layer rc-brief"><div class="rc-kicker">${esc(c.brief.kicker)}</div><h4>${esc(c.brief.title)}</h4><p>${c.brief.body}</p>
+          <div class="rc-cite"><span>${esc(c.brief.cite[0])}</span><span class="rc-add">${esc(c.brief.cite[1])}</span></div></div>
+        <div class="rc-layer rc-map"><div class="rc-kicker">${esc(c.diagram.kicker)}</div>${DIAGRAMS[c.diagram.svg]}
+          <div class="rc-ev">${c.diagram.evidence}</div></div>
+      </div>
+      <div class="rc-dock">
+        <div class="rc-idle">Before and after trees captured · ${esc(c.meta)}</div>
+        <div class="rc-layer rc-tour">
+          <div class="rc-pips">${pips}<span>Stop ${c.tour.at} of ${c.tour.of}</span></div>
+          <div class="rc-stop"><span class="rc-tk">${esc(c.tour.phase)} · Current stop</span><strong>${esc(c.tour.stop)}</strong><span>${c.tour.body}</span></div>
+          <div class="rc-next"><span class="rc-tk amber">Next stop</span>${esc(c.tour.next)}</div>
+        </div>
+        <div class="rc-layer rc-ask">
+          <div class="rc-q">${esc(c.ask.q)}</div>
+          <div class="rc-a"><b>Review agent</b><span>${c.ask.a}</span></div>
+          <div class="rc-find"><span class="rc-prio ${c.ask.finding[0].toLowerCase()}">${c.ask.finding[0]}</span>${esc(c.ask.finding[1])}<em>Open, needs your decision</em></div>
+        </div>
+      </div>`;
+    dtab.textContent = c.diagramTab;
+    stepsEl.innerHTML = c.steps.map((t, i) => `
+      <button class="rc-step" role="tab" aria-selected="${i === si}" data-i="${i}">
+        <span class="k">${i + 1}</span>
+        <h3><small>${STEP_TITLES[i][0]}</small>${STEP_TITLES[i][1]}</h3>
+        <p>${t}${i === 0 ? `<span class="cmd"><span class="u">Reviewer:</span> /espec-review ${c.pr}\n<span class="a">Agent:</span>    Running: diffcompass pr ${c.pr} --open</span>` : ""}</p>
+        <span class="prog"></span>
+      </button>`).join("");
+    setStep(si);
+  }
+
+  function setStep(i) {
+    si = i;
+    mock.dataset.step = String(i);
+    [...stepsEl.children].forEach((b, k) => {
+      b.setAttribute("aria-selected", String(k === i));
+      const p = b.querySelector(".prog");
+      p.style.transition = "none"; p.style.width = "0";
+      if (k === i && auto && inView) { void p.offsetWidth; p.style.transition = `width ${STEP_MS}ms linear`; p.style.width = "100%"; }
+    });
+    clearTimeout(timer);
+    if (auto && inView) timer = setTimeout(() => {
+      if (si < 4) setStep(si + 1);
+      else selectCase((ci + 1) % CASES.length, false);
+    }, STEP_MS);
+  }
+
+  function selectCase(i, fromUser) {
+    if (fromUser) auto = false;
+    ci = i; si = 0;
+    [...casesEl.children].forEach((b, k) => b.setAttribute("aria-selected", String(k === i)));
+    mock.classList.add("switching");
+    setTimeout(() => { render(); mock.classList.remove("switching"); }, reduce ? 0 : 200);
+  }
+
+  casesEl.innerHTML = CASES.map((c, i) => `<button class="rc-case" role="tab" aria-selected="${i === 0}"><small>${esc(c.label)}</small><b>${esc(c.title)}</b><span>${esc(c.meta)}</span></button>`).join("");
+  [...casesEl.children].forEach((b, i) => b.addEventListener("click", () => { if (i !== ci) selectCase(i, true); else { auto = false; setStep(si); } }));
+  stepsEl.addEventListener("click", e => { const b = e.target.closest(".rc-step"); if (b) { auto = false; setStep(+b.dataset.i); } });
+  new IntersectionObserver(([en]) => { inView = en.isIntersecting; setStep(si); }, { threshold: .35 }).observe(mock);
+  render();
 })();
 </script>
 </body>
