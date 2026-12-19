@@ -7,11 +7,17 @@ bumps to (see [AGENTS.md](AGENTS.md)). When a version is merged to `main`, the r
 To move a project to a version, check it out in the toolkit clone and run `espec update`:
 
 ```bash
-git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.47
+git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.48
 ~/espec/bin/espec update /path/to/your/repo
 ```
 
 Entries marked **Action** need something done in projects that update.
+
+## v1.0.48 (2026-12-19)
+
+- **DiffCompass links go to its website.** The DiffCompass card in the website's ecosystem section no
+  longer links to the GitHub repository; every DiffCompass link on the site now opens
+  <https://mindera.github.io/diffcompass/>.
 
 ## v1.0.47 (2026-12-19)
 
