@@ -15,9 +15,10 @@ Entries marked **Action** need something done in projects that update.
 
 ## v1.0.48 (2026-12-19)
 
-- **DiffCompass links go to its website.** The DiffCompass card in the website's ecosystem section no
-  longer links to the GitHub repository; every DiffCompass link on the site now opens
-  <https://mindera.github.io/diffcompass/>.
+- **DiffCompass links go to its website.** The website, the README and the docs now link DiffCompass to
+  <https://mindera.github.io/diffcompass/> instead of its GitHub repository. Links that need GitHub
+  stay: the release downloads and the review prompt's pointer to the DiffCompass README for install
+  steps.
 
 ## v1.0.47 (2026-12-19)
 

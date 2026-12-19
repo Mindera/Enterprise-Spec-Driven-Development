@@ -83,7 +83,7 @@ headings. Cite paths." Then correct it. A wrong `project.md` is worse than an em
 | `tickets.board` | The board the flow is mapped on: its name or its URL. A Jira board, a GitHub project or an Azure Boards team board. |
 | `tickets.move` | `enabled`, the default: every command moves the ticket to its column, on its own, through the connection of [step 7](#step-7-let-copilot-reach-the-ticket-system-optional-recommended). `disabled`: the commands print each move and a person makes it. |
 | `tickets.columns` | The name each espec status has on that board, per command. Leave the defaults when the board uses the espec names. Two statuses can share a column, an empty name skips that move, and a key left out keeps the espec name. |
-| `review.tool` | `diffcompass`, the default, once the team has [DiffCompass](https://github.com/Mindera/diffcompass) installed; the implementation step then prints the review commands. `none` until then, or to turn that off. |
+| `review.tool` | `diffcompass`, the default, once the team has [DiffCompass](https://mindera.github.io/diffcompass/) installed; the implementation step then prints the review commands. `none` until then, or to turn that off. |
 | `review.base` | The branch DiffCompass compares against before a pull request exists, usually `origin/main`. The security validation uses it too, to tell the files the change touches from the rest. |
 | `security.tool` | `mobile-security-assessment`, the default: the implementation step runs [AI Mobile Security Assessment](https://github.com/Mindera/AI-Mobile-Security-Assessment) on Android, iOS and Kotlin Multiplatform repositories, when the signed-in GitHub user can read its private repository. `none` to turn it off. A non-mobile repository is skipped on its own. |
 | `security.repo` | The tool's repository, `Mindera/AI-Mobile-Security-Assessment`. Change it only for a fork. |
@@ -227,7 +227,7 @@ by hand.
 
 ## Step 9: DiffCompass (optional)
 
-[DiffCompass](https://github.com/Mindera/diffcompass) gives reviewers a guided tour of the diff.
+[DiffCompass](https://mindera.github.io/diffcompass/) gives reviewers a guided tour of the diff.
 Install it per the README, check with `diffcompass doctor`, and keep `review.tool: diffcompass`.
 A reviewer who does not have it yet is offered the install by `/espec-review`.
 [`.diffcompass.json`](../../template/.diffcompass.json) already tells its agent to read the change

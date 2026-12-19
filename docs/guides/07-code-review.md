@@ -7,7 +7,7 @@ happens in the pull request.
 
 | | |
 |---|---|
-| Tool | The pull request, whose body is `pull-request.md`. `/espec:review`, which starts a [DiffCompass](https://github.com/Mindera/diffcompass) tour of the diff. |
+| Tool | The pull request, whose body is `pull-request.md`. `/espec:review`, which starts a [DiffCompass](https://mindera.github.io/diffcompass/) tour of the diff. |
 | Who | The reviewer named for the repository, usually the Engineering Manager or Architect. A second developer for large changes. |
 | Input | The pull request with `pull-request.md` as its body, CI green including `espec-validate`, every task checked |
 | Output | Approval, or change requests. A merged change at `implemented`. |

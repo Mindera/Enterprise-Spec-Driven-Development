@@ -192,7 +192,7 @@ the code: what was built, where it differs from the proposal and why, and how it
 mobile app it first runs a security validation against OWASP MASVS, fixes what the change introduced
 and puts the rest on the pull request as an alert. On any repository it runs the security checks the
 project lists in `config.yaml`, and every proposal states its security and privacy impact first. The reviewer then runs `/espec:review`, which walks
-the diff with [DiffCompass](https://github.com/Mindera/diffcompass): it reads the change folder and
+the diff with [DiffCompass](https://mindera.github.io/diffcompass/): it reads the change folder and
 flags code that drifts from the proposal.
 
 **Phase 4** folds the change into the main specs, which describe the code on the main branch. Merged
@@ -253,7 +253,7 @@ The statuses, what each means and how the moves are guarded: [On the ticket boar
 
 ## Code review
 
-Code review is integrated with [DiffCompass](https://github.com/Mindera/diffcompass), a local,
+Code review is integrated with [DiffCompass](https://mindera.github.io/diffcompass/), a local,
 agent-led walkthrough of a pull request in the browser. The reviewer runs `/espec:review` and gets a
 guided tour of the diff that already knows the change folder: the tech proposal, the delta specs, the
 tasks and `pull-request.md`. When DiffCompass is not installed yet, the command offers to install it.
