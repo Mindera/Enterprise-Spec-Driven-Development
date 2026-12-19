@@ -1,5 +1,18 @@
 # espec configuration. Read by the espec prompts before they write anything.
 
+ai:
+  # The AI assistants allowed to work on this project (espec/AGENTS.md, "Allowed AI assistants").
+  # Empty: any assistant the organisation approved (espec/project.md, AI use).
+  # Listed: only these. An espec command run in any other assistant says so and stops before it
+  # reads a ticket or writes anything.
+  # In the repository: github-copilot (Copilot Chat in the IDE and the Copilot coding agent),
+  # copilot-cli, claude-code, codex, cursor, gemini-cli, windsurf.
+  # Outside it, for product and design: rovo, m365-copilot, gemini, chatgpt, claude.
+  allowed: []
+  #  - github-copilot
+  #  - claude-code
+  #  - m365-copilot
+
 tickets:
   system: jira                  # jira | github | azure-devops
   # The board the espec flow is mapped on (espec/AGENTS.md, "Ticket status"): its name or its URL.

@@ -23,6 +23,14 @@ Gemini, ChatGPT, Claude or any other chat with the prompts in
 [product-ai/prompts/](../product-ai/prompts/). See
 [Any other AI assistant](roles-and-tools.md#any-other-ai-assistant).
 
+## Can a project limit which AI assistants are used?
+
+Yes. List them under `ai.allowed` in `espec/config.yaml`, for example
+`allowed: [github-copilot, claude-code, m365-copilot]`. A command run in an assistant the list does not
+name says so, names the allowed ones and stops. Empty, the default, means any assistant the
+organisation approved. It is a project rule the assistants follow, not access control: which tools
+people can use at all is still the organisation's to decide.
+
 ## What if the PM insists on a technical solution?
 
 The AI says the sentence looks like a how, offers to rephrase it as an outcome, and asks once whether

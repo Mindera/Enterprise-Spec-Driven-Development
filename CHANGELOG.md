@@ -7,11 +7,30 @@ bumps to (see [AGENTS.md](AGENTS.md)). When a version is merged to `main`, the r
 To move a project to a version, check it out in the toolkit clone and run `espec update`:
 
 ```bash
-git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.47
+git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.48
 ~/espec/bin/espec update /path/to/your/repo
 ```
 
 Entries marked **Action** need something done in projects that update.
+
+## v1.0.48 (2026-12-19)
+
+- **Allowed AI assistants.** `espec/AGENTS.md` no longer names GitHub Copilot as the tool of every
+  phase: any coding assistant runs the commands, and Codex, Cursor, Gemini CLI or another agent runs
+  one when asked to follow its prompt file. A project decides which assistants it allows with the new
+  `ai.allowed` list in `espec/config.yaml`: empty means any assistant the organisation approved;
+  listed means only those, and a command run in any other one says so and stops before it reads or
+  writes anything. `espec doctor` prints the list and warns on a name it does not know.
+  **Action:** `espec update` refreshes `espec/AGENTS.md` but not `config.yaml`. To limit the
+  assistants, add to `espec/config.yaml`:
+
+  ```yaml
+  ai:
+    allowed: [github-copilot, claude-code]
+  ```
+
+  New projects also get one line in `.github/copilot-instructions.md` that stops GitHub Copilot when
+  the list leaves it out; existing projects can copy it from the toolkit's template.
 
 ## v1.0.47 (2026-12-19)
 

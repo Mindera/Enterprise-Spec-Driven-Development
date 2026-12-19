@@ -2,6 +2,8 @@
 
 This repository uses **espec** for spec-driven development. Specifications live under `espec/`.
 Read `espec/AGENTS.md` for the conventions and `espec/project.md` for project context.
+When `ai.allowed` in `espec/config.yaml` lists assistants and `github-copilot` (or, in GitHub Copilot
+CLI, `copilot-cli`) is not one of them, say so and stop: this project does not allow you.
 
 ## Workflow
 
