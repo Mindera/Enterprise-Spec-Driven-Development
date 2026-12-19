@@ -7,11 +7,18 @@ bumps to (see [AGENTS.md](AGENTS.md)). When a version is merged to `main`, the r
 To move a project to a version, check it out in the toolkit clone and run `espec update`:
 
 ```bash
-git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.45
+git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.46
 ~/espec/bin/espec update /path/to/your/repo
 ```
 
 Entries marked **Action** need something done in projects that update.
+
+## v1.0.46 (2026-12-19)
+
+- **Code review, case by case.** The website has a new Review section after "How to use it". It walks
+  four illustrative pull requests (a feature, a bug fix, a refactor and an API change) through what
+  `/espec:review` and DiffCompass show: the captured comparison, the briefing, a diagram, a tour stop,
+  and a question that ends in a finding. The nav and the code review demo link to it.
 
 ## v1.0.45 (2026-12-19)
 
