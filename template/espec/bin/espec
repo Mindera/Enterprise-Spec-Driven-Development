@@ -82,6 +82,27 @@ config_value() {
       print v; exit }' "$1"
 }
 
+# config_list FILE SECTION KEY: the items of a list one level under a top-level section of
+# config.yaml, one per line, without comments or quotes. Reads a flow list ([a, b]) and a block list
+# (- a). Empty when absent or empty.
+config_list() {
+  [ -f "$1" ] || return 0
+  awk -v s="$2" -v k="$3" -v q="'" '
+    function clean(v) { sub(/[ \t]+#.*$/, "", v); gsub(/^[ \t]+|[ \t\r]+$/, "", v); gsub("^[\"" q "]|[\"" q "]$", "", v); return v }
+    { sub(/\r$/, "") }
+    /^[^ \t#]/ { on = (index($0, s ":") == 1); inkey = 0; next }
+    !on || /^[ \t]*(#|$)/ { next }
+    { ind = match($0, /[^ \t]/) - 1 }
+    inkey && /^[ \t]*- / { v = $0; sub(/^[ \t]*- /, "", v); v = clean(v); if (v != "") print v; next }
+    inkey && ind <= kind { inkey = 0 }
+    $0 ~ ("^[ \t]+" k ":") {
+      v = $0; sub(/^[ \t]+[^:]*:[ \t]*/, "", v); v = clean(v)
+      if (v ~ /^\[/) { gsub(/^\[|\]$/, "", v); n = split(v, a, ","); for (i = 1; i <= n; i++) { x = clean(a[i]); if (x != "") print x } }
+      else if (v == "") { inkey = 1; kind = ind }
+      else print v
+    }' "$1"
+}
+
 # unknown_columns FILE: the entries under tickets.columns that espec has no status for, one per line,
 # as a command or as command.key. A name under a key espec does not know is never used.
 unknown_columns() {
@@ -340,6 +361,9 @@ cmd_list() {
 
 # ---------------------------------------------------------------- doctor
 
+# The assistant names ai.allowed in config.yaml accepts (espec/AGENTS.md, "Allowed AI assistants").
+AI_NAMES="github-copilot copilot-cli claude-code codex cursor gemini-cli windsurf rovo m365-copilot gemini chatgpt claude"
+
 # doctor DIR: is the project set up? The files espec needs, the two files the team fills in, and the
 # pieces that make validation and approval binding. Only a missing file is a failure.
 cmd_doctor() {
@@ -391,6 +415,19 @@ cmd_doctor() {
     done <<EOF
 $(unknown_columns "$dir/espec/config.yaml")
 EOF
+    # Absent or empty means any assistant the organisation approved.
+    sys=$(config_list "$dir/espec/config.yaml" ai allowed)
+    if [ -z "$sys" ]; then ok "ai.allowed is empty: any assistant the organisation approved"
+    else
+      ok "ai.allowed: $(printf '%s\n' "$sys" | paste -sd, - | sed 's/,/, /g')"
+      while IFS= read -r p; do
+        case " $AI_NAMES " in *" $p "*) ;;
+          *) warn "ai.allowed in espec/config.yaml has '$p', which is not an assistant espec knows: check the spelling" ;;
+        esac
+      done <<EOF
+$sys
+EOF
+    fi
     # Absent means disabled: a project set up before the follow-up existed has nothing to change.
     sys=$(config_value "$dir/espec/config.yaml" analytics follow_up)
     case "$sys" in

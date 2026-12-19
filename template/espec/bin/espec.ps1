@@ -33,6 +33,8 @@ $Cross = [string][char]0x2716
 $WarnSign = [string][char]0x26A0
 $script:Checks = 0
 $script:Fails = 0
+# The assistant names ai.allowed in config.yaml accepts (espec/AGENTS.md, "Allowed AI assistants").
+$AiNames = @('github-copilot', 'copilot-cli', 'claude-code', 'codex', 'cursor', 'gemini-cli', 'windsurf', 'rovo', 'm365-copilot', 'gemini', 'chatgpt', 'claude')
 
 function Show-Usage {
   Write-Output @'
@@ -116,6 +118,31 @@ function Get-ConfigValue([string]$File, [string]$Section, [string]$Key) {
     }
   }
   return ''
+}
+
+# The items of a list one level under a top-level section of config.yaml, without comments or quotes.
+# Reads a flow list ([a, b]) and a block list (- a). Empty when absent or empty.
+function Get-ConfigList([string]$File, [string]$Section, [string]$Key) {
+  if (-not (Test-Path -LiteralPath $File -PathType Leaf)) { return @() }
+  $clean = { param([string]$v) (($v -replace '[ \t]+#.*$', '').Trim()) -replace '^["'']|["'']$', '' }
+  $on = $false; $inKey = $false; $keyIndent = 0
+  $items = New-Object System.Collections.Generic.List[string]
+  foreach ($l in @(Get-Lines $File)) {
+    if ($l -cmatch '^[^ \t#]') { $on = $l.StartsWith($Section + ':', [System.StringComparison]::Ordinal); $inKey = $false; continue }
+    if (-not $on -or $l -cmatch '^[ \t]*(#|$)') { continue }
+    $indent = $l.Length - $l.TrimStart(' ', "`t").Length
+    if ($inKey -and $l -cmatch '^[ \t]*- (.*)$') { $v = & $clean $Matches[1]; if ($v -ne '') { $items.Add($v) }; continue }
+    if ($inKey -and $indent -le $keyIndent) { $inKey = $false }
+    if ($l -cmatch ('^[ \t]+' + [regex]::Escape($Key) + ':[ \t]*(.*)$')) {
+      $v = & $clean $Matches[1]
+      if ($v.StartsWith('[')) {
+        foreach ($x in ($v -replace '^\[|\]$', '').Split(',')) { $x = & $clean $x; if ($x -ne '') { $items.Add($x) } }
+      }
+      elseif ($v -eq '') { $inKey = $true; $keyIndent = $indent }
+      else { $items.Add($v) }
+    }
+  }
+  return $items.ToArray()
 }
 
 # The entries under tickets.columns that espec has no status for, as a command or as command.key.
@@ -446,6 +473,17 @@ function Invoke-Doctor([string]$Dir) {
     else { Add-Warning "tickets.move in espec/config.yaml is '$move': use enabled or disabled" }
     foreach ($entry in @(Get-UnknownColumns $config)) {
       Add-Warning "tickets.columns in espec/config.yaml has '$entry', which is not an espec status: its name is never used"
+    }
+    # Absent or empty means any assistant the organisation approved.
+    $allowed = @(Get-ConfigList $config 'ai' 'allowed')
+    if ($allowed.Count -eq 0) { Add-Pass 'ai.allowed is empty: any assistant the organisation approved' }
+    else {
+      Add-Pass "ai.allowed: $($allowed -join ', ')"
+      foreach ($name in $allowed) {
+        if ($AiNames -cnotcontains $name) {
+          Add-Warning "ai.allowed in espec/config.yaml has '$name', which is not an assistant espec knows: check the spelling"
+        }
+      }
     }
     # Absent means disabled: a project set up before the follow-up existed has nothing to change.
     $followUp = Get-ConfigValue $config 'analytics' 'follow_up'

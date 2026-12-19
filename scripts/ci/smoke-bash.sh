@@ -29,6 +29,7 @@ cd "$WORK"
 ./espec/bin/espec doctor | grep 'tickets.move is enabled' >/dev/null
 ./espec/bin/espec doctor | grep 'feature_flags.removal_ticket is enabled' >/dev/null
 ./espec/bin/espec doctor | grep 'analytics.follow_up is disabled' >/dev/null
+./espec/bin/espec doctor | grep 'ai.allowed is empty: any assistant the organisation approved' >/dev/null
 mv espec/templates/tasks.md tasks.md.away
 if ./espec/bin/espec doctor >/dev/null; then echo "expected doctor to fail on a missing template"; exit 1; fi
 mv tasks.md.away espec/templates/tasks.md
@@ -204,6 +205,18 @@ printf '%s\n' "$out" | grep -F "feature_flags.template in espec/config.yaml is '
   || { echo "expected a warning for a flag removal template that does not exist"; exit 1; }
 sed 's/^  removal_ticket: enabled/  removal_ticket: disabled/' config.bak > espec/config.yaml
 ./espec/bin/espec doctor | grep 'feature_flags.removal_ticket is disabled' >/dev/null
+# ai.allowed is read as a flow list or a block list. A name espec does not know is a warning.
+sed 's/^  allowed: \[\]/  allowed: [github-copilot, "codex", copilt]   # engineering/' config.bak > espec/config.yaml
+out=$(./espec/bin/espec doctor)
+printf '%s\n' "$out" | grep -F 'ai.allowed: github-copilot, codex, copilt' >/dev/null \
+  || { echo "doctor did not read ai.allowed as a flow list"; exit 1; }
+printf '%s\n' "$out" | grep -F "ai.allowed in espec/config.yaml has 'copilt'" >/dev/null \
+  || { echo "expected a warning for an unknown name in ai.allowed"; exit 1; }
+if printf '%s\n' "$out" | grep -F "has 'codex'" >/dev/null; then echo "a known assistant is not a warning"; exit 1; fi
+sed -e 's/^  allowed: \[\]/  allowed:/' -e 's/^  #  - claude-code/    - claude-code   # developers/' \
+    -e 's/^  #  - m365-copilot/    - m365-copilot/' config.bak > espec/config.yaml
+./espec/bin/espec doctor | grep -F 'ai.allowed: claude-code, m365-copilot' >/dev/null \
+  || { echo "doctor did not read ai.allowed as a block list"; exit 1; }
 mv config.bak espec/config.yaml
 mv "$FD.bak" "$FD"
 

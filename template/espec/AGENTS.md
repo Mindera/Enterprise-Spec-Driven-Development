@@ -10,18 +10,24 @@ Finished changes are folded into a living set of specs that describes the system
 
 Different roles may use different AI tools, so the hand-off between them is a **ticket** (Jira or
 GitHub Issue) written in a fixed format that any AI assistant can read and any human can review.
-Product starts in one of two ways: in Rovo or M365 Copilot with the product agents, or in GitHub
-Copilot with `/espec:feature-definition`, in a local copy of the repository that Product never
-commits. Both end with the definition on the ticket, and engineering starts from the ticket either way.
+espec is not tied to one assistant: every command is a plain Markdown prompt, and the project decides
+which assistants may run them (**Allowed AI assistants**). Product starts in one of two ways: with the
+product pack, as agents in Rovo or M365 Copilot or as prompts pasted into any other AI chat, or with
+`/espec:feature-definition` in a coding assistant, in a local copy of the repository that Product
+never commits. Both end with the definition on the ticket, and engineering starts from the ticket
+either way.
 
 ## Phases and commands
 
 | # | Phase | Command | Who | Tool | Produces |
 |---|-------|---------|-----|------|----------|
-| 1 | AI Assisted Feature Definition | `/espec:feature-definition` | Product Managers, Designers | Rovo, M365 Copilot or GitHub Copilot | A ticket holding `feature.md` |
-| 2 | Tech Proposal | `/espec:tech-proposal` | Developers, QA | GitHub Copilot | `tech-proposal.md`, `specs/`, `tasks.md` |
-| 3 | Implementation | `/espec:implementation` | Developers, QA | GitHub Copilot | Code and tests, tasks checked off, `pull-request.md` |
-| 4 | Archive | `/espec:archive`, `/espec:archive-clean` | Developers | GitHub Copilot | Main specs updated, change archived |
+| 1 | AI Assisted Feature Definition | `/espec:feature-definition` | Product Managers, Designers | The product pack in Rovo, M365 Copilot or any AI chat, or a coding assistant | A ticket holding `feature.md` |
+| 2 | Tech Proposal | `/espec:tech-proposal` | Developers, QA | A coding assistant | `tech-proposal.md`, `specs/`, `tasks.md` |
+| 3 | Implementation | `/espec:implementation` | Developers, QA | A coding assistant | Code and tests, tasks checked off, `pull-request.md` |
+| 4 | Archive | `/espec:archive`, `/espec:archive-clean` | Developers | A coding assistant | Main specs updated, change archived |
+
+A coding assistant is GitHub Copilot, Claude Code, Codex, Cursor, Gemini CLI or any other agent that
+works in the repository, as long as `ai.allowed` in `config.yaml` allows it.
 
 A small change and an urgent fix take a shorter path through the same phases: see **Lanes**.
 
@@ -37,7 +43,7 @@ comment for the ticket. The status of the ticket is the one thing they move (**T
 `/espec:review` starts the code review of an implemented change: it checks `pull-request.md` and
 launches the DiffCompass tour of the pull request or branch. It writes nothing either.
 
-In GitHub Copilot, `/espec:feature-definition` covers the definition and its design in one run. When
+In a coding assistant, `/espec:feature-definition` covers the definition and its design in one run. When
 the feature links design frames, it reads them through a Figma MCP server, interviews Product or
 Design on how the design behaves and which use cases and edge cases each screen serves, and writes the
 **UI design** section of `feature.md`, adding only the edge cases and acceptance criteria Product
@@ -68,6 +74,33 @@ GitHub Copilot CLI does not load prompt files. For it, and for Claude Code, ever
 command wrapper at `.claude/commands/espec-<name>.md`, typed the same way (`/espec-assess PROJ-123`).
 The wrapper reads and follows the prompt file, so the prompt stays the single source of each command.
 Wrappers run only when typed: the agent never loads one on its own.
+
+Any other coding agent (Codex, Cursor, Gemini CLI, Windsurf) runs a command when asked to follow its
+prompt file, with what would be typed after the command: `Follow
+.github/prompts/espec-assess.prompt.md for PROJ-123`. The prompt file's links are relative to
+`.github/prompts/`, so `../../espec/AGENTS.md` means `espec/AGENTS.md`. The command and its result are
+the same in every assistant.
+
+## Allowed AI assistants (`ai.allowed` in `config.yaml`)
+
+The project decides which AI assistants may work on it. `ai.allowed` in `config.yaml` lists them.
+
+- **Empty or absent:** any assistant the organisation approved, as `project.md` names them under AI
+  use.
+- **Listed:** only those. Before an `/espec:*` command reads a ticket, the code or a design, or writes
+  anything, the assistant running it checks that it is on the list. When it is not, it says so in one
+  line, names the assistants the project allows, and stops: no ticket read, no file written, no status
+  moved, no usage line. The same holds for any edit under `espec/` made without a command.
+- **Names.** In the repository: `github-copilot` (Copilot Chat in the IDE and the Copilot coding
+  agent), `copilot-cli`, `claude-code`, `codex`, `cursor`, `gemini-cli`, `windsurf`. Outside it, for
+  the product pack: `rovo`, `m365-copilot`, `gemini`, `chatgpt`, `claude`. Match the name of the
+  product you are running in, not of the model behind it: Claude Code is `claude-code` whatever model
+  it runs. When you cannot tell which product you are running in, say so and ask; never assume you are
+  allowed.
+- **The product pack.** Rovo, M365 Copilot and a pasted prompt run outside the repository and never
+  read `config.yaml`. The list still binds them: Product uses only the assistants it names.
+- The list is a project rule, not a security control. Access to the tools themselves is the
+  organisation's to grant, and `espec/bin/espec doctor` prints the list so the team can see it.
 
 ## Directory layout
 
@@ -1047,7 +1080,7 @@ Rules:
 - A ticket is a bug report when its description starts at `# Bug:`. A ticket of the tracker's bug
   type, or one that describes broken behaviour, that is not in the format yet is put into it by the
   import, which asks for what is missing.
-- Whoever found the bug writes the report: QA, support, a developer, Product. In GitHub Copilot,
+- Whoever found the bug writes the report: QA, support, a developer, Product. In a coding assistant,
   `/espec:feature-definition` drafts, imports and reviews it. Outside the repository, the product
   pack's agents and its bug ticket templates do.
 
@@ -1766,7 +1799,7 @@ is gitignored, beside the spec hub's.
   repository. When a clone is missing, read the code through a tool that reaches the code host (a
   GitHub MCP server, the `gh` CLI), read-only, or ask the user to run `espec/bin/espec repos`. Say
   which repositories you could not read. Never guess what code you did not read.
-- **Feature definition.** In GitHub Copilot, `/espec:feature-definition` reads the code to learn how
+- **Feature definition.** In a coding assistant, `/espec:feature-definition` reads the code to learn how
   the product behaves today, where the feature touches it: the screens and flows, the rules, limits,
   roles, states and messages that already exist. It uses what it finds to propose answers for the
   person to confirm, to propose edge cases and out-of-scope items, and to point out where the
@@ -1792,7 +1825,8 @@ espec runs on AI assistants. These rules hold whichever one is used.
   a ticket, a spec, a test or an example. Scenarios and tests use invented data. An assistant that
   finds a secret says where it is, never what it is.
 - **Only the tools the organisation approved**, with the accounts it provides. `project.md` names them
-  under AI use, with the data that must never be given to an assistant and who to ask.
+  under AI use, with the data that must never be given to an assistant and who to ask. `ai.allowed`
+  in `config.yaml` narrows them for this project (**Allowed AI assistants**).
 - **A claim is not evidence.** "Tests pass", "nothing else uses it" and "the dependency exists" are
   checked: the test ran in this session, the search was made, the package was looked up. Coverage
   reports are computed from the files.
@@ -1823,6 +1857,9 @@ question to ask, not a result to reward.
 
 ## Guardrails for AI assistants
 
+- Before any command or edit under `espec/`, read `ai.allowed` in `config.yaml`. When it lists
+  assistants and the one you are running in is not among them, say so, name the allowed ones and stop
+  (**Allowed AI assistants**).
 - Phase 1 writes product language only. Push back on how. Record forced hows under `FT-n`.
 - Phase 1 always asks the feature flag question and never answers it for product. It builds a
   prototype when the feature has screens and no designs, and never records a validation nobody did.

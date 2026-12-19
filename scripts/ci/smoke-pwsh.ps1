@@ -32,6 +32,7 @@ try {
     if ($doctor -notmatch 'tickets\.move is enabled') { throw "doctor did not read tickets.move:`n$doctor" }
     if ($doctor -notmatch 'feature_flags\.removal_ticket is enabled') { throw "doctor did not read feature_flags.removal_ticket:`n$doctor" }
     if ($doctor -notmatch 'analytics\.follow_up is disabled') { throw "doctor did not read analytics.follow_up:`n$doctor" }
+    if (-not $doctor.Contains('ai.allowed is empty: any assistant the organisation approved')) { throw "doctor did not read an empty ai.allowed:`n$doctor" }
     $tasksTemplate = Join-Path $Work 'espec/templates/tasks.md'
     $tasksAway = Join-Path $Work 'tasks.md.away'
     Move-Item -LiteralPath $tasksTemplate -Destination $tasksAway
@@ -261,6 +262,18 @@ try {
     if (-not $out.Contains("feature_flags.template in espec/config.yaml is 'docs/flag.md'")) { throw "expected a warning for a flag removal template that does not exist:`n$out" }
     [System.IO.File]::WriteAllText($config, ($configText -replace '(?m)^  removal_ticket: enabled', '  removal_ticket: disabled'))
     if (((& $cli doctor) -join "`n") -notmatch 'feature_flags\.removal_ticket is disabled') { throw 'doctor did not read feature_flags.removal_ticket: disabled' }
+    # ai.allowed is read as a flow list or a block list. A name espec does not know is a warning.
+    [System.IO.File]::WriteAllText($config, ($configText -replace '(?m)^  allowed: \[\]', '  allowed: [github-copilot, "codex", copilt]   # engineering'))
+    $out = (& $cli doctor) -join "`n"
+    if (-not $out.Contains('ai.allowed: github-copilot, codex, copilt')) { throw "doctor did not read ai.allowed as a flow list:`n$out" }
+    if (-not $out.Contains("ai.allowed in espec/config.yaml has 'copilt'")) { throw "expected a warning for an unknown name in ai.allowed:`n$out" }
+    if ($out.Contains("has 'codex'")) { throw "a known assistant is not a warning:`n$out" }
+    $block = $configText -replace '(?m)^  allowed: \[\]', '  allowed:'
+    $block = $block -replace '(?m)^  #  - claude-code', '    - claude-code   # developers'
+    $block = $block -replace '(?m)^  #  - m365-copilot', '    - m365-copilot'
+    [System.IO.File]::WriteAllText($config, $block)
+    $out = (& $cli doctor) -join "`n"
+    if (-not $out.Contains('ai.allowed: claude-code, m365-copilot')) { throw "doctor did not read ai.allowed as a block list:`n$out" }
     [System.IO.File]::WriteAllText($config, $configText)
     [System.IO.File]::WriteAllText($fd, $fdText)
 

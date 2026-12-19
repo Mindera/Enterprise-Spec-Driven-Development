@@ -206,6 +206,11 @@ files.
   prompt reads `espec/AGENTS.md`, `espec/project.md` and `espec/config.yaml` itself. Give the agent
   an Atlassian or GitHub MCP server, or its CLI, to read and move the ticket; without one, paste the
   ticket and move it by hand.
+- **Which ones a project allows.** `ai.allowed` in `espec/config.yaml` lists the assistants allowed on
+  the project, for example `[github-copilot, claude-code, m365-copilot]`. Empty, the default, means
+  any assistant the organisation approved. A command run in an assistant the list does not name says
+  so and stops before it reads or writes anything. See
+  [Allowed AI assistants](../template/espec/AGENTS.md#allowed-ai-assistants-aiallowed-in-configyaml).
 - **Gemini, ChatGPT, Claude or any other chat (Product Managers, Designers).** Paste a prompt from
   [product-ai/prompts/](../product-ai/prompts/) and answer its questions. It ends with the definition
   ready to paste into the ticket. Move the ticket yourself.
