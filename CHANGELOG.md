@@ -7,11 +7,16 @@ bumps to (see [AGENTS.md](AGENTS.md)). When a version is merged to `main`, the r
 To move a project to a version, check it out in the toolkit clone and run `espec update`:
 
 ```bash
-git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.43
+git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.44
 ~/espec/bin/espec update /path/to/your/repo
 ```
 
 Entries marked **Action** need something done in projects that update.
+
+## v1.0.44 (2026-12-19)
+
+- **Website.** The GIFs on the page keep their proportions: they were stretched to their full pixel
+  height whenever the page was narrower than the GIF. Nothing changes for projects.
 
 ## v1.0.43 (2026-12-19)
 
