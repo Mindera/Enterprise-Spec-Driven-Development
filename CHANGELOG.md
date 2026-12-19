@@ -7,11 +7,21 @@ bumps to (see [AGENTS.md](AGENTS.md)). When a version is merged to `main`, the r
 To move a project to a version, check it out in the toolkit clone and run `espec update`:
 
 ```bash
-git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.44
+git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.45
 ~/espec/bin/espec update /path/to/your/repo
 ```
 
 Entries marked **Action** need something done in projects that update.
+
+## v1.0.45 (2026-12-19)
+
+- **Any AI assistant.** The website, the README and the docs now say plainly that espec is not tied to
+  GitHub Copilot, Rovo or Microsoft 365 Copilot. Engineering can work in Claude Code, Codex, Cursor,
+  Gemini CLI or any other coding agent: Claude Code and GitHub Copilot CLI load the `/espec-` commands,
+  and any other agent runs a command when asked to follow its prompt file under `.github/prompts/`.
+  Product can use Gemini, ChatGPT, Claude or any other chat with the prompts in
+  `product-ai/prompts/`. A new section, [Any other AI assistant](docs/roles-and-tools.md#any-other-ai-assistant),
+  and a FAQ entry say how. Nothing changes for projects.
 
 ## v1.0.44 (2026-12-19)
 

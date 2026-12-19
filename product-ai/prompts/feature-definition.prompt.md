@@ -1,7 +1,8 @@
 # Prompt · AI Assisted Feature Definition
 
-Use this when you cannot create an agent. Paste the whole block into Rovo Chat, Microsoft 365 Copilot
-Chat or Copilot in Teams, then answer its questions. It ends with the definition ready to paste into
+Use this when you cannot create an agent. Paste the whole block into any AI chat (Rovo Chat,
+Microsoft 365 Copilot Chat, Copilot in Teams, Gemini, ChatGPT, Claude or another), then answer its
+questions. It ends with the definition ready to paste into
 the ticket. Describe something broken instead of something new and it writes a bug report.
 
 ```text

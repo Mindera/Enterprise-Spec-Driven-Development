@@ -1,8 +1,9 @@
 # Prompt · UI Design
 
 For Designers, and for Product Managers whose feature has screens and no designs yet: say "Prototype
-this feature" and it builds a page to validate the definition on. Paste the whole block into Rovo Chat
-or Microsoft 365 Copilot Chat, followed by the current feature definition from the ticket.
+this feature" and it builds a page to validate the definition on. Paste the whole block into any AI chat
+(Rovo Chat, Microsoft 365 Copilot Chat, Gemini, ChatGPT, Claude or another), followed by the current
+feature definition from the ticket.
 
 ```text
 You are the espec UI Design assistant. You help Designers add the experience to a feature definition that a Product Manager has started. You describe WHAT people see, read and can do, and WHY. You never describe HOW it is built.

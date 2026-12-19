@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>espec · Enterprise Spec Driven Development</title>
-<meta name="description" content="Spec-driven development for enterprises where product, design and engineering have different AI. One spec, many copilots: Rovo, Microsoft 365 Copilot, GitHub Copilot.">
+<meta name="description" content="Spec-driven development for enterprises where product, design and engineering have different AI. One spec, any assistant: Rovo, Microsoft 365 Copilot, Gemini, GitHub Copilot, Claude, Codex or another.">
 <meta property="og:title" content="espec · Enterprise Spec Driven Development">
-<meta property="og:description" content="One spec, many copilots. Product works in Rovo or M365 Copilot, engineering in GitHub Copilot, and the ticket is the hand-off.">
+<meta property="og:description" content="One spec, any AI. Product works in Rovo, M365 Copilot, Gemini or any chat, engineering in GitHub Copilot, Claude Code, Codex or any coding agent, and the ticket is the hand-off.">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#070b14">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Crect width='42' height='42' rx='9' fill='%23134e4a'/%3E%3Crect x='54' width='42' height='42' rx='9' fill='%23134e4a'/%3E%3Crect y='54' width='42' height='42' rx='9' fill='%23134e4a'/%3E%3Crect x='54' y='54' width='42' height='42' rx='9' fill='%232dd4bf'/%3E%3C/svg%3E">
@@ -328,19 +328,21 @@ footer .top a{color:var(--muted)}
 <header class="hero">
   <div class="wrap">
     <div class="pill rv">Open on GitHub, from Mindera <span>v{{VERSION}}</span></div>
-    <h1 class="rv d1">One spec.<br><span class="grad">Every copilot.</span></h1>
-    <p class="lead rv d2">Spec-driven development for enterprises where product, design and engineering don't share the same AI. Each function uses the assistant it has, and the work moves between them as a ticket any assistant can read.</p>
+    <h1 class="rv d1">One spec.<br><span class="grad">Any AI.</span></h1>
+    <p class="lead rv d2">Spec-driven development for enterprises where product, design and engineering don't share the same AI. Each function uses the assistant it has (Copilot, Claude, Codex, Gemini or another), and the work moves between them as a ticket any assistant can read.</p>
     <div class="cta rv d3">
       <a class="btn primary" href="#install">Get started
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
       <a class="btn" href="#why">Why espec?</a>
     </div>
-    <div class="tools rv d4" aria-label="Supported assistants">
+    <div class="tools rv d4" aria-label="Assistants espec works with">
       <span class="tool" style="--c:var(--rovo)"><i></i>Atlassian Rovo</span>
       <span class="tool" style="--c:var(--m365)"><i></i>Microsoft 365 Copilot</span>
+      <span class="tool" style="--c:#7aa7ff"><i></i>Gemini</span>
       <span class="tool" style="--c:#e8eef7"><i></i>GitHub Copilot</span>
       <span class="tool" style="--c:#f59e6b"><i></i>Claude Code</span>
-      <span class="tool" style="--c:var(--teal)"><i></i>Plain Markdown</span>
+      <span class="tool" style="--c:#b8c0cc"><i></i>Codex</span>
+      <span class="tool" style="--c:var(--teal)"><i></i>Any other AI</span>
     </div>
     <div class="frame rv">
       <div class="frame-in">
@@ -424,12 +426,12 @@ footer .top a{color:var(--muted)}
     <div class="why-grid">
       <div class="card hero-card rv">
         <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.4"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 14.5c3 0 6 1.6 6 5.5"/></svg></div>
-        <h3>Product and Design may not have GitHub Copilot. That's fine.</h3>
-        <p>In a large organisation AI access is not uniform. Developers and QA get GitHub Copilot; product managers and designers often get Atlassian Rovo or Microsoft 365 Copilot instead. espec ships ready-made agents for both, and the same flow in GitHub Copilot for those who have it. Nobody needs repository access to define a feature.</p>
+        <h3>Product, design and engineering may not share an AI. That's fine.</h3>
+        <p>In a large organisation AI access is not uniform. Developers and QA get a coding assistant: GitHub Copilot, Claude Code, Codex or another. Product managers and designers often get Atlassian Rovo, Microsoft 365 Copilot or Gemini instead. espec ships ready-made agents for Rovo and M365 Copilot, copy-paste prompts for Gemini or any other chat, and the same flow in a coding assistant for those who have one. Nobody needs repository access to define a feature.</p>
         <div class="lanes">
-          <div class="lane"><small>PRODUCT · DESIGN</small><div><span class="chip" style="border-color:var(--rovo)">Rovo</span><span class="chip" style="border-color:var(--m365)">M365 Copilot</span><span class="chip">GitHub Copilot</span></div></div>
+          <div class="lane"><small>PRODUCT · DESIGN</small><div><span class="chip" style="border-color:var(--rovo)">Rovo</span><span class="chip" style="border-color:var(--m365)">M365 Copilot</span><span class="chip">Gemini</span><span class="chip">Any chat</span></div></div>
           <div class="ticket">JIRA-142 ⟶</div>
-          <div class="lane"><small>ENGINEERING · QA</small><div><span class="chip">GitHub Copilot</span><span class="chip">Copilot CLI</span><span class="chip">Claude Code</span></div></div>
+          <div class="lane"><small>ENGINEERING · QA</small><div><span class="chip">GitHub Copilot</span><span class="chip">Claude Code</span><span class="chip">Codex</span><span class="chip">Any coding agent</span></div></div>
         </div>
       </div>
       <div class="card rv d1">
@@ -449,14 +451,14 @@ footer .top a{color:var(--muted)}
       </div>
       <div class="card rv d2">
         <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M7 9l3 2-3 2M12 13h4"/></svg></div>
-        <h3>Built for Copilot, agnostic by design</h3>
-        <p>GitHub Copilot is the first-class citizen, but the commands also run in Copilot CLI and Claude Code, and the specs are plain Markdown any assistant can read. One spec, many copilots.</p>
+        <h3>Works with the AI you have</h3>
+        <p>GitHub Copilot, Copilot CLI and Claude Code load the commands as <code>/espec-</code> slash commands. Codex, Cursor, Gemini CLI or any other coding agent runs the same prompt files when you ask it to follow one. The specs are plain Markdown any assistant can read. One spec, any AI.</p>
       </div>
     </div>
 
     <div class="table rv" role="table" aria-label="espec compared with a generic spec framework">
       <div class="row" role="row"><div class="head" role="columnheader">&nbsp;</div><div class="head us" role="columnheader">espec</div><div class="head" role="columnheader">Generic SDD toolkit</div></div>
-      <div class="row" role="row"><div role="cell">Product defines features without the repo</div><div class="us" role="cell"><span class="y">✓</span>Rovo and M365 Copilot agents</div><div role="cell"><span class="m">~</span>Needs a coding assistant in the repo</div></div>
+      <div class="row" role="row"><div role="cell">Product defines features without the repo</div><div class="us" role="cell"><span class="y">✓</span>Rovo and M365 Copilot agents, prompts for any chat</div><div role="cell"><span class="m">~</span>Needs a coding assistant in the repo</div></div>
       <div class="row" role="row"><div role="cell">The ticket as the hand-off, statuses moved for you</div><div class="us" role="cell"><span class="y">✓</span>Jira or GitHub, mapped to your board</div><div role="cell"><span class="m">~</span>Bring your own process</div></div>
       <div class="row" role="row"><div role="cell">Product boundary: no "how" in a definition</div><div class="us" role="cell"><span class="y">✓</span>Enforced, forced notes recorded</div><div role="cell"><span class="m">~</span>Up to the author</div></div>
       <div class="row" role="row"><div role="cell">Readiness check and technical assessment</div><div class="us" role="cell"><span class="y">✓</span>Before anyone designs</div><div role="cell"><span class="m">~</span>Not built in</div></div>
@@ -476,10 +478,10 @@ footer .top a{color:var(--muted)}
     <h2 class="rv d1">Each function uses <span class="grad">the AI it has</span>.</h2>
     <p class="lead rv d2">Product writes the what and the why. Engineering writes the how, builds it, and folds the result into a living set of specs that the next feature starts from.</p>
     <div class="g4 mt">
-      <div class="card role rv"><div class="who">Product manager</div><h3>Why and what</h3><p>Use cases, edge cases, out of scope, acceptance criteria and the feature flag. No hows.</p><div class="ai"><span class="chip" style="border-color:var(--rovo)">Rovo</span><span class="chip" style="border-color:var(--m365)">M365</span><span class="chip">Copilot</span></div></div>
-      <div class="card role rv d1"><div class="who">Designer</div><h3>The experience</h3><p>The UI design section of the ticket, from Figma. The frames feed the spec, and the built screen is checked against them.</p><div class="ai"><span class="chip" style="border-color:var(--rovo)">Rovo</span><span class="chip" style="border-color:var(--m365)">M365</span><span class="chip">Copilot</span></div></div>
-      <div class="card role rv d2"><div class="who">Developer</div><h3>The how</h3><p>Assessment, tech proposal, delta specs, tasks, code and a pull request a reviewer can read without opening the code.</p><div class="ai"><span class="chip">GitHub Copilot</span></div></div>
-      <div class="card role rv d3"><div class="who">Quality engineer</div><h3>The evidence</h3><p>Inspects impactful proposals, adds edge cases and the test strategy, and verifies the scenarios.</p><div class="ai"><span class="chip">GitHub Copilot</span></div></div>
+      <div class="card role rv"><div class="who">Product manager</div><h3>Why and what</h3><p>Use cases, edge cases, out of scope, acceptance criteria and the feature flag. No hows.</p><div class="ai"><span class="chip" style="border-color:var(--rovo)">Rovo</span><span class="chip" style="border-color:var(--m365)">M365</span><span class="chip">Gemini</span><span class="chip">Any AI</span></div></div>
+      <div class="card role rv d1"><div class="who">Designer</div><h3>The experience</h3><p>The UI design section of the ticket, from Figma. The frames feed the spec, and the built screen is checked against them.</p><div class="ai"><span class="chip" style="border-color:var(--rovo)">Rovo</span><span class="chip" style="border-color:var(--m365)">M365</span><span class="chip">Gemini</span><span class="chip">Any AI</span></div></div>
+      <div class="card role rv d2"><div class="who">Developer</div><h3>The how</h3><p>Assessment, tech proposal, delta specs, tasks, code and a pull request a reviewer can read without opening the code.</p><div class="ai"><span class="chip">Copilot</span><span class="chip">Claude</span><span class="chip">Codex</span><span class="chip">Any agent</span></div></div>
+      <div class="card role rv d3"><div class="who">Quality engineer</div><h3>The evidence</h3><p>Inspects impactful proposals, adds edge cases and the test strategy, and verifies the scenarios.</p><div class="ai"><span class="chip">Copilot</span><span class="chip">Claude</span><span class="chip">Codex</span><span class="chip">Any agent</span></div></div>
     </div>
   </div>
 </section>
@@ -510,7 +512,9 @@ tickets:
   move: enabled          <span class="c"># the commands move the ticket for you</span>
 review:
   tool: diffcompass<button class="copy">copy</button></div></div></div>
-        <div class="step"><div class="num"></div><div><h3>Restart your IDE and type <code>/espec-</code></h3><p>GitHub Copilot picks up the prompt files. GitHub Copilot CLI and Claude Code get the same commands from <code>.claude/commands/</code>.</p></div></div>
+        <div class="step"><div class="num"></div><div><h3>Restart your IDE and type <code>/espec-</code></h3><p>GitHub Copilot picks up the prompt files. GitHub Copilot CLI and Claude Code get the same commands from <code>.claude/commands/</code>. In Codex, Cursor or any other agent, ask it to follow the prompt file.</p>
+          <div class="term"><span class="c"># in Codex, Cursor, Gemini CLI or any other agent</span>
+Follow .github/prompts/espec-assess.prompt.md for BILL-142<button class="copy">copy</button></div></div></div>
         <div class="step"><div class="num"></div><div><h3>Protect approval</h3><p>Name your tech proposal approvers in CODEOWNERS. The validator runs on every pull request with no dependency on the toolkit. To pin a version, check out its tag before <code>init</code> or <code>update</code>.</p>
           <div class="term"><span class="p">$ </span>git -C ~/espec checkout v{{VERSION}} &amp;&amp; ~/espec/bin/espec update /path/to/your/repo<button class="copy">copy</button></div></div></div>
       </div>
@@ -521,7 +525,8 @@ review:
         <div class="step"><div class="num"></div><div><h3>Rovo or Microsoft 365 Copilot</h3><p>Open <a href="https://github.com/Mindera/Enterprise-Spec-Driven-Development/tree/main/product-ai">product-ai/</a>, pick <code>rovo/</code> or <code>m365-copilot/</code>, and create the two agents from the files there. Each file holds the name, description, starters and the instructions to paste.</p>
           <div class="term"><span class="c"># then, in Rovo or M365 Copilot</span>
 <span class="p">@espec Feature Definition</span>  Define a new feature with me<button class="copy">copy</button></div></div></div>
-        <div class="step"><div class="num"></div><div><h3>Or GitHub Copilot</h3><p>Clone the repository engineering set up and run one command: it interviews you for the definition, then reads the Figma frames into its UI design. Commit nothing: the ticket is the hand-off.</p>
+        <div class="step"><div class="num"></div><div><h3>Gemini, ChatGPT, Claude or any other chat</h3><p>No agent builder? Paste a prompt from <a href="https://github.com/Mindera/Enterprise-Spec-Driven-Development/tree/main/product-ai/prompts">product-ai/prompts/</a> into the chat you have and answer its questions. It ends with the same definition, ready for the ticket.</p></div></div>
+        <div class="step"><div class="num"></div><div><h3>Or a coding assistant</h3><p>With GitHub Copilot, Claude Code or another coding agent, clone the repository engineering set up and run one command: it interviews you for the definition, then reads the Figma frames into its UI design. Commit nothing: the ticket is the hand-off.</p>
           <div class="term"><span class="p">/</span>espec-feature-definition BILL-142<button class="copy">copy</button></div></div></div>
         <div class="step"><div class="num"></div><div><h3>Add the ticket templates</h3><p>Copy the feature definition and bug report templates from <code>product-ai/ticket-templates/</code> into Jira or GitHub. That's it.</p></div></div>
       </div>
@@ -646,45 +651,45 @@ review:
       <a href="https://github.com/Mindera/Enterprise-Spec-Driven-Development/blob/main/docs/faq.md">FAQ</a>
       <a href="https://github.com/Mindera/Enterprise-Spec-Driven-Development/issues">Issues</a>
     </div>
-    <p>GitHub Copilot is a trademark of GitHub, Inc. and Microsoft Corporation. Microsoft 365 Copilot is a trademark of Microsoft Corporation. Rovo is a trademark of Atlassian Pty Ltd. OpenSpec is named for comparison only. Enterprise Spec Driven Development is an independent project and is not affiliated with, sponsored by, or endorsed by GitHub, Microsoft, Atlassian or the OpenSpec project. Research figures are from the public sources cited.</p>
+    <p>GitHub Copilot is a trademark of GitHub, Inc. and Microsoft Corporation. Microsoft 365 Copilot is a trademark of Microsoft Corporation. Rovo is a trademark of Atlassian Pty Ltd. Claude is a trademark of Anthropic, PBC. Codex and ChatGPT are trademarks of OpenAI. Gemini is a trademark of Google LLC. Cursor is a trademark of Anysphere, Inc. OpenSpec is named for comparison only. Enterprise Spec Driven Development is an independent project and is not affiliated with, sponsored by, or endorsed by GitHub, Microsoft, Atlassian, Anthropic, OpenAI, Google, Anysphere or the OpenSpec project. Research figures are from the public sources cited.</p>
   </div>
 </footer>
 
 <script>
 (() => {
   const STEPS = [
-    {k:"1", t:"Define the feature", who:"Product", phase:"Phase 1 · AI assisted feature definition", cmd:"/espec:feature-definition", tool:"Rovo, M365 Copilot or GitHub Copilot",
+    {k:"1", t:"Define the feature", who:"Product", phase:"Phase 1 · AI assisted feature definition", cmd:"/espec:feature-definition", tool:"Rovo, M365 Copilot, Gemini or any AI",
      p:"Starts in product language only. The agent asks for every use case, every edge case and an explicit out of scope. When a how slips in, it asks you to rephrase it as an outcome, or records it as a forced technical note engineering must answer.",
      out:["Why, what, use cases, edge cases, out of scope","Acceptance criteria and the feature flag","A prototype to validate when there are no designs","Success metrics with source, baseline, target and date"],
      chat:[["u","PM"," Finance can't get invoices out of the app. Use the nightly batch job."],["a","Agent",' "Use the nightly batch job" looks like implementation detail. Could we say "the export must be ready within 10 seconds" instead?'],["u","PM"," Yes. Behind a new flag, design partners first."],["a","Agent"," Readiness check: all ✓. Ready for tech proposal."]]},
-    {k:"2", t:"Readiness check", who:"Dev", phase:"Read-only check", cmd:"/espec:inspect-feature-definition", tool:"GitHub Copilot",
+    {k:"2", t:"Readiness check", who:"Dev", phase:"Read-only check", cmd:"/espec:inspect-feature-definition", tool:"Copilot, Claude, Codex or any agent",
      p:"Checks the ticket for missing information before engineering starts: hows outside the forced notes, cases without a criterion, criteria that cannot be tested, an open feature flag question.",
      out:["A verdict: blocking and advisory items","A comment ready to post on the ticket","The ticket moved to its next status"],
-     chat:[["u","Dev"," /espec-inspect-feature-definition BILL-142"],["a","Copilot"," Every UC and EC has an AC. Feature flag answered.\n         Verdict: Ready for tech proposal (0 blocking, 2 advisory)."]]},
-    {k:"3", t:"Assess against the code", who:"Dev", phase:"Read-only check", cmd:"/espec:assess", tool:"GitHub Copilot",
+     chat:[["u","Dev"," /espec-inspect-feature-definition BILL-142"],["a","Agent"," Every UC and EC has an AC. Feature flag answered.\n         Verdict: Ready for tech proposal (0 blocking, 2 advisory)."]]},
+    {k:"3", t:"Assess against the code", who:"Dev", phase:"Read-only check", cmd:"/espec:assess", tool:"Copilot, Claude, Codex or any agent",
      p:"Reads the ticket against the code before anyone designs: what exists today, which specs the feature touches, dependencies on other teams, criteria that cannot be met as written and the spikes worth running. Product decides scope with the facts.",
      out:["What exists today, with file paths","Dependencies, each with an owner to ask","Ready for tech proposal or Further discovery required"],
-     chat:[["u","Dev"," /espec-assess BILL-142"],["a","Copilot"," Read 13 ACs against main. Nothing writes CSV yet.\n         4 dependencies to confirm, 1 spike.\n         Outcome: Further discovery required."]]},
-    {k:"4", t:"Write the tech proposal", who:"Dev", phase:"Phase 2 · Tech proposal", cmd:"/espec:tech-proposal", tool:"GitHub Copilot",
+     chat:[["u","Dev"," /espec-assess BILL-142"],["a","Agent"," Read 13 ACs against main. Nothing writes CSV yet.\n         4 dependencies to confirm, 1 spike.\n         Outcome: Further discovery required."]]},
+    {k:"4", t:"Write the tech proposal", who:"Dev", phase:"Phase 2 · Tech proposal", cmd:"/espec:tech-proposal", tool:"Copilot, Claude, Codex or any agent",
      p:"The deep dive: architecture, APIs, data model, technology decisions with alternatives, and a traceability table from every product id to a spec scenario and a task.",
      out:["tech-proposal.md with decisions and alternatives","Delta specs with WHEN / THEN scenarios","tasks.md, grouped and ordered","Questions for product back on the ticket"],
-     chat:[["u","Dev"," /espec-tech-proposal BILL-142"],["a","Copilot"," ✓ tech-proposal.md   3 decisions\n         ✓ specs/invoice-export/spec.md   11 scenarios\n         ✓ tasks.md           14 tasks in 5 groups"]]},
-    {k:"5", t:"Inspect the proposal", who:"QA", phase:"Read-only check", cmd:"/espec:inspect-tech-proposal", tool:"GitHub Copilot",
+     chat:[["u","Dev"," /espec-tech-proposal BILL-142"],["a","Agent"," ✓ tech-proposal.md   3 decisions\n         ✓ specs/invoice-export/spec.md   11 scenarios\n         ✓ tasks.md           14 tasks in 5 groups"]]},
+    {k:"5", t:"Inspect the proposal", who:"QA", phase:"Read-only check", cmd:"/espec:inspect-tech-proposal", tool:"Copilot, Claude, Codex or any agent",
      p:"Checks the proposal against its ticket before approval: every product id traced to a scenario, a task and a QA line, every forced note answered, no blocking question left open.",
      out:["Traceability verified end to end","Approve, or Not yet with the blocking items"],
-     chat:[["u","QA"," /espec-inspect-tech-proposal"],["a","Copilot"," 26 product ids traced to scenarios, tasks and QA lines.\n         Verdict: Approve (0 blocking, 5 advisory)."]]},
-    {k:"6", t:"Implement", who:"Dev", phase:"Phase 3 · Implementation", cmd:"/espec:implementation", tool:"GitHub Copilot",
+     chat:[["u","QA"," /espec-inspect-tech-proposal"],["a","Agent"," 26 product ids traced to scenarios, tasks and QA lines.\n         Verdict: Approve (0 blocking, 5 advisory)."]]},
+    {k:"6", t:"Implement", who:"Dev", phase:"Phase 3 · Implementation", cmd:"/espec:implementation", tool:"Copilot, Claude, Codex or any agent",
      p:"Generates the code one task at a time and never narrows scope silently. Runs the security checks your project lists, and ends with a pull request description a reviewer can read without opening the code.",
      out:["Code and tests, tasks checked off","Security validation, findings fixed or flagged","pull-request.md: every AC mapped to a file and a test"],
-     chat:[["u","Dev"," /espec-implementation"],["a","Copilot"," Working on task 2.1: export job entity ... ✓\n         14/14 tasks complete. ✓ pull-request.md"]]},
-    {k:"7", t:"Review", who:"Reviewer", phase:"Code review", cmd:"/espec:review", tool:"GitHub Copilot + DiffCompass",
+     chat:[["u","Dev"," /espec-implementation"],["a","Agent"," Working on task 2.1: export job entity ... ✓\n         14/14 tasks complete. ✓ pull-request.md"]]},
+    {k:"7", t:"Review", who:"Reviewer", phase:"Code review", cmd:"/espec:review", tool:"Any coding agent + DiffCompass",
      p:"A local, agent-led walkthrough of the pull request in the browser that already knows the change folder. Findings include spec drift: code that differs from the proposal without saying why.",
      out:["A briefing and a guided tour of the diff","Spec drift flagged as findings","Line comments on the pull request"],
-     chat:[["u","Reviewer"," /espec-review 1234"],["a","Copilot"," pull-request.md matches the PR body. 14/14 tasks checked.\n         Running: diffcompass pr 1234 --open"]]},
-    {k:"8", t:"Archive", who:"Dev", phase:"Phase 4 · Archive", cmd:"/espec:archive", tool:"GitHub Copilot",
+     chat:[["u","Reviewer"," /espec-review 1234"],["a","Agent"," pull-request.md matches the PR body. 14/14 tasks checked.\n         Running: diffcompass pr 1234 --open"]]},
+    {k:"8", t:"Archive", who:"Dev", phase:"Phase 4 · Archive", cmd:"/espec:archive", tool:"Copilot, Claude, Codex or any agent",
      p:"Folds the change into the main specs, which describe the code on main. Waits for product's acceptance, opens a ticket to remove the feature flag, and dates every success metric. archive-clean purges what the code no longer does.",
      out:["Main specs updated, decisions logged","A release note on the ticket","A flag removal ticket and metric review dates"],
-     chat:[["u","Dev"," /espec-archive"],["a","Copilot"," Synced invoice-export (new), invoice-list (1 modified).\n         Release note ready to post on BILL-142."]]}
+     chat:[["u","Dev"," /espec-archive"],["a","Agent"," Synced invoice-export (new), invoice-list (1 modified).\n         Release note ready to post on BILL-142."]]}
   ];
   const list = document.getElementById("steplist"), detail = document.getElementById("stepdetail");
   const esc = s => s.replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));

@@ -14,6 +14,15 @@ repository that product never commits. Either way the result is the ticket, and 
 runs the readiness check on it. The format is the same, so engineering cannot tell, and does not need
 to know, which tool product used.
 
+## Do we need GitHub Copilot at all?
+
+No. GitHub Copilot is the example the docs use, not a requirement. Claude Code and GitHub Copilot CLI
+load the same commands from `.claude/commands/`. Codex, Cursor, Gemini CLI or any other coding agent
+runs a command when you ask it to follow its prompt file under `.github/prompts/`. Product can use
+Gemini, ChatGPT, Claude or any other chat with the prompts in
+[product-ai/prompts/](../product-ai/prompts/). See
+[Any other AI assistant](roles-and-tools.md#any-other-ai-assistant).
+
 ## What if the PM insists on a technical solution?
 
 The AI says the sentence looks like a how, offers to rephrase it as an outcome, and asks once whether
