@@ -1,8 +1,10 @@
 # Roles and tools
 
 espec assumes that product and engineering may have different AI tools, and designs the hand-off
-around that. Product Managers and Designers work in Rovo or M365 Copilot, or in GitHub Copilot when
-they have it; either way the hand-off is the ticket. This page says what each role does in each phase, which tool they use, what they never do, and
+around that. Product Managers and Designers work in Rovo or M365 Copilot, in Gemini or any other AI
+chat, or in a coding assistant when they have one; either way the hand-off is the ticket. Engineering
+works in GitHub Copilot, Claude Code, Codex or any other coding agent. The examples name GitHub
+Copilot, but nothing depends on it: see [Any other AI assistant](#any-other-ai-assistant). This page says what each role does in each phase, which tool they use, what they never do, and
 how to set each tool up. The underlying rules are in
 [template/espec/AGENTS.md](../template/espec/AGENTS.md).
 
@@ -14,7 +16,7 @@ how to set each tool up. The underlying rules are in
 | 2 Tech proposal | Answers Questions for Product | Answers UI design questions | Writes | Writes the test strategy | Reviews and approves |
 | 3 Implementation | Available for questions. Accepts the result | Reviews built screens | Implements, checks tasks, posts the acceptance request | Runs QA verification | Decides on design pauses |
 | 4 Archive | Reads the release note, closes the ticket, reads the success metrics on their date | | Runs archive and archive-clean | Confirms the note matches what was verified | Confirms clean verdicts |
-| Tool | Rovo, M365 Copilot or GitHub Copilot | Rovo, M365 Copilot or GitHub Copilot | GitHub Copilot, AI Mobile Security Assessment | GitHub Copilot | GitHub Copilot, the PR review, DiffCompass |
+| Tool | Rovo, M365 Copilot, any AI chat or a coding assistant | Rovo, M365 Copilot, any AI chat or a coding assistant | Any coding assistant, AI Mobile Security Assessment | Any coding assistant | Any coding assistant, the PR review, DiffCompass |
 
 ## Product Manager
 
@@ -191,6 +193,22 @@ agents in Rovo or M365.
 
 The instructions in `.github/instructions/espec.instructions.md` apply whenever Copilot edits a file
 under `espec/`, with or without a command.
+
+### Any other AI assistant
+
+espec does not depend on GitHub Copilot, Rovo or M365 Copilot. Every command and every agent is a
+plain Markdown prompt, so any assistant can run it and the result is the same ticket and the same
+files.
+
+- **Claude Code and GitHub Copilot CLI** load the commands from `.claude/commands/`: type `/espec-`.
+- **Codex, Cursor, Gemini CLI, Windsurf or any other coding agent.** Ask it to follow the prompt file
+  for the step, with the ticket: `Follow .github/prompts/espec-assess.prompt.md for BILL-142`. Each
+  prompt reads `espec/AGENTS.md`, `espec/project.md` and `espec/config.yaml` itself. Give the agent
+  an Atlassian or GitHub MCP server, or its CLI, to read and move the ticket; without one, paste the
+  ticket and move it by hand.
+- **Gemini, ChatGPT, Claude or any other chat (Product Managers, Designers).** Paste a prompt from
+  [product-ai/prompts/](../product-ai/prompts/) and answer its questions. It ends with the definition
+  ready to paste into the ticket. Move the ticket yourself.
 
 ### AI Mobile Security Assessment (developers of mobile apps)
 

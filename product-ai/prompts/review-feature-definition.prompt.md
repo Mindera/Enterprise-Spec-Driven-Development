@@ -1,7 +1,8 @@
 # Prompt · Review a Feature Definition
 
 For Product Managers, Designers or anyone reviewing a ticket before engineering picks it up. Paste the
-block, then the ticket description. You get the readiness check, every HOW it finds, and a corrected
+block into any AI chat (Rovo, Microsoft 365 Copilot, Gemini, ChatGPT, Claude or another), then the
+ticket description. You get the readiness check, every HOW it finds, and a corrected
 version. The check covers the feature flag answer, a validated prototype when there are no designs, and
 the analytics follow-up. Engineering runs the same checks in the repository with `/espec:inspect-feature-definition`,
 so both sides reach the same verdict. A bug report (it starts at `# Bug:`) is reviewed with its own,

@@ -14,11 +14,12 @@
 </p>
 
 <p align="center">
-  <a href="./VERSION"><img alt="Version: v1.0.44" src="https://img.shields.io/badge/version-v1.0.44-orange.svg?style=flat-square"></a>
+  <a href="./VERSION"><img alt="Version: v1.0.45" src="https://img.shields.io/badge/version-v1.0.45-orange.svg?style=flat-square"></a>
   <a href="./LICENSE.md"><img alt="License: Sustainable Use 1.0" src="https://img.shields.io/badge/License-Sustainable%20Use%201.0-blue.svg?style=flat-square"></a>
-  <img alt="GitHub Copilot" src="https://img.shields.io/badge/Developers-GitHub%20Copilot-24292f?style=flat-square">
+  <img alt="Developers: GitHub Copilot, Claude Code, Codex or any coding agent" src="https://img.shields.io/badge/Developers-Copilot%20%C2%B7%20Claude%20%C2%B7%20Codex%20%C2%B7%20any%20agent-24292f?style=flat-square">
   <img alt="Rovo" src="https://img.shields.io/badge/Product-Rovo-0052cc?style=flat-square">
   <img alt="M365 Copilot" src="https://img.shields.io/badge/Product-M365%20Copilot-5b5fc7?style=flat-square">
+  <img alt="Product: Gemini or any AI chat" src="https://img.shields.io/badge/Product-Gemini%20%C2%B7%20any%20chat-4285f4?style=flat-square">
   <img alt="Plain Markdown" src="https://img.shields.io/badge/Specs-plain%20Markdown-2ea44f?style=flat-square">
 </p>
 
@@ -26,7 +27,7 @@
 → what and why before how
 → product owns the problem, engineering owns the solution
 → the ticket is the hand-off
-→ one spec, many copilots
+→ one spec, any AI
 → plain Markdown, living in the repo
 ```
 
@@ -36,9 +37,14 @@
 
 ## Built for the enterprise
 
-In a large organisation AI access is not uniform. Developers and QA get GitHub Copilot. Product
-Managers and Designers often get Atlassian Rovo or Microsoft 365 Copilot instead, and sometimes
-GitHub Copilot too. Nobody has one assistant that spans Confluence, Jira and the codebase.
+In a large organisation AI access is not uniform. Developers and QA get a coding assistant: GitHub
+Copilot, Claude Code, Codex or another. Product Managers and Designers often get Atlassian Rovo,
+Microsoft 365 Copilot or Gemini instead, and sometimes a coding assistant too. Nobody has one
+assistant that spans Confluence, Jira and the codebase.
+
+espec is not tied to any of them. The examples on this page use GitHub Copilot, Rovo and M365
+Copilot, but every prompt is plain Markdown: Claude, Codex, Gemini, Cursor or any other assistant
+runs the same flow and writes the same ticket ([other assistants](docs/roles-and-tools.md#any-other-ai-assistant)).
 
 **Enterprise Spec Driven Development**, `espec` for short, accepts that. Each function uses the AI it has, and the work moves
 between them as a **ticket** written in a fixed format any assistant can read. Product starts in
@@ -48,10 +54,10 @@ of specs that the next feature starts from.
 
 | Role | AI tool | What they produce |
 |------|---------|-------------------|
-| Product Manager | Rovo, M365 Copilot or GitHub Copilot | Feature definition in a Jira or GitHub ticket |
-| Designer | Rovo, M365 Copilot or GitHub Copilot | UI design section of that ticket, from Figma |
-| Developer | GitHub Copilot | Tech proposal, specs, tasks, code |
-| QA | GitHub Copilot | Test strategy input, verified scenarios |
+| Product Manager | Rovo, M365 Copilot, Gemini, any AI chat or a coding assistant | Feature definition in a Jira or GitHub ticket |
+| Designer | Rovo, M365 Copilot, Gemini, any AI chat or a coding assistant | UI design section of that ticket, from Figma |
+| Developer | GitHub Copilot, Claude Code, Codex or any coding agent | Tech proposal, specs, tasks, code |
+| QA | GitHub Copilot, Claude Code, Codex or any coding agent | Test strategy input, verified scenarios |
 
 ## See it in action
 
@@ -217,8 +223,10 @@ product id traced to a scenario, a task and a QA line, every forced note answere
 with a home, everything the assessment raised followed up, no blocking question open. All three end with a verdict and a comment ready to paste on
 the ticket.
 
-In GitHub Copilot the commands are typed with a dash (`/espec-tech-proposal`), because prompt file
-names cannot contain a colon. In Rovo and M365 Copilot, phase 1 is an agent you @-mention.
+In GitHub Copilot and Claude Code the commands are typed with a dash (`/espec-tech-proposal`),
+because prompt file names cannot contain a colon. In Codex, Cursor or any other coding agent, ask it to
+follow the prompt file: `Follow .github/prompts/espec-tech-proposal.prompt.md for BILL-142`. In Rovo
+and M365 Copilot, phase 1 is an agent you @-mention; in Gemini or any other chat, a prompt you paste.
 
 ## On the board
 
@@ -349,14 +357,15 @@ git clone https://github.com/Mindera/Enterprise-Spec-Driven-Development.git ~/es
 
 Then fill in `espec/project.md` and `espec/config.yaml`, commit, and restart your IDE so GitHub
 Copilot picks up the prompt files. Type `/espec-` in Copilot Chat to see the commands. GitHub
-Copilot CLI and Claude Code get the same commands from the wrappers in `.claude/commands/`.
-Windows users run `bin\espec.ps1` with the same arguments.
+Copilot CLI and Claude Code get the same commands from the wrappers in `.claude/commands/`. Codex,
+Cursor, Gemini CLI or any other coding agent runs a prompt file under `.github/prompts/` when you ask
+it to follow one. Windows users run `bin\espec.ps1` with the same arguments.
 
 Your repo also gets its own copy of the validator in `espec/bin` and a GitHub Actions workflow that
 runs it on every pull request, so format rules are checked without any dependency
 on this toolkit. Then name your tech proposal approvers in CODEOWNERS
 ([engineering setup, step 5](docs/guides/setup-engineering.md#step-5-protect-approval-and-the-main-specs)).
-To pin a version, check out its tag (`git -C ~/espec checkout v1.0.44`) before `init` or `update`.
+To pin a version, check out its tag (`git -C ~/espec checkout v1.0.45`) before `init` or `update`.
 
 ### Product and design
 
@@ -365,7 +374,11 @@ Two ways to start, one ticket at the end:
 - **Rovo or M365 Copilot.** Open [`product-ai/`](product-ai/), pick `rovo/` or `m365-copilot/`, and
   create the two agents from the files there. Each file holds the name, description, starters and the
   instructions to paste.
-- **GitHub Copilot.** Clone the repository engineering set up and run `/espec-feature-definition`:
+- **Gemini, ChatGPT, Claude or any other chat.** No agent builder? Paste a prompt from
+  [`product-ai/prompts/`](product-ai/prompts/) into the chat you have. It ends with the same
+  definition.
+- **A coding assistant.** With GitHub Copilot, Claude Code or another coding agent, clone the
+  repository engineering set up and run `/espec-feature-definition`:
   one command interviews for the definition, then reads the Figma frames into its UI design. Commit
   nothing: the ticket is the hand-off
   ([setup](docs/roles-and-tools.md#github-copilot-product-managers-designers)).
@@ -446,7 +459,7 @@ Questions, bugs and ideas go to [GitHub Issues](https://github.com/Mindera/Enter
 Pull requests are welcome. Keep the README simple and the prompts shorter than the documents they
 produce.
 
-The current version is **v1.0.44**, kept in [`VERSION`](VERSION). Every change bumps the last number
+The current version is **v1.0.45**, kept in [`VERSION`](VERSION). Every change bumps the last number
 (`vX.Y.Z` → `vX.Y.Z+1`) and adds an entry to the [changelog](CHANGELOG.md); every version merged to
 `main` is tagged and released. See [`AGENTS.md`](AGENTS.md) for the rules every contributor and every
 AI assistant follows.
@@ -460,4 +473,4 @@ copies the licence into every repository it sets up, at `espec/LICENSE.md`.
 
 ---
 
-<sub>GitHub Copilot is a trademark of GitHub, Inc. and Microsoft Corporation. Microsoft 365 Copilot is a trademark of Microsoft Corporation. Rovo is a trademark of Atlassian Pty Ltd. Enterprise Spec Driven Development is an independent project and is not affiliated with, sponsored by, or endorsed by GitHub, Microsoft or Atlassian.</sub>
+<sub>GitHub Copilot is a trademark of GitHub, Inc. and Microsoft Corporation. Microsoft 365 Copilot is a trademark of Microsoft Corporation. Rovo is a trademark of Atlassian Pty Ltd. Claude is a trademark of Anthropic, PBC. Codex and ChatGPT are trademarks of OpenAI. Gemini is a trademark of Google LLC. Cursor is a trademark of Anysphere, Inc. Enterprise Spec Driven Development is an independent project and is not affiliated with, sponsored by, or endorsed by GitHub, Microsoft, Atlassian, Anthropic, OpenAI, Google or Anysphere.</sub>

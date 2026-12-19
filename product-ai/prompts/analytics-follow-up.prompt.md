@@ -3,7 +3,8 @@
 For Product Managers and analysts, in teams whose project has the analytics follow-up on
 (`analytics.follow_up: enabled` in `espec/config.yaml`), or for one feature that asks for it. Run it
 after the feature definition passes its readiness check and before the ticket goes to engineering.
-Paste the block into Rovo Chat or Microsoft 365 Copilot Chat, followed by the feature definition.
+Paste the block into any AI chat (Rovo Chat, Microsoft 365 Copilot Chat, Gemini, ChatGPT, Claude or
+another), followed by the feature definition.
 
 It runs twice. First it writes the ticket for the Analytics team and the line that makes the feature
 wait. Later, with the Analytics team's answer, it writes the Analytics section and the feature can go

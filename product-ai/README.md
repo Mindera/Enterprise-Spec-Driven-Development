@@ -1,12 +1,13 @@
 # Product AI pack
 
 Everything Product Managers and Designers need to run **Phase 1 · AI Assisted Feature Definition**
-with the tools they have: Atlassian Rovo or Microsoft 365 Copilot. Nothing here goes into a code
-repository. It lives wherever your product team keeps its working material (Confluence, SharePoint,
+with the tools they have: Atlassian Rovo, Microsoft 365 Copilot, Gemini or any other AI chat. Rovo
+and M365 Copilot get ready-made agents; any other chat gets the same flow from the copy-paste prompts
+in `prompts/`. Nothing here goes into a code repository. It lives wherever your product team keeps its working material (Confluence, SharePoint,
 a shared drive).
 
-Product Managers and Designers who have GitHub Copilot do not need this pack: they run
-`/espec-feature-definition` in a local copy of the repository, one command for the definition and its
+Product Managers and Designers who have a coding assistant (GitHub Copilot, Claude Code, Codex or
+another) do not need this pack: they run `/espec-feature-definition` in a local copy of the repository, one command for the definition and its
 UI design, commit nothing, and write the result to the ticket. See
 [GitHub Copilot for Product Managers and Designers](../docs/roles-and-tools.md#github-copilot-product-managers-designers).
 Both ways end on the same ticket. The ticket templates here apply to both.
@@ -15,7 +16,7 @@ Both ways end on the same ticket. The ticket templates here apply to both.
 |--------|---------------|-------------|
 | `rovo/` | Two Rovo Agent definitions: Feature Definition, which also writes bug reports, and UI Design. Name, description, starters and the full instructions to paste. | Rovo admins, then PMs and Designers |
 | `m365-copilot/` | The same two agents for Microsoft 365 Copilot agent builder. | M365 admins, then PMs and Designers |
-| `prompts/` | Copy-paste prompts for any chat when creating an agent is not possible: define a feature or report a bug, add the UI design or build a prototype, review a definition or a bug report. Also the analytics follow-up, which has no agent: it writes the ticket for the Analytics team and, with their answer, the Analytics section. | PMs, Designers, analysts, reviewers |
+| `prompts/` | Copy-paste prompts for any AI chat (Gemini, ChatGPT, Claude, or Rovo and M365 Copilot when creating an agent is not possible): define a feature or report a bug, add the UI design or build a prototype, review a definition or a bug report. Also the analytics follow-up, which has no agent: it writes the ticket for the Analytics team and, with their answer, the Analytics section. | PMs, Designers, analysts, reviewers |
 | `ticket-templates/` | The feature definition and the bug report, each as a Jira description template and as a GitHub issue template, plus the ticket workflow. Azure Boards uses the Jira blocks, with its own state mapping. The analytics follow-up ticket, for any of the three. | PMs, Jira and GitHub admins |
 
 ## The one rule
@@ -26,7 +27,8 @@ you state a solution they ask you to rephrase it as an outcome, and if you insis
 
 ## Setup in five minutes
 
-1. Pick your tool: `rovo/` or `m365-copilot/`.
+1. Pick your tool: `rovo/` or `m365-copilot/`. With Gemini or any other chat, skip the agents and paste
+   a prompt from `prompts/` instead; step 5 still applies.
 2. Create the Feature Definition agent from the file. Paste the Instructions block as is.
 3. Create the UI Design agent the same way.
 4. Share both agents with the product and design teams. When the project sets
@@ -99,4 +101,4 @@ product never had is a feature: define it as one.
 
 ---
 
-<sub>GitHub Copilot is a trademark of GitHub, Inc. and Microsoft Corporation. Microsoft 365 Copilot is a trademark of Microsoft Corporation. Rovo is a trademark of Atlassian Pty Ltd. Enterprise Spec Driven Development is an independent project and is not affiliated with, sponsored by, or endorsed by GitHub, Microsoft or Atlassian.</sub>
+<sub>GitHub Copilot is a trademark of GitHub, Inc. and Microsoft Corporation. Microsoft 365 Copilot is a trademark of Microsoft Corporation. Rovo is a trademark of Atlassian Pty Ltd. Claude is a trademark of Anthropic, PBC. Codex and ChatGPT are trademarks of OpenAI. Gemini is a trademark of Google LLC. Enterprise Spec Driven Development is an independent project and is not affiliated with, sponsored by, or endorsed by GitHub, Microsoft, Atlassian, Anthropic, OpenAI or Google.</sub>
