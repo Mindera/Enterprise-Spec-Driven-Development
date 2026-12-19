@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="./VERSION"><img alt="Version: v1.0.48" src="https://img.shields.io/badge/version-v1.0.48-orange.svg?style=flat-square"></a>
+  <a href="./VERSION"><img alt="Version: v1.0.49" src="https://img.shields.io/badge/version-v1.0.49-orange.svg?style=flat-square"></a>
   <a href="./LICENSE.md"><img alt="License: Sustainable Use 1.0" src="https://img.shields.io/badge/License-Sustainable%20Use%201.0-blue.svg?style=flat-square"></a>
   <img alt="Developers: GitHub Copilot, Claude Code, Codex or any coding agent" src="https://img.shields.io/badge/Developers-Copilot%20%C2%B7%20Claude%20%C2%B7%20Codex%20%C2%B7%20any%20agent-24292f?style=flat-square">
   <img alt="Rovo" src="https://img.shields.io/badge/Product-Rovo-0052cc?style=flat-square">
@@ -192,7 +192,7 @@ the code: what was built, where it differs from the proposal and why, and how it
 mobile app it first runs a security validation against OWASP MASVS, fixes what the change introduced
 and puts the rest on the pull request as an alert. On any repository it runs the security checks the
 project lists in `config.yaml`, and every proposal states its security and privacy impact first. The reviewer then runs `/espec:review`, which walks
-the diff with [DiffCompass](https://github.com/Mindera/diffcompass): it reads the change folder and
+the diff with [DiffCompass](https://mindera.github.io/diffcompass/): it reads the change folder and
 flags code that drifts from the proposal.
 
 **Phase 4** folds the change into the main specs, which describe the code on the main branch. Merged
@@ -253,7 +253,7 @@ The statuses, what each means and how the moves are guarded: [On the ticket boar
 
 ## Code review
 
-Code review is integrated with [DiffCompass](https://github.com/Mindera/diffcompass), a local,
+Code review is integrated with [DiffCompass](https://mindera.github.io/diffcompass/), a local,
 agent-led walkthrough of a pull request in the browser. The reviewer runs `/espec:review` and gets a
 guided tour of the diff that already knows the change folder: the tech proposal, the delta specs, the
 tasks and `pull-request.md`. When DiffCompass is not installed yet, the command offers to install it.
@@ -365,7 +365,7 @@ Your repo also gets its own copy of the validator in `espec/bin` and a GitHub Ac
 runs it on every pull request, so format rules are checked without any dependency
 on this toolkit. Then name your tech proposal approvers in CODEOWNERS
 ([engineering setup, step 5](docs/guides/setup-engineering.md#step-5-protect-approval-and-the-main-specs)).
-To pin a version, check out its tag (`git -C ~/espec checkout v1.0.48`) before `init` or `update`.
+To pin a version, check out its tag (`git -C ~/espec checkout v1.0.49`) before `init` or `update`.
 
 ### Product and design
 
@@ -459,7 +459,7 @@ Questions, bugs and ideas go to [GitHub Issues](https://github.com/Mindera/Enter
 Pull requests are welcome. Keep the README simple and the prompts shorter than the documents they
 produce.
 
-The current version is **v1.0.48**, kept in [`VERSION`](VERSION). Every change bumps the last number
+The current version is **v1.0.49**, kept in [`VERSION`](VERSION). Every change bumps the last number
 (`vX.Y.Z` → `vX.Y.Z+1`) and adds an entry to the [changelog](CHANGELOG.md); every version merged to
 `main` is tagged and released. See [`AGENTS.md`](AGENTS.md) for the rules every contributor and every
 AI assistant follows.

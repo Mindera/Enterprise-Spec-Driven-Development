@@ -236,7 +236,7 @@ where every finding cites a file and line.
 
 ### DiffCompass (reviewers, developers)
 
-[DiffCompass](https://github.com/Mindera/diffcompass) is the code review tool for implementation pull
+[DiffCompass](https://mindera.github.io/diffcompass/) is the code review tool for implementation pull
 requests: an agent-led tour of the diff in a local browser, where the reviewer asks questions and
 leaves line feedback. It works with Codex, Claude Code, Gemini CLI and GitHub Copilot CLI.
 

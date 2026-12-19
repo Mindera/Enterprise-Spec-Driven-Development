@@ -7,13 +7,13 @@ bumps to (see [AGENTS.md](AGENTS.md)). When a version is merged to `main`, the r
 To move a project to a version, check it out in the toolkit clone and run `espec update`:
 
 ```bash
-git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.48
+git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.49
 ~/espec/bin/espec update /path/to/your/repo
 ```
 
 Entries marked **Action** need something done in projects that update.
 
-## v1.0.48 (2026-12-19)
+## v1.0.49 (2026-12-19)
 
 - **Allowed AI assistants.** `espec/AGENTS.md` no longer names GitHub Copilot as the tool of every
   phase: any coding assistant runs the commands, and Codex, Cursor, Gemini CLI or another agent runs
@@ -31,6 +31,13 @@ Entries marked **Action** need something done in projects that update.
 
   New projects also get one line in `.github/copilot-instructions.md` that stops GitHub Copilot when
   the list leaves it out; existing projects can copy it from the toolkit's template.
+
+## v1.0.48 (2026-12-19)
+
+- **DiffCompass links go to its website.** The website, the README and the docs now link DiffCompass to
+  <https://mindera.github.io/diffcompass/> instead of its GitHub repository. Links that need GitHub
+  stay: the release downloads and the review prompt's pointer to the DiffCompass README for install
+  steps.
 
 ## v1.0.47 (2026-12-19)
 
