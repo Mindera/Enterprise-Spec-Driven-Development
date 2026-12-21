@@ -1,6 +1,6 @@
 ---
 agent: agent
-description: "espec phase 1 · AI Assisted Feature Definition: write, import or review a feature definition or a bug report (what and why, never how), read a feature's Figma frames into the UI design section in the same run or build a prototype to validate when there are none, settle the feature flag and the analytics follow-up, and store it as feature.md."
+description: "espec phase 1 · AI Assisted Feature Definition: write, import or review a feature definition, a bug report or an epic broken into tickets (what and why, never how), read a feature's Figma frames into the UI design section in the same run or build a prototype to validate when there are none, settle the feature flag and the analytics follow-up, and store it as feature.md."
 ---
 
 # /espec:feature-definition
@@ -16,6 +16,14 @@ Read [espec/AGENTS.md](../../espec/AGENTS.md), [espec/project.md](../../espec/pr
 **The product boundary** and **Related repositories** sections exactly.
 
 Input: `${input:source:Ticket key or URL, a Confluence page or another document, a pasted feature definition or bug report, a one-line description of the feature or the bug, or nothing to start with questions}`
+
+## Start: an Epic or a ticket?
+
+Before anything else, ask once: "Are we writing an Epic or a ticket?" A ticket is one feature or one
+bug; an Epic is a larger outcome that several tickets deliver. Skip the question when the input
+already says: a ticket of the tracker's epic type or a text that starts at `# Epic:` is an Epic; a
+bug, a `feature.md` or a definition that starts at `# Feature:` is a ticket. An Epic follows
+**Epics**, below. A ticket goes on to the source question.
 
 ## Start: is there a source?
 
@@ -215,6 +223,25 @@ each later phase does differently are in **Bug fixes** in AGENTS.md. What change
 - **Check.** Run the bug readiness check from AGENTS.md in place of the review checklist.
 - **Store.** As below, in the bug format, with `kind: bug` in `.espec.yaml`. For Jira, print it from
   `# Bug:` down.
+
+## Epics
+
+An Epic follows **Epics** in AGENTS.md. What changes here:
+
+- **Interview.** The source question, then the rounds of **Draft: the interview** at the level of
+  the whole epic: why, what, use cases (actor, trigger, outcome), out of scope, constraints, success
+  metrics, the feature flag (one for the epic, or none with the reason) and open questions. No edge
+  cases, acceptance criteria, UI design, design step, prototype or analytics follow-up: the tickets
+  carry those.
+- **Check and print.** Run the epic readiness check from AGENTS.md and print the epic in one
+  Markdown block for the epic ticket. Write nothing under `espec/changes/`: an Epic is not a change.
+  When a tool can reach the tracker and the user asks, create or update the epic. Never move it.
+- **Break it into tickets.** Once it reads Ready for breakdown, propose the tickets as AGENTS.md
+  says and let the user merge, split, drop or add. Print the epic again with the final `## Tickets`
+  list. Then define each confirmed ticket in this same run, one at a time, as a feature definition of
+  its own (its own change folder, checklist and ticket), with the epic's answers shown as
+  confirmations. Create a ticket in the tracker, as a child of the epic, only when the user asks.
+  When the user stops before the last one, list the tickets still to define.
 
 ## Small lane
 

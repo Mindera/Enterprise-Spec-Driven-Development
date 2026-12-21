@@ -30,7 +30,8 @@ Product writes the **what** and the **why** of a feature with an AI agent that r
 ### The interview
 
 Open the agent and say "Define a new feature with me", then describe the feature in one or two
-sentences. The agent interviews you in rounds of at most four questions, in this order:
+sentences. It first asks whether you are writing an Epic or a ticket (one feature or one bug): see
+[Writing an Epic](#writing-an-epic). For a ticket, the agent interviews you in rounds of at most four questions, in this order:
 
 1. Why now, who has the problem, what happens if nothing changes.
 2. What the user can do afterwards that they cannot do today.
@@ -231,6 +232,24 @@ bug skips the technical assessment: after [the inspection](02-inspect-feature-de
 straight to [the tech proposal](04-tech-proposal.md). Format and rules:
 [AGENTS.md, Bug fixes](../../template/espec/AGENTS.md#bug-fixes). A worked report:
 [examples/changes/bill-171-fix-jpy-amounts-in-export/feature.md](../../examples/changes/bill-171-fix-jpy-amounts-in-export/feature.md).
+
+### Writing an Epic
+
+An Epic is a larger outcome that several tickets deliver. Answer "Epic" to the first question and the
+interview stays at the level of the whole outcome: why, what, the use cases (actor, trigger, outcome),
+out of scope, constraints, success metrics, one feature flag for the epic or none with the reason, and
+open questions. Edge cases, acceptance criteria and the UI design wait for the tickets. The epic has
+its own readiness check and ends **Ready for breakdown**.
+
+Then the agent breaks it into tickets. It proposes each ticket as a slice a user can see or use, small
+enough to ship on its own or behind the epic's flag, so that every use case of the epic is delivered by
+at least one ticket. Merge, split, drop or add, and the final list goes under `## Tickets`. The agent
+then defines each ticket as a feature definition of its own, one at a time, starting from what the
+epic already says: each ticket shares the epic's flag and names the epic metric it moves.
+
+The epic goes on the tracker's epic (a Jira Epic, a GitHub parent issue) and each ticket under it. Only
+the tickets move across the board and reach engineering: an epic is never a change and never gets a
+tech proposal. Format and rules: [AGENTS.md, Epics](../../template/espec/AGENTS.md#epics).
 
 ## What good looks like
 
