@@ -36,7 +36,8 @@ Services, main modules, how data flows, where the boundaries are.
 
 ## AI use
 
-- Approved assistants and the accounts to use:
+- Approved assistants and the accounts to use (the ones allowed on this repository go in `ai.allowed`
+  in `config.yaml`):
 - Data that must never be given to an assistant: secrets, credentials, personal data, production data,
   and:
 - Who to ask before using a new tool or model:

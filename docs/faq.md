@@ -27,8 +27,9 @@ Gemini, ChatGPT, Claude or any other chat with the prompts in
 
 Yes. List them under `ai.allowed` in `espec/config.yaml`, for example
 `allowed: [github-copilot, claude-code, m365-copilot]`. A command run in an assistant the list does not
-name says so, names the allowed ones and stops. Empty, the default, means any assistant the
-organisation approved. It is a project rule the assistants follow, not access control: which tools
+name says so, names the allowed ones and stops. The espec block that `init` and `update` keep in
+the root `AGENTS.md`, `CLAUDE.md` and `GEMINI.md` asks the same of an assistant working outside a
+command. Empty, the default, means any assistant the organisation approved. It is a project rule the assistants follow, not access control: which tools
 people can use at all is still the organisation's to decide.
 
 ## What if the PM insists on a technical solution?
@@ -253,7 +254,7 @@ approval per ticket, a [spec hub](guides/setup-spec-hub.md) keeps one change fol
 ## Can the feature definition see code in other repositories?
 
 Yes, read-only. List them under `related_repos:` in `config.yaml`, each with a line on what it holds,
-and run `espec repos` to clone them under `repos/`. In GitHub Copilot, `/espec:feature-definition`
+and run `espec repos` to clone them under `repos/`. In a coding assistant, `/espec:feature-definition`
 then reads the code of this repository and of those, where the feature touches the product, and
 proposes today's behaviour for product to confirm: the limits, roles, states and messages users meet
 now. It stays in product language: no repository, file, endpoint or library name reaches the

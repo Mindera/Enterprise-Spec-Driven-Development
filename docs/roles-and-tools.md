@@ -159,7 +159,7 @@ agents in Rovo or M365.
    with Copilot Chat, or in GitHub Copilot CLI. Type `/espec-` to see the commands.
 2. Connect the Figma MCP server for the design step, and the Atlassian or GitHub MCP server so
    Copilot can read the ticket and write its description on a yes. The settings are in
-   [engineering setup, step 7](guides/setup-engineering.md#step-7-let-copilot-reach-the-ticket-system-optional-recommended).
+   [engineering setup, step 7](guides/setup-engineering.md#step-7-let-the-assistant-reach-the-ticket-system-optional-recommended).
    Without a ticket server, paste the description by hand.
 3. Run `/espec-feature-definition`. One command covers the definition and its design: it interviews
    for the what and the why, then reads the Figma frames and asks how the design behaves. When the
@@ -203,7 +203,9 @@ files.
 - **Claude Code and GitHub Copilot CLI** load the commands from `.claude/commands/`: type `/espec-`.
 - **Codex, Cursor, Gemini CLI, Windsurf or any other coding agent.** Ask it to follow the prompt file
   for the step, with the ticket: `Follow .github/prompts/espec-assess.prompt.md for BILL-142`. Each
-  prompt reads `espec/AGENTS.md`, `espec/project.md` and `espec/config.yaml` itself. Give the agent
+  prompt reads `espec/AGENTS.md`, `espec/project.md` and `espec/config.yaml` itself. Outside a
+  command the agent learns the espec rules from the root `AGENTS.md` (Codex, Cursor, Windsurf),
+  `CLAUDE.md` (Claude Code) or `GEMINI.md` (Gemini CLI), which hold an espec block. Give the agent
   an Atlassian or GitHub MCP server, or its CLI, to read and move the ticket; without one, paste the
   ticket and move it by hand.
 - **Which ones a project allows.** `ai.allowed` in `espec/config.yaml` lists the assistants allowed on

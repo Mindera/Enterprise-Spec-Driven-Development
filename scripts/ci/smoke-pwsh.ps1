@@ -20,6 +20,12 @@ try {
   }
   $wrappers = @(Get-ChildItem -LiteralPath (Join-Path $Work '.claude/commands') -File)
   if ($wrappers.Count -ne 11) { throw "expected 11 command wrappers, got $($wrappers.Count)" }
+  # Codex, Cursor, Claude Code and Gemini CLI find espec through the root files they read on their own.
+  $entry = [System.IO.File]::ReadAllText((Join-Path $Work 'espec/templates/agent-entry.md'))
+  foreach ($f in 'AGENTS.md', 'CLAUDE.md', 'GEMINI.md') {
+    $p = Join-Path $Work $f
+    if (-not (Test-Path -LiteralPath $p) -or [System.IO.File]::ReadAllText($p) -cne $entry) { throw "expected init to create $f with the espec block" }
+  }
 
   Push-Location $Work
   try {
@@ -415,6 +421,28 @@ try {
   if ($upd -notmatch 'orphaned   \.github[/\\]prompts[/\\]espec-gone\.prompt\.md') { throw "update did not report the orphaned prompt file:`n$upd" }
   if (-not (Test-Path -LiteralPath $gone)) { throw 'update deleted a file it only reports' }
   Remove-Item -LiteralPath $gone
+
+  # update refreshes the espec block in AGENTS.md, CLAUDE.md and GEMINI.md and keeps the project's own text.
+  $agents = Join-Path $Work 'AGENTS.md'
+  $claude = Join-Path $Work 'CLAUDE.md'
+  $gemini = Join-Path $Work 'GEMINI.md'
+  [System.IO.File]::WriteAllText($agents, "# Team rules`n`nUse tabs.`n`n" + $entry.Replace('say so and stop', 'carry on') + "`nMore team rules.`n")
+  [System.IO.File]::WriteAllText($claude, '@AGENTS.md')
+  $upd = (& (Join-Path $Root 'bin/espec.ps1') update $Work) -join "`n"
+  if (-not $upd.Contains('updated    AGENTS.md (espec block)')) { throw "update did not refresh the block in AGENTS.md:`n$upd" }
+  if (-not $upd.Contains('appended   CLAUDE.md (espec block)')) { throw "update did not append the block to CLAUDE.md:`n$upd" }
+  if (-not $upd.Contains('unchanged  GEMINI.md')) { throw "update changed GEMINI.md:`n$upd" }
+  $want = "# Team rules`n`nUse tabs.`n`n" + $entry + "`nMore team rules.`n"
+  if ([System.IO.File]::ReadAllText($agents) -cne $want) { throw 'update did not restore the block and keep the text around it in AGENTS.md' }
+  if ([System.IO.File]::ReadAllText($claude) -cne ("@AGENTS.md`n`n" + $entry)) { throw 'update did not append the block after the existing CLAUDE.md text' }
+  $upd = (& (Join-Path $Root 'bin/espec.ps1') update $Work) -join "`n"
+  if ($upd -match '(updated|appended) +(AGENTS|CLAUDE|GEMINI)') { throw "a second update changed a root file:`n$upd" }
+  # A file with a start marker and no end marker is left alone.
+  $broken = ([System.IO.File]::ReadAllText($gemini) -replace '(?m)^<!-- espec:end.*\n', '')
+  [System.IO.File]::WriteAllText($gemini, $broken)
+  $upd = (& (Join-Path $Root 'bin/espec.ps1') update $Work) -join "`n"
+  if (-not $upd.Contains('skipped    GEMINI.md')) { throw "update did not skip GEMINI.md without an end marker:`n$upd" }
+  if ([System.IO.File]::ReadAllText($gemini) -cne $broken) { throw 'update changed a GEMINI.md it should skip' }
 
   Write-Output 'PowerShell CLI smoke test passed'
 } catch {

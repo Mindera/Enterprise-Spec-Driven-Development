@@ -20,6 +20,10 @@ for p in "$WORK"/.github/prompts/espec-*.prompt.md; do
     || { echo "expected .claude/commands/$n.md with disable-model-invocation"; exit 1; }
 done
 [ "$(ls "$WORK/.claude/commands" | wc -l)" -eq 11 ] || { echo "expected 11 command wrappers"; exit 1; }
+# Codex, Cursor, Claude Code and Gemini CLI find espec through the root files they read on their own.
+for f in AGENTS.md CLAUDE.md GEMINI.md; do
+  cmp -s "$WORK/espec/templates/agent-entry.md" "$WORK/$f" || { echo "expected init to create $f with the espec block"; exit 1; }
+done
 
 cd "$WORK"
 
@@ -335,5 +339,25 @@ touch .github/prompts/espec-gone.prompt.md
   || { echo "expected update to report the orphaned prompt file"; exit 1; }
 test -f .github/prompts/espec-gone.prompt.md
 rm .github/prompts/espec-gone.prompt.md
+
+# update refreshes the espec block in AGENTS.md, CLAUDE.md and GEMINI.md and keeps the project's own text.
+{ printf '# Team rules\n\nUse tabs.\n\n'; sed 's/say so and stop/carry on/' AGENTS.md; printf '\nMore team rules.\n'; } > agents.new
+mv agents.new AGENTS.md
+printf '@AGENTS.md' > CLAUDE.md
+out=$("$ROOT/bin/espec" update .)
+printf '%s\n' "$out" | grep 'updated    AGENTS.md (espec block)' >/dev/null || { echo "expected update to refresh the block in AGENTS.md"; exit 1; }
+printf '%s\n' "$out" | grep 'appended   CLAUDE.md (espec block)' >/dev/null || { echo "expected update to append the block to CLAUDE.md"; exit 1; }
+printf '%s\n' "$out" | grep 'unchanged  GEMINI.md' >/dev/null || { echo "expected GEMINI.md unchanged"; exit 1; }
+grep -q 'say so and stop' AGENTS.md && ! grep -q 'carry on' AGENTS.md || { echo "expected the espec block restored in AGENTS.md"; exit 1; }
+[ "$(head -1 AGENTS.md)" = '# Team rules' ] && [ "$(tail -1 AGENTS.md)" = 'More team rules.' ] \
+  || { echo "expected update to keep the text around the espec block"; exit 1; }
+[ "$(head -2 CLAUDE.md | tr '\n' '|')" = '@AGENTS.md||' ] || { echo "expected the block after the existing CLAUDE.md text"; exit 1; }
+"$ROOT/bin/espec" update . | grep -E '(updated|appended) +(AGENTS|CLAUDE|GEMINI)' >/dev/null \
+  && { echo "expected a second update to leave the root files unchanged"; exit 1; }
+# A file with a start marker and no end marker is left alone.
+grep -v '^<!-- espec:end' GEMINI.md > gemini.new; mv gemini.new GEMINI.md; cp GEMINI.md gemini.before
+"$ROOT/bin/espec" update . | grep 'skipped    GEMINI.md' >/dev/null || { echo "expected update to skip GEMINI.md without an end marker"; exit 1; }
+cmp -s GEMINI.md gemini.before || { echo "expected update to leave a broken GEMINI.md alone"; exit 1; }
+rm gemini.before
 
 echo "bash CLI smoke test passed"

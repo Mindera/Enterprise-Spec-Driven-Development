@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="./VERSION"><img alt="Version: v1.0.49" src="https://img.shields.io/badge/version-v1.0.49-orange.svg?style=flat-square"></a>
+  <a href="./VERSION"><img alt="Version: v1.0.50" src="https://img.shields.io/badge/version-v1.0.50-orange.svg?style=flat-square"></a>
   <a href="./LICENSE.md"><img alt="License: Sustainable Use 1.0" src="https://img.shields.io/badge/License-Sustainable%20Use%201.0-blue.svg?style=flat-square"></a>
   <img alt="Developers: GitHub Copilot, Claude Code, Codex or any coding agent" src="https://img.shields.io/badge/Developers-Copilot%20%C2%B7%20Claude%20%C2%B7%20Codex%20%C2%B7%20any%20agent-24292f?style=flat-square">
   <img alt="Rovo" src="https://img.shields.io/badge/Product-Rovo-0052cc?style=flat-square">
@@ -157,7 +157,7 @@ Copilot:          Synced invoice-export (new) and invoice-list (1 modified).
 **Phase 1** starts in product language only. It asks for every use case and an explicit out of
 scope, and it hunts for edge cases instead of waiting for them: what the user sees at every step
 while it loads, fails, times out, is interrupted or is repeated, then a list from empty data to
-undo. What it rules out is written down with why, so nothing is skipped silently. In GitHub Copilot the same command then reads the Figma frames and asks how
+undo. What it rules out is written down with why, so nothing is skipped silently. In a coding assistant the same command then reads the Figma frames and asks how
 the design behaves, so the definition and its UI design come out of one run. When a *how* slips in, it asks you to rephrase it as an outcome. If you insist,
 it is recorded as a ⚠️ **forced technical note** that engineering must accept or override, with a
 reason, in the tech proposal. It ends with a developer's technical assessment of the ticket against
@@ -359,13 +359,16 @@ Then fill in `espec/project.md` and `espec/config.yaml`, commit, and restart you
 Copilot picks up the prompt files. Type `/espec-` in Copilot Chat to see the commands. GitHub
 Copilot CLI and Claude Code get the same commands from the wrappers in `.claude/commands/`. Codex,
 Cursor, Gemini CLI or any other coding agent runs a prompt file under `.github/prompts/` when you ask
-it to follow one. Windows users run `bin\espec.ps1` with the same arguments.
+it to follow one, and finds the espec rules on its own through the root `AGENTS.md`, `CLAUDE.md` and
+`GEMINI.md`, which `init` and `update` keep an espec block in. To limit which assistants a project
+uses, list them under `ai.allowed` in `espec/config.yaml`; empty allows any your organisation
+approved. Windows users run `bin\espec.ps1` with the same arguments.
 
 Your repo also gets its own copy of the validator in `espec/bin` and a GitHub Actions workflow that
 runs it on every pull request, so format rules are checked without any dependency
 on this toolkit. Then name your tech proposal approvers in CODEOWNERS
 ([engineering setup, step 5](docs/guides/setup-engineering.md#step-5-protect-approval-and-the-main-specs)).
-To pin a version, check out its tag (`git -C ~/espec checkout v1.0.49`) before `init` or `update`.
+To pin a version, check out its tag (`git -C ~/espec checkout v1.0.50`) before `init` or `update`.
 
 ### Product and design
 
@@ -459,7 +462,7 @@ Questions, bugs and ideas go to [GitHub Issues](https://github.com/Mindera/Enter
 Pull requests are welcome. Keep the README simple and the prompts shorter than the documents they
 produce.
 
-The current version is **v1.0.49**, kept in [`VERSION`](VERSION). Every change bumps the last number
+The current version is **v1.0.50**, kept in [`VERSION`](VERSION). Every change bumps the last number
 (`vX.Y.Z` → `vX.Y.Z+1`) and adds an entry to the [changelog](CHANGELOG.md); every version merged to
 `main` is tagged and released. See [`AGENTS.md`](AGENTS.md) for the rules every contributor and every
 AI assistant follows.

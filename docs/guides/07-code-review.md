@@ -44,7 +44,7 @@ that does not say what was built.
 
 ### Second pass: the diff, in the order given
 
-With DiffCompass, in Copilot Chat:
+With DiffCompass, in your coding assistant:
 
 ```text
 /espec-review 1234

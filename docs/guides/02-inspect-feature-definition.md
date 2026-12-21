@@ -21,7 +21,8 @@ comment ready to paste on the ticket.
 - The ticket status says Ready for tech proposal, or product has asked for an early look at a draft.
   A ticket that says Waiting for analytics is not for you yet: the inspection will say so and stop
   at Draft.
-- You are in the repository in Copilot Chat, agent mode. The command reads `espec/AGENTS.md`.
+- You are in the repository in a coding assistant (Copilot Chat in agent mode, Claude Code, Codex or
+  another). The command reads `espec/AGENTS.md`.
 - Nothing else. The inspection needs no change folder and creates none.
 
 ## Run it
@@ -133,7 +134,7 @@ description change rather than reading the diff yourself.
 |---|---|---|
 | Ready from the agent, Draft from the inspection | The agent's readiness check is its own opinion of its own text; the inspection is stricter and quotes | Trust the inspection. Send the findings back |
 | The inspection proposes edge cases that do not apply | It walks a generic list | Ignore them. Do not ask product about edge cases you can rule out yourself; say so in the comment |
-| "Ticket not reachable" every time | No MCP server, or not signed in | Paste the description, or set up the connection ([engineering setup, step 7](setup-engineering.md#step-7-let-copilot-reach-the-ticket-system-optional-recommended)) |
+| "Ticket not reachable" every time | No MCP server, or not signed in | Paste the description, or set up the connection ([engineering setup, step 7](setup-engineering.md#step-7-let-the-assistant-reach-the-ticket-system-optional-recommended)) |
 | The report is long and product stops reading | Every advisory went into the comment | Edit the comment before posting: blocking items first, the three advisories that matter, the rest as "also worth a look" |
 | Product edited the ticket after the inspection | Normal | Re-run. Compare verdicts, not texts |
 | Draft, and the only ❌ is Analytics | The analytics ticket has no answer yet | Nothing for engineering to do. Product chases the answer, or marks the section In parallel with a name and a reason |

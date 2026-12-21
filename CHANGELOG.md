@@ -7,11 +7,33 @@ bumps to (see [AGENTS.md](AGENTS.md)). When a version is merged to `main`, the r
 To move a project to a version, check it out in the toolkit clone and run `espec update`:
 
 ```bash
-git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.49
+git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.50
 ~/espec/bin/espec update /path/to/your/repo
 ```
 
 Entries marked **Action** need something done in projects that update.
+
+## v1.0.50 (2026-12-21)
+
+- **Every coding assistant finds espec on its own.** `espec init` and `espec update` now keep a short
+  espec block in the root `AGENTS.md` (read by Codex, Cursor, Windsurf and GitHub Copilot's coding
+  agent), `CLAUDE.md` (Claude Code) and `GEMINI.md` (Gemini CLI). It sends the assistant to
+  `espec/AGENTS.md`, to the `ai.allowed` check and to the prompt files, so the espec rules hold outside
+  a command too. A missing file is created; in a file that exists only the text between
+  `<!-- espec:start` and `<!-- espec:end -->` changes, and without those markers the block is
+  appended. The block's text is `espec/templates/agent-entry.md`. Both CLIs, with smoke tests.
+  **Action:** run `espec update` and commit `AGENTS.md`, `CLAUDE.md` and `GEMINI.md`. Check the block
+  sits where you want it in a file you already had.
+- **Engineering setup for any assistant.** The setup guide no longer assumes GitHub Copilot: step 6
+  covers running the commands in Codex, Cursor, Gemini CLI and others, step 7 ("let the assistant
+  reach the ticket system") shows where Claude Code, Cursor, Gemini CLI and Codex keep their MCP
+  servers, and the AI use section explains `ai.allowed`. The `project.md` AI use line points to it.
+  The step guides, `docs/commands.md` and `docs/workflow.md` say "a coding assistant" where any one
+  works.
+- **`ai.allowed` in the README and on the website**, and a row for it in the comparison table.
+- **Product pack in Gemini, ChatGPT and Claude.** `product-ai/README.md` explains how to save the
+  prompts as a Gem, a custom GPT or a Claude Project, so those chats get a reusable agent like Rovo
+  and M365 Copilot.
 
 ## v1.0.49 (2026-12-19)
 

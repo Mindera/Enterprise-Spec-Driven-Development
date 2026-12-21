@@ -41,6 +41,18 @@ you state a solution they ask you to rephrase it as an outcome, and if you insis
 5. Add the ticket templates to Jira or GitHub so every feature and every bug starts with the same
    structure.
 
+### Gemini, ChatGPT and Claude
+
+A pasted prompt works in any chat. To skip the paste, save each prompt once as a reusable assistant
+the team shares: a Gem in Gemini, a custom GPT in ChatGPT, or a Project in Claude. Paste the text
+inside the prompt's `text` block as its instructions, set `Analytics follow-up` as step 4 says, and
+share it the way the tool allows. It then works like the Rovo and M365 Copilot agents: open it and say
+"Define a new feature with me". When a prompt changes in a new toolkit version, paste it again.
+
+Use a tool your organisation approved. When the project lists assistants under `ai.allowed` in
+`espec/config.yaml`, check that yours is on it (`gemini`, `chatgpt` or `claude`): the product pack
+cannot read that file, so the team keeps to it.
+
 ## Using it
 
 1. Open the agent and say "Define a new feature with me". Answer the questions. Expect it to
