@@ -12,6 +12,9 @@ headings and bold keys of **Success metrics** as they are: an automation reads t
 
 **Ticket:** this issue · **Product owner:** <name> · **UI design:** <name or none> · **Status:** Draft
 
+## Human aimed summary
+<two or three plain lines: what we are building, for whom, and why it matters>
+
 ## Why
 
 ## What

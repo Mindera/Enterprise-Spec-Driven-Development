@@ -22,6 +22,7 @@ each ticket gets its own.
 
 One line per item with ✅ or ❌ and a one-line fix:
 
+- Human aimed summary: two or three plain lines, the outcome, for whom and why
 - Why explains the problem and the cost of doing nothing
 - What is from the user's point of view, with no solution
 - At least one use case with actor, trigger and outcome
@@ -41,6 +42,8 @@ feature template.
 ```markdown
 # Epic: <title>
 
+## Human aimed summary
+<two or three plain lines: the outcome the epic builds, for whom, and why it matters>
 ## Why
 ## What
 ## Users and personas

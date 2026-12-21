@@ -189,6 +189,10 @@ line:
 
 **Ticket:** PROJ-123 · **Product owner:** <name> · **UI design:** <name or none> · **Status:** Draft | Waiting for analytics | Ready for tech proposal
 
+## Human aimed summary
+<!-- Two or three short lines anyone can read in ten seconds: what we are building, for whom and why
+     it matters. Plain words, no ids, no jargon, no how. Written last, from the sections below. -->
+
 ## Why
 <!-- The problem or opportunity, who has it, what happens if we do nothing. 3 to 6 sentences. -->
 
@@ -328,6 +332,11 @@ In the ticket:
 
 Rules:
 
+- Every feature definition, bug report and epic opens with a **Human aimed summary**, right under
+  the title (and the header line, where there is one): two or three short lines that tell anyone
+  passing by, a stakeholder, a reviewer, a new joiner, what we are building, for whom and why it
+  matters. Plain words: no ids, no jargon and no how. It is written last, from the sections below it,
+  and it says nothing they do not say. A small change keeps it to one line.
 - Use `UC-n`, `EC-n`, `AC-n`, `FT-n`, `SM-n` and `GM-n` ids. They are referenced by the tech
   proposal, specs, tasks and the reading of the metrics after release.
 - Every use case and every edge case must be covered by at least one acceptance criterion.
@@ -346,8 +355,8 @@ Rules:
   it rules out goes on the **Checked, not applicable** line under the edge cases, each with why, so a
   reader can tell a case left out from a case forgotten. If no edge case applies at all, write why.
 - Out of scope is mandatory and explicit.
-- The definition is **Ready for tech proposal** when Why, What, at least one UC, edge cases, out of scope
-  and acceptance criteria are present, every UC and EC maps to an AC, and open questions are either
+- The definition is **Ready for tech proposal** when the Human aimed summary, Why, What, at least one
+  UC, edge cases, out of scope and acceptance criteria are present, every UC and EC maps to an AC, and open questions are either
   answered or explicitly accepted as deferred by product. Four more things hold: the feature flag
   question is answered, a feature with screens and no designs has a validated prototype, the success
   metrics can be read by an automation (see **Measuring success**), and the analytics follow-up,
@@ -385,10 +394,10 @@ feature or one bug, defined as above. An Epic is a larger outcome that several t
 - An Epic is interviewed at the level of the whole outcome. It has no edge cases, acceptance
   criteria or UI design: each of its tickets gets its own. It is not a change: nothing goes under
   `espec/changes/` for it, and it never goes to a tech proposal.
-- Its readiness check: Why with the cost of doing nothing, What from the user's point of view, at
-  least one `UC-n` with actor, trigger and outcome, an explicit Out of scope, the feature flag
-  answered (one flag for the epic, or not required with a reason), success metrics as for a feature,
-  open questions owned, and no how outside Forced technical notes. It then reads **Ready for
+- Its readiness check: a Human aimed summary of two or three plain lines, Why with the cost of
+  doing nothing, What from the user's point of view, at least one `UC-n` with actor, trigger and
+  outcome, an explicit Out of scope, the feature flag answered (one flag for the epic, or not
+  required with a reason), success metrics as for a feature, open questions owned, and no how outside Forced technical notes. It then reads **Ready for
   breakdown**, otherwise **Draft**.
 - Once it is ready, it is broken into tickets. The assistant proposes the list: each ticket a slice
   a user can see or use, small enough to ship on its own or behind the epic's flag, every epic
@@ -403,6 +412,8 @@ feature or one bug, defined as above. An Epic is a larger outcome that several t
 ```markdown
 # Epic: <title>
 
+## Human aimed summary
+<two or three plain lines: the outcome the epic builds, for whom, and why it matters>
 ## Why
 ## What
 ## Users and personas
@@ -900,6 +911,7 @@ scenario, task or test, or leaves a question open that product must answer. Ever
 ## Readiness checklist
 | Check | Result | Fix |
 |-------|--------|-----|
+| Human aimed summary is two or three plain lines: what we build, for whom and why | ✅ | |
 | Why explains the problem and the cost of doing nothing | ✅ | |
 | What is from the user's point of view, with no solution | ✅ | |
 | At least one UC-n with actor, trigger, main flow and outcome | ✅ | |
@@ -1088,6 +1100,10 @@ every command recognises it.
 
 **Ticket:** PROJ-123 · **Reported by:** <name> · **Status:** Draft | Ready for tech proposal
 
+## Human aimed summary
+<!-- Two or three short lines anyone can read in ten seconds: what is broken, for whom and what the
+     fix gives back. Plain words, no ids, no jargon, no cause. Written last, from the sections below. -->
+
 ## Why
 <!-- Who is affected, how often, and what it costs them. What happens if we do not fix it. -->
 
@@ -1132,6 +1148,8 @@ Rules:
 
 The report is **Ready for tech proposal** when every item of the **bug readiness check** passes:
 
+- The Human aimed summary says in two or three plain lines what is broken, for whom and what the
+  fix gives back.
 - Why says who is affected, how often and what it costs.
 - What states expected versus actual behaviour from the user's point of view, with no cause and no fix.
 - Steps to reproduce are numbered and start from a known state, or the report says how often the bug
@@ -1196,7 +1214,7 @@ accepts it by approving. Either can send the change to the standard lane at any 
 
 What is different:
 
-- **Definition.** `feature.md` needs only Why, What, Out of scope, Acceptance criteria (`AC-n`) and
+- **Definition.** `feature.md` needs only the Human aimed summary, Why, What, Out of scope, Acceptance criteria (`AC-n`) and
   Open questions (`templates/small.md`): no use cases, edge cases or UI design section, no prototype
   and no analytics follow-up. It says so when it ships behind a feature flag. A bug keeps its bug
   report. The product boundary applies as always, and Product still owns the what: the ticket holds

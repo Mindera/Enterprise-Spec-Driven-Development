@@ -109,8 +109,8 @@ The same steps, with these differences:
 ## Small lane
 
 A short definition (`lane: small` in `.espec.yaml`, or no Use cases and Edge cases sections and the
-user says it is a small change) is checked on Why, What, Out of scope, Acceptance criteria, Open
-questions and the product boundary only. Steps 5 and 7 are skipped; a Feature flag section, when it
+user says it is a small change) is checked on Human aimed summary, Why, What, Out of scope,
+Acceptance criteria, Open questions and the product boundary only. Steps 5 and 7 are skipped; a Feature flag section, when it
 has one, is checked as in step 7. Report as a finding any condition of the small lane in **Lanes** in
 AGENTS.md that the definition shows it does not meet.
 

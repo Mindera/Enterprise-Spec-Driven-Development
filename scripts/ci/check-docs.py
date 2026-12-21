@@ -77,12 +77,13 @@ RULE_COPIES = {
         [AGENTS] + PRODUCT_COPIES,
     ),
     "the readiness check": (
-        ["the cost of doing nothing", "explicit list", 'marked "not needed"', "every question has an owner",
-         "validated prototype", "not required with a reason", "what it is shared with"],
+        ["Human aimed summary", "the cost of doing nothing", "explicit list", 'marked "not needed"',
+         "every question has an owner", "validated prototype", "not required with a reason", "what it is shared with"],
         [AGENTS, "template/.github/prompts/espec-feature-definition.prompt.md"] + PRODUCT_COPIES,
     ),
     "the bug readiness check": (
-        ["who is affected, how often and what it costs", "expected versus actual behaviour",
+        ["Human aimed summary", "who is affected, how often and what it costs",
+         "expected versus actual behaviour",
          "start from a known state", "fails today and passes once"],
         [AGENTS] + PRODUCT_COPIES,
     ),

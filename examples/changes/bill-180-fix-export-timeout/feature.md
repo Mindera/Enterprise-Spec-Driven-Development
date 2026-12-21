@@ -3,6 +3,11 @@
 
 **Ticket:** BILL-180 · **Reported by:** Sofia Almeida · **Status:** Ready for tech proposal
 
+## Human aimed summary
+
+Since release 2026.11.4, every large invoice export failed, so the biggest customers could not take their
+invoices out of Ledgerly at all. The fix lets large exports finish in the background again, as before.
+
 ## Why
 
 Since release 2026.11.4 reached production on 2026-11-18 at 18:10, every invoice export that takes longer than

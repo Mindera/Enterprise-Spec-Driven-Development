@@ -3,6 +3,11 @@
 
 **Ticket:** <PROJ-123 or issue URL> · **Product owner:** <name> · **UI design:** <name or none> · **Status:** Draft
 
+## Human aimed summary
+
+<!-- Two or three short lines anyone can read in ten seconds: what we are building, for whom and why
+     it matters. Plain words, no ids, no jargon, no how. Write it last, from the sections below. -->
+
 ## Why
 
 <!-- The problem or opportunity, who has it, and what happens if we do nothing. -->

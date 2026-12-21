@@ -8,7 +8,7 @@ and neither removes the review of the code, the tests or the specs.
 |---|---|---|---|
 | For | Everything else | A change one reviewer can judge whole in one sitting | Production is broken or at risk now |
 | Who decides | Nobody: it is the default | The author proposes, the reviewer accepts by approving | A named person accountable for production |
-| Definition | Full feature definition, or a bug report | Short: Why, What, Out of scope, Acceptance criteria | Written after the fix |
+| Definition | Full feature definition, or a bug report | Short: Human aimed summary, Why, What, Out of scope, Acceptance criteria | Written after the fix |
 | Inspection and assessment | Yes | On request | No |
 | Proposal | Full | Short: five sections | Short, as a record of what shipped |
 | Pull requests | Proposal, then code, then archive | One for the change folder and the code, then archive | The fix, then the record, then archive |

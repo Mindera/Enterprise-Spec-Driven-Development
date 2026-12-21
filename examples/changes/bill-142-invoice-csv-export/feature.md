@@ -3,6 +3,12 @@
 
 **Ticket:** BILL-142 · **Product owner:** Mariana Costa · **UI design:** Tomasz Nowak · **Status:** Ready for tech proposal
 
+## Human aimed summary
+
+Finance teams will be able to export the invoices they see in Ledgerly as a spreadsheet file, however many
+there are, instead of copying screens or waiting two days for support. It saves close week for every customer
+and keeps two enterprise renewals that depend on it.
+
 ## Why
 
 Finance teams reconcile the invoices in Ledgerly against their ERP and their bank statements every month, and

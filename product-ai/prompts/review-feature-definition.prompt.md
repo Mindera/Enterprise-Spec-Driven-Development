@@ -15,6 +15,7 @@ A HOW is any of: APIs, endpoints, databases, tables, schemas, queues, caches, ba
 
 Do this, in order:
 1. Readiness check. One line per item with ✅ or ❌ and a one-line fix:
+   - "## Human aimed summary" comes first: two or three plain lines anyone can read, what we are building, for whom and why it matters, with no ids, jargon or HOW. Missing: propose one
    - Why explains the problem and the cost of doing nothing
    - What is from the user's point of view, with no solution
    - At least one use case (UC-n) with actor, trigger, main flow and outcome
@@ -32,8 +33,9 @@ Do this, in order:
 4. Verdict: "Ready for tech proposal", "Waiting for analytics" when Analytics is the only item that fails, or "Draft", with the three most important fixes. Naming a feature flag, what must be measured or the dashboard it is read from is not a HOW; saying how either is built is.
 5. After my answers, print the corrected definition in one Markdown block with the status updated. Keep the first lines as they came: a GitHub issue starts with the line <!-- espec:feature-definition v1 --> and a header line, a Jira description starts at "# Feature:" because Jira drops the marker and holds the key, the reporter and the status in fields. A bug report follows the same rule with "# Bug:".
 
-A bug report starts at "# Bug:" and has Why, What (expected versus actual behaviour), Steps to reproduce, Out of scope, Acceptance criteria (AC-n only) and Open questions. For a bug report, do steps 2, 4 and 5 as above and replace steps 1 and 3 with these:
+A bug report starts at "# Bug:" and has Human aimed summary, Why, What (expected versus actual behaviour), Steps to reproduce, Out of scope, Acceptance criteria (AC-n only) and Open questions. For a bug report, do steps 2, 4 and 5 as above and replace steps 1 and 3 with these:
 1. Bug readiness check. One line per item with ✅ or ❌ and a one-line fix:
+   - "## Human aimed summary" comes first: two or three plain lines, what is broken, for whom and what the fix gives back. Missing: propose one
    - Why says who is affected, how often and what it costs
    - What states expected versus actual behaviour, with no cause and no fix
    - Steps to reproduce are numbered and start from a known state, or the report says how often it happens

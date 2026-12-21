@@ -5,6 +5,7 @@
 ## Readiness checklist
 | Check                                                                         | Result | Fix |
 |-------------------------------------------------------------------------------|--------|-----|
+| Human aimed summary is two or three plain lines: what we build, for whom and why | ✅ | |
 | Why explains the problem and the cost of doing nothing                        | ✅     |     |
 | What is from the user's point of view, with no solution                       | ✅     |     |
 | At least one UC-n with actor, trigger, main flow and outcome                  | ✅     |     |
@@ -17,7 +18,7 @@
 | Open questions is "None" or every question has an owner                       | ✅     |     |
 | No how outside Forced technical notes                                         | ✅     |     |
 
-Evidence: Why closes with "If we do nothing, support keeps absorbing the extracts, close week gets slower for every
+Evidence: the Human aimed summary says in three lines what is built, for whom and why, with no ids. Why closes with "If we do nothing, support keeps absorbing the extracts, close week gets slower for every
 customer, and both renewals stay at risk." UC-1 to UC-3 each carry actor, trigger, preconditions, main flow,
 outcome and alternative flows. EC-1 to EC-9 are present, followed by a Checked, not applicable line that rules
 out undo and outside dependencies. Out of scope lists eight items. UI design

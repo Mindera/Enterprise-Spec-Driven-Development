@@ -7,11 +7,28 @@ bumps to (see [AGENTS.md](AGENTS.md)). When a version is merged to `main`, the r
 To move a project to a version, check it out in the toolkit clone and run `espec update`:
 
 ```bash
-git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.52
+git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.53
 ~/espec/bin/espec update /path/to/your/repo
 ```
 
 Entries marked **Action** need something done in projects that update.
+
+## v1.0.53 (2026-12-21)
+
+- **Every Epic and ticket opens with a Human aimed summary.** Feature definitions, bug reports and
+  epics now start, right under the title, with `## Human aimed summary`: two or three plain lines that
+  tell anyone passing by what we are building, for whom and why it matters, with no ids, jargon or
+  how. The assistant writes it last, from the sections below. It is a new item of every readiness
+  check (feature, bug, epic, small lane) and of the inspection report. Added to the `feature.md`,
+  `small.md` and `bug.md` templates, the GitHub issue templates, the Jira and GitHub ticket templates,
+  the Rovo and M365 Copilot agents, the M365 epic knowledge file, the copy-paste and review prompts,
+  `/espec:feature-definition`, `/espec:inspect-feature-definition`, the docs and the examples.
+  `espec validate` does not require it, so existing changes stay valid.
+  **Action:** run `espec update`. Product admins paste the new Instructions into the Rovo and M365
+  Copilot Feature Definition agents and, in M365 Copilot, upload the new
+  [`espec-epics.md`](product-ai/m365-copilot/knowledge/espec-epics.md). Jira admins who saved a
+  description template add the new heading. Teams using the prompts as a Gem, custom GPT or Claude
+  Project paste them again.
 
 ## v1.0.52 (2026-12-21)
 

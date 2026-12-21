@@ -3,6 +3,11 @@
 
 **Ticket:** <PROJ-123> · **Reported by:** <name> · **Status:** Draft
 
+## Human aimed summary
+
+<!-- Two or three short lines anyone can read in ten seconds: what is broken, for whom and what the
+     fix gives back. Plain words, no ids, no jargon, no cause. Write it last, from the sections below. -->
+
 ## Why
 
 <!-- Who is affected, how often, and what it costs them. What happens if we do not fix it. -->

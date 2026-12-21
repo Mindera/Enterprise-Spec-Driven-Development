@@ -10,6 +10,9 @@ espec Feature Definition agent over it, keeping the first line.
 
 **Ticket:** this issue · **Reported by:** <name> · **Status:** Draft
 
+## Human aimed summary
+<two or three plain lines: what is broken, for whom, and what the fix gives back>
+
 ## Why
 
 ## What
