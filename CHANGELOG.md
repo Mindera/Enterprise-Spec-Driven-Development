@@ -7,11 +7,29 @@ bumps to (see [AGENTS.md](AGENTS.md)). When a version is merged to `main`, the r
 To move a project to a version, check it out in the toolkit clone and run `espec update`:
 
 ```bash
-git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.50
+git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.51
 ~/espec/bin/espec update /path/to/your/repo
 ```
 
 Entries marked **Action** need something done in projects that update.
+
+## v1.0.51 (2026-12-21)
+
+- **Product work starts with "an Epic or a ticket?"** The Feature Definition agents (Rovo, M365
+  Copilot), the copy-paste prompt and `/espec:feature-definition` now ask first whether you are
+  writing an Epic or a ticket. A ticket (one feature or one bug) runs as before. An Epic is
+  interviewed at the level of the whole outcome, with no edge cases, acceptance criteria or UI design,
+  passes its own readiness check to **Ready for breakdown**, and is then broken into tickets: the
+  assistant proposes slices a user can see or use that cover every epic use case, product confirms the
+  list, and each ticket is defined in turn as a feature definition of its own that shares the epic's
+  flag. An epic is never a change and never gets a tech proposal. The format and rules are the new
+  **Epics** section of `espec/AGENTS.md`; the M365 Copilot agent reads them from a new knowledge
+  file, `espec-epics.md`, since its instructions are full. New conversation starter "Define an epic
+  and break it into tickets".
+  **Action:** run `espec update`. Product admins paste the new Instructions into the Rovo and M365
+  Copilot Feature Definition agents, add the new starter, and in M365 Copilot upload
+  [`product-ai/m365-copilot/knowledge/espec-epics.md`](product-ai/m365-copilot/knowledge/espec-epics.md).
+  Teams using the prompt as a Gem, custom GPT or Claude Project paste it again.
 
 ## v1.0.50 (2026-12-21)
 

@@ -38,12 +38,13 @@ Configure. In both:
    yours to set: `Analytics follow-up: OFF`. Change it to `ON` when engineering's
    `espec/config.yaml` says `analytics.follow_up: enabled` ([step 7](#step-7-the-analytics-follow-up-optional)).
    The agent cannot read that file, so this line is how it knows.
-4. **Conversation starters:** the four in the agent file.
+4. **Conversation starters:** the ones in the agent file.
 5. **Knowledge:** in M365 Copilot, upload
    [knowledge/espec-success-metrics.md](../../product-ai/m365-copilot/knowledge/espec-success-metrics.md)
-   and [knowledge/espec-edge-cases.md](../../product-ai/m365-copilot/knowledge/espec-edge-cases.md):
-   the Instructions field is full, so the format of the success metrics and the edge case sweep live
-   there. Rovo carries both in its instructions. Optional in both: the Confluence space or SharePoint site with product
+   [knowledge/espec-edge-cases.md](../../product-ai/m365-copilot/knowledge/espec-edge-cases.md)
+   and [knowledge/espec-epics.md](../../product-ai/m365-copilot/knowledge/espec-epics.md): the
+   Instructions field is full, so the format of the success metrics, the edge case sweep and the epic
+   rules live there. Rovo carries all three in its instructions. Optional in both: the Confluence space or SharePoint site with product
    strategy, personas and the glossary. This is what makes the agent use your words.
 6. **Actions (Rovo, optional):** Jira "Create work item" and "Update work item description". The
    agent uses them only when asked, and asks before every write.

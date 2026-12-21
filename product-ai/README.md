@@ -55,7 +55,9 @@ cannot read that file, so the team keeps to it.
 
 ## Using it
 
-1. Open the agent and say "Define a new feature with me". Answer the questions. Expect it to
+1. Open the agent and say "Define a new feature with me". It first asks whether you are writing an
+   Epic or a ticket. An Epic is a larger outcome several tickets deliver: the agent writes it, then
+   proposes the tickets, and once you agree the list it defines each ticket in turn, as below. Answer the questions. Expect it to
    push on edge cases: what the user sees at every step when it is slow, fails or times out.
    It always asks whether the feature, or the epic it belongs to, is released behind a feature flag,
    and which one. Answer it: "No" is fine, with the reason. It also asks how you will know it
