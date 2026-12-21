@@ -130,8 +130,8 @@ lanes:
 usage:
   # The usage line every espec command ends with (espec/AGENTS.md, "Usage report").
   # always | when-available | none
-  # when-available prints it only when the tool shows the agent a figure. GitHub Copilot never does,
-  # so there it prints nothing. none never prints it.
+  # when-available prints it only when the tool shows the agent a figure. Some GitHub Copilot hosts
+  # expose recorded session usage; others do not. none never prints it.
   report: always
 
 # Spec hub (optional). Leave empty when the specs live next to the code, which is the recommended setup.

@@ -7,13 +7,13 @@ bumps to (see [AGENTS.md](AGENTS.md)). When a version is merged to `main`, the r
 To move a project to a version, check it out in the toolkit clone and run `espec update`:
 
 ```bash
-git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.52
+git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.53
 ~/espec/bin/espec update /path/to/your/repo
 ```
 
 Entries marked **Action** need something done in projects that update.
 
-## v1.0.52 (2026-12-21)
+## v1.0.53 (2026-12-21)
 
 - **Every Epic and ticket opens with a Human aimed summary.** Feature definitions, bug reports and
   epics now start, right under the title, with `## Human aimed summary`: two or three plain lines that
@@ -29,6 +29,13 @@ Entries marked **Action** need something done in projects that update.
   [`espec-epics.md`](product-ai/m365-copilot/knowledge/espec-epics.md). Jira admins who saved a
   description template add the new heading. Teams using the prompts as a Gem, custom GPT or Claude
   Project paste them again.
+
+## v1.0.52 (2026-12-21)
+
+- **Copilot usage reporting:** when the host exposes session usage history, report a clearly labelled
+  partial input and output token measurement from comparable command-boundary snapshots. Keep the
+  existing fallback when snapshots are unavailable and the existing instructions for other assistants.
+  **Action:** run `espec update` to receive the updated usage instructions.
 
 ## v1.0.51 (2026-12-21)
 

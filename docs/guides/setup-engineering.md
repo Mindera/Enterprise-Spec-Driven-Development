@@ -424,7 +424,7 @@ espec/bin/espec validate
 | `init and update run from the toolkit checkout` | You ran `espec/bin/espec init` from inside a project | Run `~/espec/bin/espec init <dir>` from the toolkit clone |
 | `/espec-` shows nothing | Prompt files disabled, wrong location, or the IDE was not restarted | Enable prompt files, confirm `.github/prompts/` exists on the branch, restart |
 | `/espec-` shows nothing in GitHub Copilot CLI | Copilot CLI does not load prompt files, and the wrappers in `.claude/commands/` are missing (a project set up before v1.0.22) | Run `espec update` from the toolkit and commit `.claude/commands/` |
-| Every reply ends with `Usage: not available to the agent` | GitHub Copilot never shows usage to the agent | Set `usage.report` in `espec/config.yaml` to `when-available` or `none` |
+| Every reply ends with `Usage: not available to the agent` | The assistant's host does not expose a usable usage figure | Check usage in the assistant's settings, or set `usage.report` in `espec/config.yaml` to `when-available` or `none` |
 | A command says the project does not allow this assistant, and stops | `ai.allowed` in `espec/config.yaml` lists other assistants | Use one the list names, or ask whoever owns the project's AI rules to add this one |
 | A command only talks and never edits a file | Ask mode | Switch Copilot Chat to Agent mode |
 | Codex, Cursor or Gemini CLI ignores the espec rules outside a command | No espec block in the root `AGENTS.md` or `GEMINI.md` (a project set up before v1.0.50) | Run `espec update` from the toolkit and commit the three root files |
