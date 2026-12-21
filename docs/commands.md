@@ -47,7 +47,8 @@ Every command ends with a usage line, such as `Usage: 3 premium requests (GitHub
 developers see what each run cost. When the tool does not show usage to the agent, the line says so
 and points to where the developer can check it. The agent never estimates the figure. `usage.report`
 in `espec/config.yaml` turns it off (`none`) or keeps it only when the tool shows a figure
-(`when-available`, which prints nothing in GitHub Copilot). See
+(`when-available`). Some GitHub Copilot hosts expose session usage snapshots, which can show a
+partial token measurement; other hosts use the existing fallback. See
 [Usage report](../template/espec/AGENTS.md#usage-report).
 
 `/espec:tech-proposal` and `/espec:implementation` also end with a **coverage report**, printed just

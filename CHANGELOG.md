@@ -7,11 +7,18 @@ bumps to (see [AGENTS.md](AGENTS.md)). When a version is merged to `main`, the r
 To move a project to a version, check it out in the toolkit clone and run `espec update`:
 
 ```bash
-git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.51
+git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.52
 ~/espec/bin/espec update /path/to/your/repo
 ```
 
 Entries marked **Action** need something done in projects that update.
+
+## v1.0.52 (2026-12-21)
+
+- **Copilot usage reporting:** when the host exposes session usage history, report a clearly labelled
+  partial input and output token measurement from comparable command-boundary snapshots. Keep the
+  existing fallback when snapshots are unavailable and the existing instructions for other assistants.
+  **Action:** run `espec update` to receive the updated usage instructions.
 
 ## v1.0.51 (2026-12-21)
 
