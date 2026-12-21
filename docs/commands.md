@@ -4,8 +4,9 @@ Five commands, one per step of the workflow, three read-only commands (a technic
 inspections), a review command that starts the DiffCompass tour, a design-context command that
 runs the design step of the feature definition on its own, a baseline command for a codebase that is
 older than its specs, plus an optional CLI. Canonical names use a colon.
-In GitHub Copilot Chat the same command is typed with a dash, because prompt file names cannot
-contain `:`. Rovo and M365 Copilot have no slash commands. There the command is an agent you
+In GitHub Copilot and Claude Code the same command is typed with a dash, because prompt file names
+cannot contain `:`. Other coding assistants are told to follow the prompt file. Rovo and M365 Copilot
+have no slash commands. There the command is an agent you
 @-mention or a prompt you paste.
 
 Every command reads `espec/AGENTS.md`, `espec/project.md` and `espec/config.yaml` before it writes
@@ -19,10 +20,12 @@ quick reference.
 | Documentation (canonical) | `/espec:<name>` | `/espec:tech-proposal` |
 | GitHub Copilot Chat (IDE or Terminal) | `/espec-<name>` | `/espec-tech-proposal BILL-142` |
 | GitHub Copilot CLI, Claude Code | `/espec-<name>`, from the wrapper in `.claude/commands/` that runs the prompt file | `/espec-tech-proposal BILL-142` |
+| Codex, Cursor, Gemini CLI, Windsurf, any other coding assistant | The prompt file, named in a sentence | `Follow .github/prompts/espec-tech-proposal.prompt.md for BILL-142` |
 | Atlassian Rovo | An agent you @-mention in Rovo Chat or from a Jira issue. No slash commands. | `@Feature Definition define invoice CSV export` |
 | Microsoft 365 Copilot | An agent from Copilot agent builder, or the prompt pasted at the start of a chat. No slash commands. | `@Feature Definition define invoice CSV export` |
 
-Only phase 1 runs in Rovo and M365 Copilot. Phases 2 to 4 need the repository and run in GitHub Copilot.
+Only phase 1 runs in Rovo, M365 Copilot or another AI chat. Phases 2 to 4 need the repository and run
+in a coding assistant.
 
 ## Summary
 
@@ -66,8 +69,8 @@ and the worked examples in [examples/coverage/](../examples/coverage/).
 | Product tools | [product-ai/rovo/feature-definition-agent.md](../product-ai/rovo/feature-definition-agent.md), [product-ai/m365-copilot/feature-definition-agent.md](../product-ai/m365-copilot/feature-definition-agent.md), [product-ai/prompts/feature-definition.prompt.md](../product-ai/prompts/feature-definition.prompt.md) |
 | Who runs it | Product Manager: as an agent in Rovo or M365 Copilot, or as this command in GitHub Copilot, in a local copy that Product never commits. Designer for the UI design section: with the UI design agent in Rovo or M365 Copilot, or in the design step of this command in GitHub Copilot. A developer when the work has no product owner. |
 | Input | One of: a one-line idea, or a Confluence page or other document it reads first (Draft mode), a ticket key, URL or pasted definition (Import mode), an existing `feature.md` (Review mode). With no input it asks whether a ticket, a Confluence page or another document holds the feature, or whether to go straight to the questions. From a source, each interview question shows what the source says for the person to confirm or correct; only what it does not cover is asked blank. The AI says which mode it picked. |
-| Reads | In-repo: `espec/AGENTS.md`, `project.md`, `config.yaml`. The ticket, when a tool can reach it. The Figma frames the definition links, through a Figma MCP server. In GitHub Copilot, the code of this repository and of each one under `related_repos:`, where the feature touches the product: what it finds is proposed for confirmation as today's behaviour, in product language, and no repository, file, endpoint or other how reaches the definition. |
-| Design step | In GitHub Copilot one run covers the definition and its design. Draft mode asks for the Figma frame links in the interview; Import and Review ask once whether to read frames the UI design section does not map yet. It then reads each frame, interviews on how the design behaves, and writes the **UI design** section plus the `EC-n` and `AC-n` the person confirms, before the readiness check. No frames yet, or no Figma server: it says so and continues, and `/espec:design-context` runs the step alone later. |
+| Reads | In-repo: `espec/AGENTS.md`, `project.md`, `config.yaml`. The ticket, when a tool can reach it. The Figma frames the definition links, through a Figma MCP server. In a coding assistant, the code of this repository and of each one under `related_repos:`, where the feature touches the product: what it finds is proposed for confirmation as today's behaviour, in product language, and no repository, file, endpoint or other how reaches the definition. |
+| Design step | In a coding assistant one run covers the definition and its design. Draft mode asks for the Figma frame links in the interview; Import and Review ask once whether to read frames the UI design section does not map yet. It then reads each frame, interviews on how the design behaves, and writes the **UI design** section plus the `EC-n` and `AC-n` the person confirms, before the readiness check. No frames yet, or no Figma server: it says so and continues, and `/espec:design-context` runs the step alone later. |
 | Feature flag | Always asks whether the feature, or its epic, must be merged before users may see it, and behind which flag. Writes the answer under **Feature flag**: required or not with the reason, the flag (`new` when nobody has it yet), what it is shared with, what users see while it is off, who turns it on. It never answers for the person. |
 | Prototype | A feature with screens and no design frames: writes one self-contained page to `espec/changes/<change-name>/prototype/index.html`, a screen per step of each use case and the states the edge cases call for, then waits for the person to say who validated it, when and with whom. UI design is written from the validated prototype and opens with that line. |
 | Analytics follow-up | Only when `analytics.follow_up` is `enabled` in `config.yaml`, or the person asks for it. Once every other readiness line passes it adds **Analytics** with status Requested, sets the definition to Waiting for analytics, and prints the ticket for the Analytics team (created only on a yes, when a tool can). Given the team's answer it fills the section and sets it to Complete. `Not needed` and `In parallel` are written only when the person decides so, with who and why. |
@@ -227,7 +230,7 @@ tour from `repos/<name>` and prints a brief to paste into the tour's Ask panel.
 | Prompt file | [template/.github/prompts/espec-design-context.prompt.md](../template/.github/prompts/espec-design-context.prompt.md) |
 | Who runs it | Whoever needs the design step alone. `/espec:feature-definition` already runs it in the same run when the definition links Figma frames. A Product Manager or Designer with GitHub Copilot when the frames arrive or change after the definition, on their local change folder; a developer after importing a ticket written in Rovo or M365 Copilot. |
 | Input | A change name, a ticket key, or Figma frame URLs. The change folder must exist: import the ticket with `/espec:feature-definition` first. |
-| Needs | A Figma MCP server (`get_metadata`, `get_design_context`, `get_screenshot`). See [setup step 7](guides/setup-engineering.md#step-7-let-copilot-reach-the-ticket-system-optional-recommended). |
+| Needs | A Figma MCP server (`get_metadata`, `get_design_context`, `get_screenshot`). See [setup step 7](guides/setup-engineering.md#step-7-let-the-assistant-reach-the-ticket-system-optional-recommended). |
 | Reads | `AGENTS.md`, `project.md`, `config.yaml`, `feature.md`, the ticket's description, links and comments, and every linked frame. |
 | Writes | The **UI design** section of `feature.md`: screens and states mapped to `UC-n` and `EC-n`, interactions, copy verbatim, differences per platform, accessibility. A section written from a prototype is replaced by what the frames show, and its `**Prototype:**` line stays as the record of the validation. Gaps go to **Open questions** with Design as owner. Shows the diff and asks before writing. Updates the ticket only on yes, so the ticket and `feature.md` stay identical. |
 | Pauses when | A Figma link has no `node-id`. The interview: in rounds of at most four questions, it asks how each screen behaves (actions, empty, slow, failed and offline states) and which `UC-n` and `EC-n` it serves. The design shows behaviour the definition does not describe: it proposes a new `EC-n` and `AC-n`, added only when Product confirms, otherwise listed as a question for Product. Before writing and before touching the ticket: always asks. |

@@ -1,13 +1,14 @@
 # Engineering setup
 
 How to put espec into a code repository so that every developer, QA engineer and reviewer gets the
-Copilot commands, the formats and the validation, with nothing installed on their machines.
+espec commands in the AI assistant they use, the formats and the validation, with nothing installed on
+their machines.
 
 | | |
 |---|---|
 | Who | One developer with write access to the repository. Thirty minutes, once. |
-| Needs | GitHub Copilot with Copilot Chat and agent mode. A `bash` shell (macOS, Linux, Git Bash) or PowerShell. Python is not needed. |
-| Result | `espec/` and `.github/` in the repository. `/espec-` commands in Copilot Chat for the whole team. `espec validate` on every pull request. |
+| Needs | A coding assistant that works in the repository: GitHub Copilot with agent mode, Claude Code, Codex, Cursor, Gemini CLI or another. A `bash` shell (macOS, Linux, Git Bash) or PowerShell. Python is not needed. |
+| Result | `espec/` and `.github/` in the repository. The `/espec-` commands in Copilot Chat, Copilot CLI and Claude Code, and the same prompt files in any other assistant, for the whole team. `espec validate` on every pull request. |
 
 ## What you get
 
@@ -22,10 +23,11 @@ Copilot commands, the formats and the validation, with nothing installed on thei
 | `espec/bin/` | The validator and helpers, no toolkit needed | The toolkit |
 | `espec/LICENSE.md` | The toolkit's licence, which must travel with its files | The toolkit. `espec update` refreshes it. |
 | `espec/.toolkit-version` | The toolkit version the repository runs; `espec/bin/espec version` prints it | The toolkit. `espec update` refreshes it. |
-| `.github/prompts/espec-*.prompt.md` | The Copilot commands | The toolkit |
+| `.github/prompts/espec-*.prompt.md` | The espec commands, one prompt file each. Copilot Chat loads them; any other assistant is told to follow one | The toolkit |
 | `.claude/commands/espec-*.md` | Thin wrappers that run the prompt files in GitHub Copilot CLI and Claude Code, which do not load prompt files | The toolkit |
 | `.github/instructions/espec.instructions.md` | Format rules applied whenever Copilot edits `espec/**` | The toolkit |
 | `.github/copilot-instructions.md` | Repository-wide rules, including for the Copilot coding agent | You, after init. Never overwritten. |
+| `AGENTS.md`, `CLAUDE.md`, `GEMINI.md` | The files Codex, Cursor, Windsurf, Claude Code and Gemini CLI read on their own. Each holds an espec block that points to `espec/AGENTS.md` and `ai.allowed` | You, except the espec block, which `espec update` keeps current. A file that exists gets the block appended. |
 | `.github/workflows/espec-validate.yml` | CI: validation on every pull request, `config.yaml` syntax, and main specs changed only by archive | The toolkit |
 | `.github/ISSUE_TEMPLATE/feature-definition.md` | New issue skeleton for GitHub Issues projects | You |
 | `.github/ISSUE_TEMPLATE/bug-report.md` | New issue skeleton for bug reports in GitHub Issues projects | You |
@@ -82,7 +84,7 @@ headings. Cite paths." Then correct it. A wrong `project.md` is worse than an em
 | `tickets.github.*` | `owner/repo` and the label the issue template applies |
 | `tickets.azure_devops.*` | The organisation URL, the project, and the work item type that carries feature definitions. See [Azure DevOps](#azure-devops) |
 | `tickets.board` | The board the flow is mapped on: its name or its URL. A Jira board, a GitHub project or an Azure Boards team board. |
-| `tickets.move` | `enabled`, the default: every command moves the ticket to its column, on its own, through the connection of [step 7](#step-7-let-copilot-reach-the-ticket-system-optional-recommended). `disabled`: the commands print each move and a person makes it. |
+| `tickets.move` | `enabled`, the default: every command moves the ticket to its column, on its own, through the connection of [step 7](#step-7-let-the-assistant-reach-the-ticket-system-optional-recommended). `disabled`: the commands print each move and a person makes it. |
 | `tickets.columns` | The name each espec status has on that board, per command. Leave the defaults when the board uses the espec names. Two statuses can share a column, an empty name skips that move, and a key left out keeps the espec name. |
 | `review.tool` | `diffcompass`, the default, once the team has [DiffCompass](https://mindera.github.io/diffcompass/) installed; the implementation step then prints the review commands. `none` until then, or to turn that off. |
 | `review.base` | The branch DiffCompass compares against before a pull request exists, usually `origin/main`. The security validation uses it too, to tell the files the change touches from the rest. |
@@ -109,7 +111,7 @@ headings. Cite paths." Then correct it. A wrong `project.md` is worse than an em
 
 ```bash
 git checkout -b espec/init
-git add espec .github .claude .diffcompass.json .markdownlint-cli2.yaml
+git add espec .github .claude .diffcompass.json .markdownlint-cli2.yaml AGENTS.md CLAUDE.md GEMINI.md
 git commit -m "Add espec"
 ```
 
@@ -143,7 +145,9 @@ change in it, so a hand edit to the main specs cannot pass review unnoticed.
 
 Write the approvers' names in `espec/project.md` under Ticketing too, so the commands can name them.
 
-## Step 6: check the commands in Copilot Chat
+## Step 6: check the commands in your assistant
+
+In GitHub Copilot:
 
 1. Pull `main` and restart the IDE.
 2. Open Copilot Chat, switch to **Agent** mode, and type `/espec-`. The eleven commands appear:
@@ -164,7 +168,14 @@ Write the approvers' names in `espec/project.md` under Ticketing too, so the com
 The prompts run in agent mode because they read files, search the code and, during implementation,
 run tests. In ask mode they can only talk.
 
-## Step 7: let Copilot reach the ticket system (optional, recommended)
+In Codex, Cursor, Gemini CLI, Windsurf or any other coding assistant, name the prompt file:
+`Follow .github/prompts/espec-inspect-feature-definition.prompt.md` and paste the same example.
+Several of them can save that sentence as a command of their own; their documentation says where.
+They read the root `AGENTS.md` (Codex, Cursor, Windsurf) or `GEMINI.md` (Gemini CLI) on their own,
+and its espec block sends them to `espec/AGENTS.md` and `ai.allowed` even outside a command. Check
+that `init` or `update` left that block in each of the three files.
+
+## Step 7: let the assistant reach the ticket system (optional, recommended)
 
 Without a connection, every command that takes a ticket key asks you to paste the description. With
 one, `/espec-tech-proposal BILL-142` fetches it, and the inspect commands compare the live ticket with
@@ -207,13 +218,22 @@ An example `.github/mcp.json` for VS Code and the Copilot CLI:
 }
 ```
 
+Other assistants keep the same two servers in their own file:
+
+| Assistant | File | Shape |
+|---|---|---|
+| Claude Code | `.mcp.json` at the repository root | `{ "mcpServers": { "atlassian": { "type": "http", "url": "..." } } }` |
+| Cursor | `.cursor/mcp.json` | `{ "mcpServers": { "atlassian": { "url": "..." } } }` |
+| Gemini CLI | `.gemini/settings.json` | `{ "mcpServers": { "atlassian": { "httpUrl": "..." } } }` |
+| Codex | `~/.codex/config.toml`, per developer | `[mcp_servers.atlassian]` then `url = "..."` |
+
 For the Figma desktop server, use `"url": "http://127.0.0.1:3845/mcp"` with the desktop app open and
-its MCP server enabled. A setup that differs per developer goes in a gitignored `.mcp.json` in their
-checkout instead of the shared file.
+its MCP server enabled. A setup that differs per developer goes in that developer's own user-level
+configuration instead of the shared file.
 
 Commit the MCP configuration file only if your organisation allows it; the server URL is not a secret, the
-sign-in is per user. Check the current server URLs in the Atlassian, GitHub and Figma documentation;
-they change more often than this toolkit.
+sign-in is per user. Check the current server URLs in the Atlassian, GitHub and Figma documentation,
+and the file formats in each assistant's; they change more often than this toolkit.
 
 ## Step 8: the Copilot coding agent (GitHub Issues projects)
 
@@ -225,6 +245,11 @@ tells it to open and follow `.github/prompts/espec-tech-proposal.prompt.md` for 
 `.github/prompts/espec-implementation.prompt.md` once a change is approved. The file is yours after
 init and `update` never touches it, so a repository initialised with an older toolkit adds those lines
 by hand.
+
+Other agents that pick up work on their own, such as Codex in the cloud, Cursor's background agents or
+Claude Code in GitHub Actions, read the root `AGENTS.md` or `CLAUDE.md`. Its espec block sends them to
+`espec/AGENTS.md`; to hold them to the same rule for marked issues, copy that rule into the root
+`AGENTS.md`, outside the block.
 
 ## Step 9: DiffCompass (optional)
 
@@ -307,6 +332,11 @@ point.
 
 Fill the **AI use** section of `espec/project.md`: the assistants your organisation approved and the
 accounts to use, the data that must never be given to one, and who to ask before using a new tool.
+Then list the assistants allowed on this repository under `ai.allowed` in `config.yaml` ([step 3](#step-3-fill-in-configyaml)),
+or leave it empty to allow any approved one. Each command checks the list before it reads a ticket,
+and the espec block in the root `AGENTS.md`, `CLAUDE.md` and `GEMINI.md` asks the same of an
+assistant working outside a command. It is a rule the assistants follow, not a security control: the
+organisation's own policies decide what can run.
 The rules every command follows are in
 [AGENTS.md, Working with AI](../../template/espec/AGENTS.md#working-with-ai): a person answers for
 every artifact and gives every approval, nothing sensitive goes into a prompt, a ticket, a spec or a
@@ -331,14 +361,17 @@ git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.9
 ```
 
 `update` refreshes the managed files only, reports each one as created, updated or unchanged, and
-prints the version it moves from and to, which `espec/.toolkit-version` records. It never touches
-`copilot-instructions.md`, `CODEOWNERS`, `project.md`, `config.yaml`, `specs/` or `changes/`. Commit
+prints the version it moves from and to, which `espec/.toolkit-version` records. It also refreshes the
+espec block in the root `AGENTS.md`, `CLAUDE.md` and `GEMINI.md`, creating a file that is missing and
+changing nothing outside the block. It never touches `copilot-instructions.md`, `CODEOWNERS`,
+`project.md`, `config.yaml`, `specs/` or `changes/`. Commit
 the result as its own pull request, with the version in the title, so the team can see which prompts
 changed. Pin a tag rather than following `main`, so every repository you support runs a version you
 can name.
 
 Customisations do not go into `AGENTS.md` or the prompt files, because `update` overwrites them. They
-go into `config.yaml` (rules and context), `project.md`, and `copilot-instructions.md`. A team that
+go into `config.yaml` (rules and context), `project.md`, `copilot-instructions.md`, and the root
+`AGENTS.md`, `CLAUDE.md` and `GEMINI.md` outside the espec block. A team that
 does change a toolkit file must mark it as modified, as the [licence](../../LICENSE.md) requires, and
 re-apply the change after every update.
 
@@ -376,7 +409,8 @@ espec/bin/espec validate
   `project.md`, `config.yaml`, a CODEOWNERS file for the approvers.
 
 - Prints "Main specs: none yet" (or your specs) and `0 failures`.
-- `/espec-` shows eleven commands in Copilot Chat in agent mode.
+- `/espec-` shows eleven commands in Copilot Chat in agent mode, and in Claude Code or Copilot CLI.
+- The root `AGENTS.md`, `CLAUDE.md` and `GEMINI.md` each hold the espec block.
 - The `espec-validate` workflow ran on the init pull request.
 - `espec/project.md` has no placeholder text left and the Tests line names a command that works.
 - `espec/bin/espec version` prints the toolkit version you installed.
@@ -393,6 +427,8 @@ espec/bin/espec validate
 | Every reply ends with `Usage: not available to the agent` | GitHub Copilot never shows usage to the agent | Set `usage.report` in `espec/config.yaml` to `when-available` or `none` |
 | A command says the project does not allow this assistant, and stops | `ai.allowed` in `espec/config.yaml` lists other assistants | Use one the list names, or ask whoever owns the project's AI rules to add this one |
 | A command only talks and never edits a file | Ask mode | Switch Copilot Chat to Agent mode |
+| Codex, Cursor or Gemini CLI ignores the espec rules outside a command | No espec block in the root `AGENTS.md` or `GEMINI.md` (a project set up before v1.0.50) | Run `espec update` from the toolkit and commit the three root files |
+| `update` says `skipped` for `AGENTS.md`, `CLAUDE.md` or `GEMINI.md` | The file has `<!-- espec:start` without `<!-- espec:end` | Put the end marker back, or delete the start marker so the block is appended again |
 | `espec validate` fails on a fresh change | Template placeholders are still in `feature.md` | Expected. Fill the definition in, or keep the draft on a branch |
 | The coding agent implemented an issue directly | `copilot-instructions.md` was replaced, or the issue body lacks the marker | Restore the rule; use the issue template so the marker is the first line |
 | A command ends with `Ticket: move BILL-142 to ...` and the ticket did not move | Moves are off, no tool reaches the ticket, or the ticket offers no transition to that column | Check `tickets.move` and the connection (step 7). When the board calls the column something else, write its name under `tickets.columns`. When the workflow has no such transition, add it or move the ticket by hand |

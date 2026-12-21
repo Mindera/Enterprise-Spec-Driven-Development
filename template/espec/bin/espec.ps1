@@ -44,7 +44,8 @@ Usage: espec.ps1 <command> [arguments]
 
   init [dir]                 Copy the espec template into a repository (never overwrites existing files)
   update [dir]               Refresh the managed files: prompts, command wrappers, instructions, workflow, AGENTS.md,
-                             templates, espec/bin, espec/LICENSE.md and espec/.toolkit-version. Reports managed
+                             templates, espec/bin, espec/LICENSE.md, espec/.toolkit-version and the espec block in
+                             the root AGENTS.md, CLAUDE.md and GEMINI.md. Reports managed
                              files the toolkit no longer ships; never deletes them
                              (init and update run from the toolkit checkout; the other commands work from espec/bin in a project)
   new <name> [options] [dir] Start a change under espec/changes/<name>
@@ -191,6 +192,7 @@ function Invoke-Init([string]$Dir) {
     }
   }
   Write-ToolkitRecord $Dir
+  Write-AgentEntries $Dir
   Write-Output @"
 
 Next steps:
@@ -198,10 +200,11 @@ Next steps:
   2. Commit the new files. The workflow in .github/workflows/espec-validate.yml runs
      espec/bin/espec validate on every pull request; make it a required check.
   3. Restart your IDE so GitHub Copilot picks up the prompt files in .github/prompts. GitHub Copilot
-     CLI and Claude Code run the same commands from the wrappers in .claude/commands.
+     CLI and Claude Code run the same commands from the wrappers in .claude/commands. Codex, Cursor,
+     Gemini CLI and other assistants find espec through AGENTS.md, CLAUDE.md and GEMINI.md.
   4. Name the tech proposal approvers in CODEOWNERS and require code owner review on the default
      branch: docs/guides/setup-engineering.md, step 5, in the toolkit.
-  5. Point product managers to the product-ai pack (Rovo and M365 Copilot) in $(Join-Path $ToolkitRoot 'product-ai')
+  5. Point product managers to the product-ai pack (Rovo, M365 Copilot or any AI chat) in $(Join-Path $ToolkitRoot 'product-ai')
 "@
 }
 
@@ -217,6 +220,38 @@ function Write-ToolkitRecord([string]$Dir) {
   }
 }
 function Get-VersionText([string]$File) { return ([System.IO.File]::ReadAllText((Resolve-Path -LiteralPath $File).Path)).Trim() }
+
+# Keep the espec block (espec/templates/agent-entry.md) in the files coding assistants read on their
+# own: AGENTS.md (Codex, Cursor, Windsurf, GitHub Copilot's coding agent), CLAUDE.md (Claude Code) and
+# GEMINI.md (Gemini CLI). A missing file is created. In a file that exists, only the text between the
+# espec markers changes; without markers the block is appended.
+function Write-AgentEntries([string]$Dir) {
+  $block = [System.IO.File]::ReadAllText((Resolve-Path -LiteralPath (Join-Path $TemplateDir 'espec/templates/agent-entry.md')).Path)
+  $utf8 = New-Object System.Text.UTF8Encoding $false
+  foreach ($f in 'AGENTS.md', 'CLAUDE.md', 'GEMINI.md') {
+    $dest = Join-Path $Dir $f
+    if (-not (Test-Path -LiteralPath $dest)) {
+      [System.IO.File]::WriteAllText([System.IO.Path]::GetFullPath((Join-Path (Resolve-Path -LiteralPath $Dir).Path $f)), $block, $utf8)
+      Write-Output "  created    $f"; continue
+    }
+    $path = (Resolve-Path -LiteralPath $dest).Path
+    $text = [System.IO.File]::ReadAllText($path)
+    $start = [regex]::Match($text, '(?m)^<!-- espec:start')
+    $end = if ($start.Success) { [regex]::Match($text.Substring($start.Index), '(?m)^<!-- espec:end[^\n]*(\n|$)') } else { $null }
+    if ($start.Success -and $end.Success) {
+      $what = 'updated '
+      $new = $text.Substring(0, $start.Index) + $block + $text.Substring($start.Index + $end.Index + $end.Length)
+    } elseif ($start.Success) {
+      Write-Output "  skipped    $f (it has <!-- espec:start but no <!-- espec:end: fix the markers)"; continue
+    } else {
+      $what = 'appended'
+      $sep = if ($text -eq '' -or $text.EndsWith("`n")) { "`n" } else { "`n`n" }
+      $new = $text + $sep + $block
+    }
+    if ($new -ceq $text) { Write-Output "  unchanged  $f" }
+    else { [System.IO.File]::WriteAllText($path, $new, $utf8); Write-Output "  $what   $f (espec block)" }
+  }
+}
 
 # Files that update may overwrite, relative to the project root.
 function Get-ManagedFiles {
@@ -257,7 +292,9 @@ function Invoke-Update([string]$Dir) {
     Write-Output "  orphaned   $rel (not in the toolkit any more: delete it unless the project added it)"
   }
   Write-ToolkitRecord $Dir
-  Write-Output 'Done. copilot-instructions.md, CODEOWNERS, project.md, config.yaml, specs/ and changes/ were not touched.'
+  Write-AgentEntries $Dir
+  Write-Output 'Done. copilot-instructions.md, CODEOWNERS, project.md, config.yaml, specs/ and changes/ were not touched,'
+  Write-Output 'nor anything outside the espec block in AGENTS.md, CLAUDE.md and GEMINI.md.'
 }
 
 # Files in Dir that match the managed patterns and that the toolkit does not ship.

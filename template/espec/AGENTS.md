@@ -29,6 +29,10 @@ either way.
 A coding assistant is GitHub Copilot, Claude Code, Codex, Cursor, Gemini CLI or any other agent that
 works in the repository, as long as `ai.allowed` in `config.yaml` allows it.
 
+The root `AGENTS.md`, `CLAUDE.md` and `GEMINI.md` hold a short espec block that points here, so an
+assistant that loads one of them on its own knows these rules outside a command too. `espec init` and
+`espec update` keep that block current; the rest of each file belongs to the project.
+
 A small change and an urgent fix take a shorter path through the same phases: see **Lanes**.
 
 Three read-only commands sit between the phases. They write nothing: they print a report and a

@@ -5,7 +5,7 @@ Product writes the **what** and the **why** of a feature with an AI agent that r
 
 | | |
 |---|---|
-| Command | `/espec:feature-definition`. In Rovo or M365 Copilot, the `espec Feature Definition` agent. In GitHub Copilot, `/espec-feature-definition`, one command for the definition and its UI design. |
+| Command | `/espec:feature-definition`. In Rovo or M365 Copilot, the `espec Feature Definition` agent. In a coding assistant, `/espec-feature-definition`, one command for the definition and its UI design. |
 | Who | The Product Manager. Then the Designer for the UI design section, or for the prototype when there are no designs. The Analytics team, when the analytics follow-up is on. A developer when the work has no product owner. |
 | Two ways to start | Without GitHub Copilot, the agents in Rovo or M365 Copilot. With GitHub Copilot, one command in a local copy of the repository, never committed ([below](#in-github-copilot)). Both end on the ticket and join at [the inspection](02-inspect-feature-definition.md). |
 | Input | An idea, a problem, a draft, or an existing ticket |
@@ -107,7 +107,7 @@ never answers this question for you, and the inspection and the assessment both 
 A feature with screens and no design frames gets a prototype, so that someone tries the feature
 before engineering plans it. In Rovo or M365 Copilot, open the `espec UI Design` agent, paste the
 definition and say "Prototype this feature". It prints one self-contained page: save it as
-`prototype.html` and open it in a browser. In GitHub Copilot the same command writes it to
+`prototype.html` and open it in a browser. In a coding assistant the same command writes it to
 `espec/changes/<change-name>/prototype/index.html`.
 
 1. Walk every use case in it with at least one person who will use or support the feature.
@@ -158,10 +158,10 @@ the **UI design** section and proposes new `EC-n` and `AC-n` entries numbered af
 highest existing ones. The Designer pastes the section into the ticket and adds the new entries to
 their sections. The PM re-reads the acceptance criteria: a new state is a new thing to test.
 
-### In GitHub Copilot
+### In a coding assistant
 
-A Product Manager or Designer with GitHub Copilot runs the same steps as one command, in a local copy
-of the repository:
+A Product Manager or Designer with GitHub Copilot, Claude Code or another coding assistant runs the
+same steps as one command, in a local copy of the repository:
 
 ```text
 /espec-feature-definition BILL-142
@@ -197,7 +197,7 @@ ticket goes to engineering:
 
 ### A developer starting in the repository
 
-A developer with an idea and no product owner yet runs, in Copilot Chat:
+A developer with an idea and no product owner yet runs, in their coding assistant:
 
 ```text
 /espec-feature-definition add-invoice-csv-export
@@ -223,7 +223,7 @@ analytics follow-up, and the feature flag section appears only when the fix ship
 
 Two things to hold on to. A suspected cause or a proposed fix is a how: leave it out, engineering
 finds the root cause in the tech proposal. And expected behaviour the product never had is a feature,
-however small: define it as one. In GitHub Copilot the command looks for the main spec scenario that
+however small: define it as one. In a coding assistant the command looks for the main spec scenario that
 describes the expected behaviour and names it in the report.
 
 The result goes on the ticket like a feature definition, with its own seven-line readiness check. A

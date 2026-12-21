@@ -7,7 +7,7 @@ before engineering picks it up. The rules:
 [AGENTS.md, Analytics follow-up](../../template/espec/AGENTS.md#analytics-follow-up).
 
 The [analytics follow-up prompt](../prompts/analytics-follow-up.prompt.md) writes this ticket from
-the feature definition. In GitHub Copilot, `/espec:feature-definition` prints it from the file named
+the feature definition. In a coding assistant, `/espec:feature-definition` prints it from the file named
 under `analytics.template` (`espec/templates/analytics-ticket.md` unless the project wrote its own)
 and creates it on a yes, on the board named under `analytics.board`. By hand, paste the block below
 into a new ticket for the Analytics team: a Jira work item, a

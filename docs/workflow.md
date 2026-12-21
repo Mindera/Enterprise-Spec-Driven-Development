@@ -101,7 +101,7 @@ checks and assesses it against the repository before the tech proposal starts.
 | Who | The Product Manager writes, and answers the feature flag question. The Designer fills the UI design section from the Figma frames, or from a prototype when there are none. QA reviews edge cases and acceptance criteria. The Analytics team answers the analytics ticket, when the follow-up is on. |
 | Tool | Without GitHub Copilot: Rovo or M365 Copilot, with the agents in [product-ai/](../product-ai/README.md). With GitHub Copilot: `/espec-feature-definition` in a local copy of the repository, one command for the definition and its UI design (see below). A developer who starts a feature uses the same command. |
 | Inputs | The idea, the research, the available UI designs, the business why, known uncertainties. |
-| Outputs | The ticket description in the feature definition format, with the readiness checklist all ✅ and the status line set to Ready for tech proposal. Without designs, a prototype attached to the ticket, validated. With the analytics follow-up on, the analytics ticket and its answer in the Analytics section. In GitHub Copilot, also a local `espec/changes/<change-name>/feature.md` that Product does not commit. |
+| Outputs | The ticket description in the feature definition format, with the readiness checklist all ✅ and the status line set to Ready for tech proposal. Without designs, a prototype attached to the ticket, validated. With the analytics follow-up on, the analytics ticket and its answer in the Analytics section. In a coding assistant, also a local `espec/changes/<change-name>/feature.md` that Product does not commit. |
 | Exit criteria | **Ready for tech proposal** on the ticket: Why, What, at least one UC, edge cases, out of scope and acceptance criteria are present, every UC and EC maps to an AC, open questions are answered or accepted as deferred, and no how sits outside the forced notes. The feature flag question is answered, a feature with screens and no designs has a validated prototype, and the analytics follow-up, where it applies, is not waiting. `/espec:inspect-feature-definition` returns Ready for tech proposal. |
 | Hand-off | The ticket. Product hands it to engineering when it is sufficiently specified for technical assessment, or when they cannot progress further without engineering input, for example because the desired behaviour depends on capabilities or constraints they cannot assess. |
 
@@ -391,7 +391,7 @@ tickets:
 Rules: [Ticket status](../template/espec/AGENTS.md#ticket-status). The statuses and what each
 means: [product setup, step 4](guides/setup-product.md#step-4-add-the-ticket-template). Connecting
 the ticket system:
-[engineering setup, step 7](guides/setup-engineering.md#step-7-let-copilot-reach-the-ticket-system-optional-recommended).
+[engineering setup, step 7](guides/setup-engineering.md#step-7-let-the-assistant-reach-the-ticket-system-optional-recommended).
 GitHub Issues uses the project's Status or labels for the same thing, and Azure Boards its states.
 
 ## Where things live
@@ -439,9 +439,9 @@ The phases do not change. The hand-off does.
    GitHub Copilot that an issue with this marker is a feature definition and must not be
    implemented directly.
 4. A developer runs `/espec-inspect-feature-definition <issue URL>`, then
-   `/espec-assess <issue URL>` in Copilot Chat, and posts the assessment as an issue comment. Product decides on what it raises; the issue body stays the agreed scope.
+   `/espec-assess <issue URL>` in their coding assistant, and posts the assessment as an issue comment. Product decides on what it raises; the issue body stays the agreed scope.
 5. When the outcome is Ready for tech proposal, a developer runs `/espec-tech-proposal <issue URL>`
-   in Copilot Chat, or the issue is assigned to the Copilot coding agent. Either way the first output
+   in their coding assistant, or the issue is assigned to the Copilot coding agent. Either way the first output
    is a pull request that adds `espec/changes/<change-name>/` with the tech proposal, delta specs and
    tasks. Nothing else changes in that PR.
 6. Questions for Product go in an issue comment. The reviewer approves the tech proposal PR.

@@ -31,7 +31,8 @@ Usage: espec <command> [arguments]
 
   init [dir]                 Copy the espec template into a repository (never overwrites existing files)
   update [dir]               Refresh the managed files: prompts, command wrappers, instructions, workflow, AGENTS.md,
-                             templates, espec/bin, espec/LICENSE.md and espec/.toolkit-version. Reports managed
+                             templates, espec/bin, espec/LICENSE.md, espec/.toolkit-version and the espec block in
+                             the root AGENTS.md, CLAUDE.md and GEMINI.md. Reports managed
                              files the toolkit no longer ships; never deletes them
                              (init and update run from the toolkit checkout; the other commands work from espec/bin in a project)
   new <name> [options] [dir] Start a change under espec/changes/<name>
@@ -144,6 +145,7 @@ cmd_init() {
     fi
   done
   record_toolkit "$dir"
+  agent_entries "$dir"
   cat <<EOF
 
 Next steps:
@@ -151,10 +153,11 @@ Next steps:
   2. Commit the new files. The workflow in .github/workflows/espec-validate.yml runs
      espec/bin/espec validate on every pull request; make it a required check.
   3. Restart your IDE so GitHub Copilot picks up the prompt files in .github/prompts. GitHub Copilot
-     CLI and Claude Code run the same commands from the wrappers in .claude/commands.
+     CLI and Claude Code run the same commands from the wrappers in .claude/commands. Codex, Cursor,
+     Gemini CLI and other assistants find espec through AGENTS.md, CLAUDE.md and GEMINI.md.
   4. Name the tech proposal approvers in CODEOWNERS and require code owner review on the default
      branch: docs/guides/setup-engineering.md, step 5, in the toolkit.
-  5. Point product managers to the product-ai pack (Rovo and M365 Copilot) in $TOOLKIT_ROOT/product-ai
+  5. Point product managers to the product-ai pack (Rovo, M365 Copilot or any AI chat) in $TOOLKIT_ROOT/product-ai
 EOF
 }
 
@@ -167,6 +170,33 @@ record_toolkit() {
     if [ ! -e "$dest" ]; then cp "$src" "$dest"; echo "  created    ${rel#*:}"
     elif cmp -s "$src" "$dest"; then echo "  unchanged  ${rel#*:}"
     else cp "$src" "$dest"; echo "  updated    ${rel#*:}"; fi
+  done
+}
+
+# agent_entries DIR: keep the espec block (espec/templates/agent-entry.md) in the files coding
+# assistants read on their own: AGENTS.md (Codex, Cursor, Windsurf, GitHub Copilot's coding agent),
+# CLAUDE.md (Claude Code) and GEMINI.md (Gemini CLI). A missing file is created. In a file that
+# exists, only the text between the espec markers changes; without markers the block is appended.
+agent_entries() {
+  local dir="$1" block="$TEMPLATE_DIR/espec/templates/agent-entry.md" f dest tmp what
+  for f in AGENTS.md CLAUDE.md GEMINI.md; do
+    dest="$dir/$f"
+    if [ ! -e "$dest" ]; then cp "$block" "$dest"; echo "  created    $f"; continue; fi
+    tmp="$dest.espec-tmp"
+    if grep -q '^<!-- espec:start' "$dest" && grep -q '^<!-- espec:end' "$dest"; then
+      what="updated "
+      awk -v b="$block" '
+        !done && /^<!-- espec:start/ { while ((getline l < b) > 0) print l; skip = 1; done = 1; next }
+        skip { if (/^<!-- espec:end/) skip = 0; next }
+        { print }' "$dest" > "$tmp"
+    elif grep -q '^<!-- espec:start' "$dest"; then
+      echo "  skipped    $f (it has <!-- espec:start but no <!-- espec:end: fix the markers)"; continue
+    else
+      what=appended
+      { cat "$dest"; [ -z "$(tail -c1 "$dest")" ] || echo; echo; cat "$block"; } > "$tmp"
+    fi
+    if cmp -s "$tmp" "$dest"; then rm -f "$tmp"; echo "  unchanged  $f"
+    else cat "$tmp" > "$dest"; rm -f "$tmp"; echo "  $what   $f (espec block)"; fi
   done
 }
 
@@ -208,7 +238,9 @@ cmd_update() {
     echo "  orphaned   $rel (not in the toolkit any more: delete it unless the project added it)"
   done
   record_toolkit "$dir"
-  echo "Done. copilot-instructions.md, CODEOWNERS, project.md, config.yaml, specs/ and changes/ were not touched."
+  agent_entries "$dir"
+  echo "Done. copilot-instructions.md, CODEOWNERS, project.md, config.yaml, specs/ and changes/ were not touched,"
+  echo "nor anything outside the espec block in AGENTS.md, CLAUDE.md and GEMINI.md."
 }
 
 # orphans DIR: files in DIR that match the managed patterns and that the toolkit does not ship.

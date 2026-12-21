@@ -7,7 +7,7 @@ comment on the ticket, and the team aligns on scope in refinement before anyone 
 
 | | |
 |---|---|
-| Command | `/espec-assess <ticket key, URL or change name>` in Copilot Chat, agent mode. Read-only: it prints a report and a comment for the ticket. The status of the ticket is the one thing it moves. |
+| Command | `/espec-assess <ticket key, URL or change name>` in a coding assistant (Copilot Chat in agent mode, Claude Code, Codex or another). Read-only: it prints a report and a comment for the ticket. The status of the ticket is the one thing it moves. |
 | Who | A developer leads. Product, Design, QA and other teams join as needed. The team closes it in refinement. |
 | Input | The ticket (Ready for tech proposal, or as far as product could take it), UI designs and research, the main specs, the code |
 | Output | An assessment comment on the ticket. The ticket description updated by product after scope decisions. An outcome: **Ready for tech proposal** or **Further discovery required**. |
