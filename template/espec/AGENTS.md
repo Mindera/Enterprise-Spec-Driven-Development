@@ -1790,6 +1790,17 @@ Usage: <amount> <unit> (<tool>)
 - `when-available`: print it only when the tool shows you a figure. Print nothing in its place.
 - `none`: never print it, and add no other note about usage.
 
+For GitHub Copilot only, unless `usage.report` is `none`, check whether the host exposes a session
+usage history tool to the agent (for example `session_store_sql` where available). If it can identify
+the current session, read its recorded input and output token totals at the start of the command and
+again before the reply. Report the difference, separately labelled, only when both snapshots are
+available and comparable. For example:
+`Usage: 1,000 input tokens, 200 output tokens (GitHub Copilot; partial, final reply excluded)`.
+The measurement excludes usage outside the snapshot boundaries and may omit records not yet
+available. Do not treat a whole-session total as a command total or convert tokens into premium
+requests. If the host or snapshots are unavailable, follow the existing fallback below. This
+Copilot-specific path does not change how other assistants report the usage figures their tools show.
+
 When the line is printed:
 
 - Report a figure only when the tool shows it to you, in the unit the tool uses: credits, premium
