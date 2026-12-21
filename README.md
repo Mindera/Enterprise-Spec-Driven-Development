@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="./VERSION"><img alt="Version: v1.0.51" src="https://img.shields.io/badge/version-v1.0.51-orange.svg?style=flat-square"></a>
+  <a href="./VERSION"><img alt="Version: v1.0.52" src="https://img.shields.io/badge/version-v1.0.52-orange.svg?style=flat-square"></a>
   <a href="./LICENSE.md"><img alt="License: Sustainable Use 1.0" src="https://img.shields.io/badge/License-Sustainable%20Use%201.0-blue.svg?style=flat-square"></a>
   <img alt="Developers: GitHub Copilot, Claude Code, Codex or any coding agent" src="https://img.shields.io/badge/Developers-Copilot%20%C2%B7%20Claude%20%C2%B7%20Codex%20%C2%B7%20any%20agent-24292f?style=flat-square">
   <img alt="Rovo" src="https://img.shields.io/badge/Product-Rovo-0052cc?style=flat-square">
@@ -368,7 +368,7 @@ Your repo also gets its own copy of the validator in `espec/bin` and a GitHub Ac
 runs it on every pull request, so format rules are checked without any dependency
 on this toolkit. Then name your tech proposal approvers in CODEOWNERS
 ([engineering setup, step 5](docs/guides/setup-engineering.md#step-5-protect-approval-and-the-main-specs)).
-To pin a version, check out its tag (`git -C ~/espec checkout v1.0.51`) before `init` or `update`.
+To pin a version, check out its tag (`git -C ~/espec checkout v1.0.52`) before `init` or `update`.
 
 ### Product and design
 
@@ -462,7 +462,7 @@ Questions, bugs and ideas go to [GitHub Issues](https://github.com/Mindera/Enter
 Pull requests are welcome. Keep the README simple and the prompts shorter than the documents they
 produce.
 
-The current version is **v1.0.51**, kept in [`VERSION`](VERSION). Every change bumps the last number
+The current version is **v1.0.52**, kept in [`VERSION`](VERSION). Every change bumps the last number
 (`vX.Y.Z` → `vX.Y.Z+1`) and adds an entry to the [changelog](CHANGELOG.md); every version merged to
 `main` is tagged and released. See [`AGENTS.md`](AGENTS.md) for the rules every contributor and every
 AI assistant follows.

@@ -82,6 +82,11 @@ it reads **Draft**, and that is an honest state: engineering can still inspect a
 not start a proposal on it. A third state, **Waiting for analytics**, exists for projects that turn
 the analytics follow-up on ([below](#the-analytics-follow-up)).
 
+The document opens with a **Human aimed summary**: two or three plain lines, right under the title,
+that tell anyone passing by (a stakeholder, a reviewer, a new joiner) what we are building, for whom
+and why it matters. The agent writes it last, from the sections below, with no ids and no jargon. A
+bug report and an epic open the same way.
+
 Read the document yourself before you paste it. The agent's check tests the form. You test the
 truth: are those the real use cases, is the out-of-scope list what you mean, would you sign the
 acceptance criteria?
@@ -254,6 +259,7 @@ tech proposal. Format and rules: [AGENTS.md, Epics](../../template/espec/AGENTS.
 ## What good looks like
 
 - Every readiness line passes, and you agree with them.
+- Someone who reads only the Human aimed summary could tell a colleague what we are building and why.
 - Every use case has a named actor and a concrete trigger, not "the user" and "when needed".
 - Edge cases came from the sweep and from the Designer's states. Each one says what the user sees
   and how they recover, and has an acceptance criterion. Every step of every use case says what

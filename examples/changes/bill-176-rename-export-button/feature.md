@@ -3,6 +3,11 @@
 
 **Ticket:** BILL-176 · **Product owner:** Mariana Costa · **UI design:** Tomasz Nowak · **Status:** Ready for tech proposal
 
+## Human aimed summary
+
+The export button will say in words how many invoices it exports, so finance users stop reading the number as
+exports waiting and click it with confidence.
+
 ## Why
 
 The export button on the invoice list reads "Export CSV (1,284)". Finance users read the number as exports that

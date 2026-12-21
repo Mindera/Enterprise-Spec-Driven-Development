@@ -126,11 +126,15 @@ description starts at `# Feature:`: Jira drops HTML comments, so it is recognise
 its `## Why`, `## What` and `## Acceptance criteria` headings, and the import adds the marker and the
 header line to `feature.md`.
 
-The definition is **Ready for tech proposal** when Why, What, at least one UC, edge cases, out of
-scope and acceptance criteria are present, every UC and EC maps to an AC, and open questions are
-answered or explicitly deferred by product.
+Every feature definition, bug report and epic opens with a **Human aimed summary** under the title:
+two or three plain lines on what we are building, for whom and why it matters, with no ids, jargon or
+how, written last from the sections below.
 
-A bug carries a **bug report** in place of the feature definition: it starts at `# Bug:`, holds Why,
+The definition is **Ready for tech proposal** when the Human aimed summary, Why, What, at least one
+UC, edge cases, out of scope and acceptance criteria are present, every UC and EC maps to an AC, and
+open questions are answered or explicitly deferred by product.
+
+A bug carries a **bug report** in place of the feature definition: it starts at `# Bug:`, holds Human aimed summary, Why,
 What (expected versus actual behaviour), Steps to reproduce, Out of scope, Acceptance criteria and
 Open questions, uses `AC-n` only, and has its own readiness check. See
 [Bug fixes](../template/espec/AGENTS.md#bug-fixes).
@@ -458,10 +462,10 @@ The main specs describe the code on the main branch and carry no rollout state. 
 after them, and `espec validate` fails a name that is neither an active nor an archived change.
 
 `lane` says how the change travels. `standard`, the default when the line is absent, is the four
-phases. `small` takes a short definition (Why, What, Out of scope, Acceptance criteria) and a short
-proposal, in one pull request with the code, approved once. `urgent` ships the fix first: the folder
-holds only `.espec.yaml`, with `declared_by` and `catch_up_by`, until the record of what shipped is
-written, and `espec validate` fails once that date has passed. See
+phases. `small` takes a short definition (Human aimed summary, Why, What, Out of scope, Acceptance
+criteria) and a short proposal, in one pull request with the code, approved once. `urgent` ships the
+fix first: the folder holds only `.espec.yaml`, with `declared_by` and `catch_up_by`, until the
+record of what shipped is written, and `espec validate` fails once that date has passed. See
 [Lanes](../template/espec/AGENTS.md#lanes) and [Small and urgent changes](guides/lanes.md).
 
 ## Ticket status and board columns

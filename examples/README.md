@@ -140,8 +140,8 @@ as exports waiting, so the label changes from "Export CSV (1,284)" to "Export 1,
 is shown as the one pull request looked when it merged. Rules:
 [AGENTS.md, Lanes](../template/espec/AGENTS.md#lanes).
 
-- [`feature.md`](changes/bill-176-rename-export-button/feature.md) is the short definition: Why, What,
-  Out of scope, three acceptance criteria and Open questions. No use cases, no edge cases, no UI design
+- [`feature.md`](changes/bill-176-rename-export-button/feature.md) is the short definition: Human aimed summary,
+  Why, What, Out of scope, three acceptance criteria and Open questions. No use cases, no edge cases, no UI design
   section. For a wording change, What holds the old text and the new one.
 - [`tech-proposal.md`](changes/bill-176-rename-export-button/tech-proposal.md) has five sections. Context
   opens with the four conditions of the lane, each with the reason it holds, which is the first thing

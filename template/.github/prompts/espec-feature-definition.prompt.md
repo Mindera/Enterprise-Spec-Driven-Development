@@ -131,6 +131,8 @@ questions the input already answers. Suggested order:
 9. Open questions and who owns each.
 
 Write the document after the interview, not during it, so the user reviews one coherent text.
+Write its **Human aimed summary** last and put it first, as AGENTS.md says: two or three plain lines
+that tell anyone passing by what we are building, for whom and why, with no ids, jargon or how.
 
 ## Guarding the product boundary
 
@@ -246,8 +248,8 @@ An Epic follows **Epics** in AGENTS.md. What changes here:
 ## Small lane
 
 When `.espec.yaml` says `lane: small`, or the user asks for the short form for a small change, write
-the short definition of **Lanes** in AGENTS.md: Why, What, Out of scope, Acceptance criteria and Open
-questions. Ask only for those, skip the design step, the prototype step and the analytics follow-up,
+the short definition of **Lanes** in AGENTS.md: Human aimed summary (one line), Why, What, Out of
+scope, Acceptance criteria and Open questions. Ask only for those, skip the design step, the prototype step and the analytics follow-up,
 and check only the items of the review checklist that those sections answer. Ask whether it ships
 behind a feature flag, and add the section only on a yes. Say once when the change does not meet the
 small lane's conditions.
@@ -256,6 +258,8 @@ small lane's conditions.
 
 Report each item as ✅ or ❌ with a one-line fix:
 
+- `Human aimed summary` is two or three plain lines anyone can read: what we are building, for
+  whom and why it matters, with no ids, jargon or how, and nothing the sections below do not say.
 - `Why` explains the problem and the cost of doing nothing.
 - `What` is written from the user's point of view with no solution.
 - At least one `UC-n` with actor, trigger, main flow and outcome.

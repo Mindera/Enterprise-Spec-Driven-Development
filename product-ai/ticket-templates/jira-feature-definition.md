@@ -12,6 +12,9 @@ are. The import adds the marker and builds the header line in `feature.md` from 
 Tip: Jira admins can save this as a description template for the issue type so every new Story
 starts from it.
 
+**Human aimed summary** comes first: two or three plain lines anyone can read in ten seconds, what
+we are building, for whom and why it matters, with no ids or jargon.
+
 **Feature flag** is always answered: with "No", keep the first line and its reason and delete the
 others. A feature with screens and no designs gets a prototype, and **UI design** then opens with
 `**Prototype:** <where it is> · **Validated by:** <name>, <date>, with <who tried it>`. When the
@@ -27,6 +30,9 @@ with `**Guardrails:** none, <why>`. Targets and limits are comparisons (`>= 60%`
 
 ```markdown
 # Feature: <title>
+
+## Human aimed summary
+<two or three plain lines: what we are building, for whom, and why it matters>
 
 ## Why
 

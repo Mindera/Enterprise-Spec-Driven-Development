@@ -3,6 +3,11 @@
 
 **Ticket:** <PROJ-123> · **Product owner:** <name> · **UI design:** <name or none> · **Status:** Draft
 
+## Human aimed summary
+
+<!-- One or two short lines anyone can read in ten seconds: what changes, for whom and why. Plain
+     words, no ids, no jargon, no how. -->
+
 ## Why
 
 <!-- The problem, who has it, what happens if we do nothing. Two or three sentences. -->

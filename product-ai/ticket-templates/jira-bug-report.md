@@ -14,6 +14,9 @@ Tip: Jira admins can save this as a description template for the Bug issue type.
 ```markdown
 # Bug: <title>
 
+## Human aimed summary
+<two or three plain lines: what is broken, for whom, and what the fix gives back>
+
 ## Why
 
 ## What

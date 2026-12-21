@@ -3,6 +3,11 @@
 
 **Ticket:** BILL-171 · **Reported by:** Sofia Almeida · **Status:** Ready for tech proposal
 
+## Human aimed summary
+
+The invoice export shows two decimals on yen amounts, so customers who invoice in yen cannot load the file into
+their ERP and retype it by hand. The fix makes yen amounts whole numbers, as the export always meant them to be.
+
 ## Why
 
 Customers who invoice in Japanese yen cannot load the invoice export into their ERP: the import rejects the
