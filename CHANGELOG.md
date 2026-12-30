@@ -23,6 +23,19 @@ Entries marked **Action** need something done in projects that update.
   `diffcompass doctor` follow-ups are unchanged. The engineering setup shows the same install by hand,
   and the guides that sent people to the one-line install of the DiffCompass README now point to it.
   **Action:** run `espec update`.
+- **`espec doctor` catches a CODEOWNERS file that requests no review.** Doctor passed any CODEOWNERS
+  file that mentioned espec, even when every owner was a placeholder such as
+  `@org/TODO-spec-maintainers`. GitHub reports such an owner as unknown and requests no code owner
+  review, so the Approved line of a tech proposal is not binding. Doctor now warns on each placeholder
+  owner (`TODO`, `TBD`, `FIXME`, `<...>`, `your-org`) and on an espec path with no owner, and passes
+  only when every espec entry names real owners. When the GitHub CLI is installed and signed in and
+  `origin` is a GitHub repository, it also reports each error GitHub finds in the CODEOWNERS file of
+  the default branch (`gh api repos/{owner}/{repo}/codeowners/errors`), such as an unknown owner or a
+  team without write access; offline or without `gh` it skips that part quietly. With several
+  CODEOWNERS files it now reads the one GitHub uses: `.github/`, then the root, then `docs/`. Bash and
+  PowerShell.
+  **Action:** run `espec update`, then `espec/bin/espec doctor`, and replace any owner it names with a
+  real team or user that has write access.
 
 ## v1.0.53 (2026-12-21)
 

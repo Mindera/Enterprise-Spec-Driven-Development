@@ -458,6 +458,48 @@ function Invoke-List([string]$Dir) {
 
 # ---------------------------------------------------------------- doctor
 
+# What keeps the CODEOWNERS entries for espec paths from requesting a review: an owner that is a
+# placeholder (TODO, TBD, FIXME, <...>, your-org), which GitHub reports as an unknown owner, or an espec
+# path with no owner. 'no espec paths' alone when no entry is for an espec path.
+function Get-CodeownersProblems([string]$File) {
+  $out = @(); $found = $false; $lines = @(Get-Lines $File)
+  for ($i = 0; $i -lt $lines.Count; $i++) {
+    $l = $lines[$i].Trim()
+    if ($l -eq '' -or $l.StartsWith('#')) { continue }
+    $w = @(($l -replace '[ \t]+#.*$', '').Split([char[]]@(' ', "`t"), [System.StringSplitOptions]::RemoveEmptyEntries))
+    if ($w[0] -cnotmatch 'espec') { continue }
+    $found = $true
+    if ($w.Count -lt 2) { $out += "line $($i + 1): $($w[0]) has no owner: name the tech proposal approvers"; continue }
+    foreach ($o in $w[1..($w.Count - 1)]) {
+      if ($o -cmatch 'TODO|TBD|FIXME|your-org|[<>]') {
+        $out += "line $($i + 1): $o is a placeholder, not a team or user. GitHub requests no review from it, so the Approved line of a tech proposal is not binding: name the real approvers"
+      }
+    }
+  }
+  if (-not $found) { return @('no espec paths') }
+  return $out
+}
+
+# The errors GitHub reports in the CODEOWNERS file of the default branch, read with the GitHub CLI.
+# $null when gh is not installed or not signed in to the host of origin, origin is not a GitHub
+# repository, or the call fails (offline).
+function Get-CodeownersGithubErrors([string]$Dir) {
+  if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { return $null }
+  $origin = Invoke-Git @('-C', $Dir, 'remote', 'get-url', 'origin')
+  if (-not $origin.Ok) { return $null }
+  $url = $origin.Out.TrimEnd('/') -replace '\.git$', ''
+  # https://host/owner/repo, ssh://git@host:port/owner/repo or git@host:owner/repo
+  if ($url -cmatch '^[a-z+]+://(?:[^@/]+@)?([^/:]+)(?::[0-9]+)?/([^/]+/[^/]+)$' -or $url -cmatch '^[^@/:]+@([^/:]+):([^/]+/[^/]+)$') {
+    $ghHost = $Matches[1]; $slug = $Matches[2]
+  } else { return $null }
+  if (-not (Invoke-Native 'gh' @('auth', 'status', '--hostname', $ghHost)).Ok) { return $null }
+  $res = Invoke-Native 'gh' @('api', '--hostname', $ghHost, "repos/$slug/codeowners/errors")
+  if (-not $res.Ok) { return $null }
+  try { $errors = @((ConvertFrom-Json $res.Out).errors) } catch { return $null }
+  # The comma keeps an empty list a list: no error is an answer, unlike $null.
+  return , @($errors | ForEach-Object { "$($_.path) on the default branch: $(($_.message -split "`n")[0])" })
+}
+
 # Is the project set up? The files espec needs, the two files the team fills in, and the pieces that
 # make validation and approval binding. Only a missing file is a failure.
 function Invoke-Doctor([string]$Dir) {
@@ -545,13 +587,23 @@ function Invoke-Doctor([string]$Dir) {
     elseif ($removal -ceq 'disabled') { Add-Pass 'feature_flags.removal_ticket is disabled' }
     else { Add-Warning "feature_flags.removal_ticket in espec/config.yaml is '$removal': use enabled or disabled" }
   }
+  # GitHub reads the first of these it finds.
   $owners = ''
-  foreach ($candidate in 'CODEOWNERS', '.github/CODEOWNERS', 'docs/CODEOWNERS') {
-    if (Test-Path -LiteralPath (Join-Path $Dir $candidate) -PathType Leaf) { $owners = $candidate }
+  foreach ($candidate in '.github/CODEOWNERS', 'CODEOWNERS', 'docs/CODEOWNERS') {
+    if (-not $owners -and (Test-Path -LiteralPath (Join-Path $Dir $candidate) -PathType Leaf)) { $owners = $candidate }
   }
   if (-not $owners) { Add-Warning 'no CODEOWNERS file: nothing makes the Approved line of a tech proposal binding' }
-  elseif ((@(Get-Lines (Join-Path $Dir $owners)) -join "`n").Contains('espec')) { Add-Pass "$owners names owners for espec paths" }
-  else { Add-Warning "$owners names no owner for espec paths: add the tech proposal approvers" }
+  else {
+    $problems = @(Get-CodeownersProblems (Join-Path $Dir $owners))
+    if ($problems.Count -eq 0) { Add-Pass "$owners names owners for espec paths" }
+    elseif ($problems[0] -ceq 'no espec paths') { Add-Warning "$owners names no owner for espec paths: add the tech proposal approvers" }
+    else { foreach ($p in $problems) { Add-Warning "$owners $p" } }
+    $github = Get-CodeownersGithubErrors $Dir
+    if ($null -ne $github) {
+      if ($github.Count -eq 0) { Add-Pass 'GitHub finds no error in the CODEOWNERS file of the default branch' }
+      else { foreach ($e in $github) { Add-Warning "GitHub finds an error in $e" } }
+    }
+  }
   Write-Output ''
   Write-Output "$($script:Checks) checks, $($script:Fails) failures"
   if ($script:Fails -gt 0) { exit 1 }
@@ -1356,14 +1408,15 @@ function Get-ConfigRepos([string]$File, [string]$Key = 'repos') {
   return $result
 }
 
-# Runs git and returns its exit status and output. Windows PowerShell 5.1 turns native stderr into
-# errors under ErrorActionPreference Stop, so the preference is relaxed for the call.
-function Invoke-Git([string[]]$GitArgs) {
+# Runs a native command and returns its exit status and output. Windows PowerShell 5.1 turns native
+# stderr into errors under ErrorActionPreference Stop, so the preference is relaxed for the call.
+function Invoke-Native([string]$Exe, [string[]]$NativeArgs) {
   $global:LASTEXITCODE = 0
   $saved = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
-  try { $out = & git @GitArgs 2>$null } finally { $ErrorActionPreference = $saved }
+  try { $out = & $Exe @NativeArgs 2>$null } finally { $ErrorActionPreference = $saved }
   return [pscustomobject]@{ Ok = ($LASTEXITCODE -eq 0); Out = (@($out) -join "`n").Trim() }
 }
+function Invoke-Git([string[]]$GitArgs) { return Invoke-Native 'git' $GitArgs }
 
 function Invoke-Repos([string[]]$Arguments) {
   $dir = '.'; $pull = -not $NoPull; $failed = $false

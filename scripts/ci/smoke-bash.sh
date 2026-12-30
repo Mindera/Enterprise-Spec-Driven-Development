@@ -3,7 +3,7 @@
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 WORK=$(mktemp -d)
-trap 'rm -rf "$WORK"' EXIT
+trap 'rm -rf "$WORK" "$WORK.bin"' EXIT
 
 bash -n "$ROOT/template/espec/bin/espec"
 
@@ -37,6 +37,45 @@ cd "$WORK"
 mv espec/templates/tasks.md tasks.md.away
 if ./espec/bin/espec doctor >/dev/null; then echo "expected doctor to fail on a missing template"; exit 1; fi
 mv tasks.md.away espec/templates/tasks.md
+
+# CODEOWNERS: GitHub reads .github/CODEOWNERS first. A placeholder owner, or an espec path with no
+# owner, requests no review, so doctor names it. With the GitHub CLI signed in and origin on GitHub,
+# doctor also reports the errors GitHub finds in the file; when the call fails it says nothing more.
+mkdir -p .github
+printf '/espec/ @acme/root-owners\n' > CODEOWNERS
+printf '%s\n' '/espec/changes/**/tech-proposal.md @acme/TODO-spec-maintainers   # tech leads' \
+  '/espec/specs/ <tech-leads> @acme/architects' '/espec/AGENTS.md' > .github/CODEOWNERS
+out=$(./espec/bin/espec doctor)
+for want in '.github/CODEOWNERS line 1: @acme/TODO-spec-maintainers is a placeholder' \
+    '.github/CODEOWNERS line 2: <tech-leads> is a placeholder' '.github/CODEOWNERS line 3: /espec/AGENTS.md has no owner'; do
+  printf '%s\n' "$out" | grep -F "$want" >/dev/null || { echo "expected doctor to report: $want"; exit 1; }
+done
+if printf '%s\n' "$out" | grep -F 'names owners for espec paths' >/dev/null; then
+  echo "expected no pass for CODEOWNERS with placeholder owners"; exit 1
+fi
+printf '/espec/ @acme/tech-leads\n' > .github/CODEOWNERS
+./espec/bin/espec doctor | grep -F '.github/CODEOWNERS names owners for espec paths' >/dev/null
+# A stand-in for the GitHub CLI answers for example/hub only, in the format of the --jq filter.
+mkdir -p "$WORK.bin"
+cat > "$WORK.bin/gh" <<'EOF'
+#!/usr/bin/env bash
+case "$1:$4" in
+  auth:*) exit 0 ;;
+  api:repos/example/hub/codeowners/errors)
+    echo '.github/CODEOWNERS on the default branch: Unknown owner on line 1: make sure the team @acme/tech-leads exists' ;;
+  *) exit 1 ;;
+esac
+EOF
+chmod +x "$WORK.bin/gh"
+git init -q -b main . && git remote add origin https://github.com/example/hub.git
+PATH="$WORK.bin:$PATH" ./espec/bin/espec doctor \
+  | grep -F 'GitHub finds an error in .github/CODEOWNERS on the default branch: Unknown owner on line 1' >/dev/null \
+  || { echo "expected doctor to report the errors GitHub finds in CODEOWNERS"; exit 1; }
+git remote set-url origin git@github.com:example/offline.git
+if PATH="$WORK.bin:$PATH" ./espec/bin/espec doctor | grep -F 'GitHub finds' >/dev/null; then
+  echo "expected doctor to say nothing about GitHub when the call fails"; exit 1
+fi
+rm -rf .git .github/CODEOWNERS CODEOWNERS "$WORK.bin"
 
 # A fresh change is a draft: only .espec.yaml is checked. Once it says defined, the placeholders
 # left from the template fail validation.

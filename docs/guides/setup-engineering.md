@@ -136,6 +136,11 @@ anyone can type it. Two GitHub settings make it mean what it says. Ask a reposit
 /.github/prompts/espec-*.prompt.md   @your-org/tech-leads
 ```
 
+   Replace `@your-org/tech-leads` with real teams or users that have write access to the repository.
+   GitHub treats a placeholder (`@your-org/...`, a `TODO` team, `<tech-leads>`) as an unknown owner and
+   requests no review from it, so the Approved line stays a claim. `espec doctor` warns on one and,
+   with the GitHub CLI signed in, reports the errors GitHub finds in the file.
+
 2. **Branch protection** (or a ruleset) on the default branch: require a pull request, require review
    from Code Owners, and require the `espec validate` check. Without "Require review from Code Owners"
    the CODEOWNERS file only suggests reviewers.
@@ -419,7 +424,8 @@ espec/bin/espec validate
 ```
 
 - `doctor` reports every file espec needs as present, and warns about what is still to fill in:
-  `project.md`, `config.yaml`, a CODEOWNERS file for the approvers.
+  `project.md`, `config.yaml`, a CODEOWNERS file whose espec owners are real teams rather than
+  placeholders, and any error GitHub reports in it.
 
 - Prints "Main specs: none yet" (or your specs) and `0 failures`.
 - `/espec-` shows eleven commands in Copilot Chat in agent mode, and in Claude Code or Copilot CLI.
@@ -443,6 +449,7 @@ espec/bin/espec validate
 | Codex, Cursor or Gemini CLI ignores the espec rules outside a command | No espec block in the root `AGENTS.md` or `GEMINI.md` (a project set up before v1.0.50) | Run `espec update` from the toolkit and commit the three root files |
 | `update` says `skipped` for `AGENTS.md`, `CLAUDE.md` or `GEMINI.md` | The file has `<!-- espec:start` without `<!-- espec:end` | Put the end marker back, or delete the start marker so the block is appended again |
 | `espec validate` fails on a fresh change | Template placeholders are still in `feature.md` | Expected. Fill the definition in, or keep the draft on a branch |
+| `doctor` warns that a CODEOWNERS owner is a placeholder, or that GitHub finds an unknown owner | The sample lines went in with `@your-org/...` or a `TODO` team, or the team has no write access | Name real teams or users with write access. GitHub requests no review from an unknown owner, so the Approved line is not binding until then |
 | The coding agent implemented an issue directly | `copilot-instructions.md` was replaced, or the issue body lacks the marker | Restore the rule; use the issue template so the marker is the first line |
 | A command ends with `Ticket: move BILL-142 to ...` and the ticket did not move | Moves are off, no tool reaches the ticket, or the ticket offers no transition to that column | Check `tickets.move` and the connection (step 7). When the board calls the column something else, write its name under `tickets.columns`. When the workflow has no such transition, add it or move the ticket by hand |
 | A command moved a ticket nobody wanted moved | Moves are on by default | Set `tickets.move: disabled`. To skip one column only, give it an empty name under `tickets.columns` |
