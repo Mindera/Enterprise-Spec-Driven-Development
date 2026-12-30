@@ -1137,4 +1137,104 @@ if prc --body-file "$EXTRA/body.md" >/dev/null; then no "expected the phrase ins
 printf '<!-- say why -->\nespec: no behaviour change, a rename\n' > "$EXTRA/body.md"
 prc --body-file "$EXTRA/body.md" >/dev/null || no "expected the phrase on its own line to count next to a comment"
 
+# === an odd title, depends_on as a list, a byte order mark, an uncommitted edit under update, a
+# === subfolder, HTML in a definition, repos in flow style
+newproj left
+# A title that holds a hash, a colon and quotes is written quoted and reads back whole.
+./espec/bin/espec new proj-1-odd --ticket PROJ-1 --title 'Fix #12: export "CSV"' >/dev/null
+grep -Fx 'title: "Fix #12: export \"CSV\""' espec/changes/proj-1-odd/.espec.yaml >/dev/null \
+  || no "expected new to quote a title that holds a hash, a colon and quotes"
+out=$(./espec/bin/espec metrics proj-1-odd 2>/dev/null || true)
+printf '%s\n' "$out" | grep -F '"title": "Fix #12: export \"CSV\"",' >/dev/null \
+  || no "expected a quoted title to read back whole"
+./espec/bin/espec new proj-2-plain --title 'Invoice CSV export' >/dev/null
+grep -Fx 'title: Invoice CSV export' espec/changes/proj-2-plain/.espec.yaml >/dev/null \
+  || no "expected a plain title to stay as it was typed"
+# depends_on written as a list, one change per line, is read like the one-line form.
+awk '/^depends_on:/ { print "depends_on:"; print "  - proj-1-odd"; print "  - proj-9-missing   # not there"; next } { print }' \
+  espec/changes/proj-2-plain/.espec.yaml > y.tmp && mv y.tmp espec/changes/proj-2-plain/.espec.yaml
+out=$(./espec/bin/espec validate proj-2-plain || true)
+printf '%s\n' "$out" | grep -F '.espec.yaml: depends on proj-1-odd' >/dev/null \
+  || no "expected validate to read depends_on written as a list"
+printf '%s\n' "$out" | grep -F "depends_on names 'proj-9-missing'" >/dev/null \
+  || no "expected validate to check every entry of a depends_on list"
+./espec/bin/espec list | grep -F 'needs proj-1-odd, proj-9-missing' >/dev/null \
+  || no "expected list to show a depends_on list"
+# A key that holds only a comment is empty, and a quoted value may be followed by a comment.
+awk '{ sub(/^ticket:.*/, "ticket:    # none yet"); sub(/^title:.*/, "title: \"Export: CSV\"   # the short name"); print }' \
+  espec/changes/proj-2-plain/.espec.yaml > y.tmp && mv y.tmp espec/changes/proj-2-plain/.espec.yaml
+./espec/bin/espec list | grep -E '^proj-2-plain +draft +- ' >/dev/null \
+  || no "expected a key that holds only a comment to read as empty"
+out=$(./espec/bin/espec metrics proj-2-plain 2>/dev/null || true)
+printf '%s\n' "$out" | grep -F '"title": "Export: CSV",' >/dev/null \
+  || no "expected a quoted value to be read without the comment after it"
+# A config.yaml that starts with a byte order mark keeps its first key.
+cp espec/config.yaml config.bak
+{ printf '\357\273\277ai:\n  allowed: [claude-code]\n'; awk '/^tickets:/ { on = 1 } on' config.bak; } > espec/config.yaml
+./espec/bin/espec doctor | grep -F 'ai.allowed: claude-code' >/dev/null \
+  || no "expected the first key of a config.yaml with a byte order mark to be read"
+cp config.bak espec/config.yaml
+# A definition may hold HTML and code: only what the template left is a placeholder.
+awk '{ sub(/^status: draft.*/, "status: defined"); print }' espec/changes/proj-1-odd/.espec.yaml > y.tmp \
+  && mv y.tmp espec/changes/proj-1-odd/.espec.yaml
+printf '%s\n' 'Press <kbd>Ctrl</kbd> to export.' 'One<br>two.' 'The `<title>` element.' \
+  '<details><summary>More</summary>text</details>' '```' 'curl <host>' '```' >> espec/changes/proj-1-odd/feature.md
+out=$(./espec/bin/espec validate proj-1-odd || true)
+for t in '<kbd>' '<br>' 'element' '<details>' 'curl'; do
+  if printf '%s\n' "$out" | grep -F 'feature.md: placeholder' | grep -F -- "$t" >/dev/null; then
+    no "expected validate not to read $t in a definition as a template placeholder"
+  fi
+done
+printf '%s\n' "$out" | grep -F 'feature.md: placeholder: line 2: # Feature: <title>' >/dev/null \
+  || no "expected a placeholder the template left still to fail"
+# From a subfolder, the project is the nearest folder above that holds espec/.
+mkdir -p src/deep
+(cd src/deep && ../../espec/bin/espec list | grep -F 'proj-1-odd' >/dev/null) \
+  || no "expected the CLI to find the project from a subfolder"
+(cd src/deep && ../../espec/bin/espec new proj-3-sub >/dev/null) && [ -d espec/changes/proj-3-sub ] \
+  || no "expected new, run in a subfolder, to create the change in the project"
+# A folder named espec that is no project (the toolkit cloned into a home folder) does not make the
+# folder above it one.
+mkdir -p "$EXTRA/home/espec/template" "$EXTRA/home/work"
+cli="$PWD/espec/bin/espec"
+if out=$(cd "$EXTRA/home/work" && "$cli" list 2>&1); then
+  no "expected a folder above that holds espec/ with no config.yaml not to count as the project"
+fi
+printf '%s\n' "$out" | grep -F 'error: . is not a espec project' >/dev/null \
+  || no "expected the error to name this folder when no project is above it"
+rm -rf "$EXTRA/home"
+# repos reads an entry written in flow style, on its own line or with the whole list on one line.
+SRC="$EXTRA/flow-src"
+git init -q -b main "$SRC"
+git -C "$SRC" -c user.name=smoke -c user.email=smoke@example.com commit -q --allow-empty -m init
+awk -v r="repos:\n  - {name: api, url: '$SRC', branch: main}   # the backend" \
+  '/^repos: \[\]/ { print r; next } { print }' config.bak > espec/config.yaml
+./espec/bin/espec repos | grep -F 'cloned     repos/api (main)' >/dev/null \
+  || no "expected repos to read an entry written in flow style"
+rm -rf repos
+awk -v r="repos: [{name: api, url: '$SRC'}, {name: web, url: '$SRC'}]" \
+  '/^repos: \[\]/ { print r; next } { print }' config.bak > espec/config.yaml
+out=$(./espec/bin/espec repos)
+printf '%s\n' "$out" | grep -F 'cloned     repos/web (main)' >/dev/null \
+  && printf '%s\n' "$out" | grep -F 'cloned     repos/api (main)' >/dev/null \
+  || no "expected repos to read a list of flow-style entries on one line"
+rm -rf repos "$SRC"
+cp config.bak espec/config.yaml && rm config.bak
+# update refuses to overwrite a managed file with an edit that is not committed, and writes nothing.
+git init -q -b main .
+g add -A
+g commit -q -m base
+echo 'A local edit.' >> espec/AGENTS.md
+if out=$("$ROOT/bin/espec" update . 2>&1); then no "expected update to refuse to overwrite an edit that is not committed"; fi
+printf '%s\n' "$out" | grep -F 'espec/AGENTS.md' >/dev/null || no "expected update to name the file it would overwrite"
+grep -Fx 'A local edit.' espec/AGENTS.md >/dev/null || no "expected update to leave the edit that is not committed"
+"$ROOT/bin/espec" update --force . | grep -F 'updated    espec/AGENTS.md' >/dev/null \
+  || no "expected update --force to overwrite it"
+if grep -Fx 'A local edit.' espec/AGENTS.md >/dev/null; then no "expected update --force to replace the file"; fi
+# A committed edit is in the history, so update replaces it as before.
+echo 'A committed edit.' >> espec/AGENTS.md
+g commit -q -am edit
+"$ROOT/bin/espec" update . | grep -F 'updated    espec/AGENTS.md' >/dev/null \
+  || no "expected update to replace a managed file whose edit is committed"
+
 echo "bash CLI smoke test passed"

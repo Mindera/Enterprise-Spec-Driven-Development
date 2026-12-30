@@ -1298,6 +1298,109 @@ try {
   Write-Text $body "<!-- say why -->`nespec: no behaviour change, a rename`n"
   Get-EspecOutput $cli ($check + @('--body-file', $body)) 'expected the phrase on its own line to count next to a comment' | Out-Null
 
+  # === an odd title, depends_on as a list, a byte order mark, an uncommitted edit under update, a
+  # === subfolder, HTML in a definition, repos in flow style
+  $P = Enter-Project 'left'
+  $cli = Join-Path $P 'espec/bin/espec.ps1'
+  $odd = Join-Path $P 'espec/changes/proj-1-odd'
+  $plain = Join-Path $P 'espec/changes/proj-2-plain/.espec.yaml'
+  # A title that holds a hash, a colon and quotes is written quoted and reads back whole.
+  Get-EspecOutput $cli @('new', 'proj-1-odd', '--ticket', 'PROJ-1', '--title', 'Fix #12: export "CSV"') 'new failed for a title that holds a hash, a colon and quotes' | Out-Null
+  if (@((Read-Text (Join-Path $odd '.espec.yaml')) -split "`r?`n") -cnotcontains 'title: "Fix #12: export \"CSV\""') {
+    throw 'expected new to quote a title that holds a hash, a colon and quotes'
+  }
+  Assert-Has (Invoke-Espec $cli @('metrics', 'proj-1-odd')).Out '"title": "Fix #12: export \"CSV\"",' 'expected a quoted title to read back whole'
+  Get-EspecOutput $cli @('new', 'proj-2-plain', '--title', 'Invoice CSV export') 'new failed for a plain title' | Out-Null
+  if (@((Read-Text $plain) -split "`r?`n") -cnotcontains 'title: Invoice CSV export') { throw 'expected a plain title to stay as it was typed' }
+  # depends_on written as a list, one change per line, is read like the one-line form.
+  Write-Text $plain (((Read-Text $plain) -replace "`r", '') -replace '(?m)^depends_on:.*$', "depends_on:`n  - proj-1-odd`n  - proj-9-missing   # not there")
+  $out = (Invoke-Espec $cli @('validate', 'proj-2-plain')).Out
+  Assert-Has $out '.espec.yaml: depends on proj-1-odd' 'expected validate to read depends_on written as a list'
+  Assert-Has $out "depends_on names 'proj-9-missing'" 'expected validate to check every entry of a depends_on list'
+  Assert-Has (Get-EspecOutput $cli @('list') 'list failed on a depends_on list') 'needs proj-1-odd, proj-9-missing' 'expected list to show a depends_on list'
+  # A key that holds only a comment is empty, and a quoted value may be followed by a comment.
+  $text = (Read-Text $plain) -replace '(?m)^ticket:.*$', 'ticket:    # none yet'
+  Write-Text $plain ($text -replace '(?m)^title:.*$', 'title: "Export: CSV"   # the short name')
+  $out = Get-EspecOutput $cli @('list') 'list failed on a key that holds only a comment'
+  if ($out -cnotmatch '(?m)^proj-2-plain +draft +- ') { throw "expected a key that holds only a comment to read as empty:`n$out" }
+  Assert-Has (Invoke-Espec $cli @('metrics', 'proj-2-plain')).Out '"title": "Export: CSV",' 'expected a quoted value to be read without the comment after it'
+  # A config.yaml that starts with a byte order mark keeps its first key.
+  $config = Join-Path $P 'espec/config.yaml'
+  $saved = (Read-Text $config) -replace "`r", ''
+  $rest = $saved.Substring($saved.IndexOf("`ntickets:") + 1)
+  [System.IO.File]::WriteAllText($config, "ai:`n  allowed: [claude-code]`n" + $rest, (New-Object System.Text.UTF8Encoding $true))
+  if ([System.IO.File]::ReadAllBytes($config)[0] -ne 0xEF) { throw 'expected the test to write a byte order mark' }
+  Assert-Has (Invoke-Espec $cli @('doctor')).Out 'ai.allowed: claude-code' 'expected the first key of a config.yaml with a byte order mark to be read'
+  Write-Text $config $saved
+  # A definition may hold HTML and code: only what the template left is a placeholder.
+  $meta = Join-Path $odd '.espec.yaml'
+  Write-Text $meta ((Read-Text $meta) -replace '(?m)^status: draft[^\r\n]*', 'status: defined')
+  $more = @('Press <kbd>Ctrl</kbd> to export.', 'One<br>two.', 'The `<title>` element.',
+    '<details><summary>More</summary>text</details>', '```', 'curl <host>', '```')
+  [System.IO.File]::AppendAllText((Join-Path $odd 'feature.md'), ($more -join "`n") + "`n")
+  $out = (Invoke-Espec $cli @('validate', 'proj-1-odd')).Out
+  $flagged = @($out -split "`n" | Where-Object { $_.Contains('feature.md: placeholder') })
+  foreach ($t in '<kbd>', '<br>', 'element', '<details>', 'curl') {
+    if (@($flagged | Where-Object { $_.Contains($t) }).Count -gt 0) { throw "expected validate not to read $t in a definition as a template placeholder:`n$out" }
+  }
+  Assert-Has $out 'feature.md: placeholder: line 2: # Feature: <title>' 'expected a placeholder the template left still to fail'
+  # From a subfolder, the project is the nearest folder above that holds espec/config.yaml.
+  $deep = Join-Path $P 'src/deep'
+  [System.IO.Directory]::CreateDirectory($deep) | Out-Null
+  Set-Location -LiteralPath $deep
+  Assert-Has (Get-EspecOutput $cli @('list') 'expected the CLI to find the project from a subfolder') 'proj-1-odd' 'expected list, run in a subfolder, to show the changes of the project'
+  Get-EspecOutput $cli @('new', 'proj-3-sub') 'expected new to run in a subfolder' | Out-Null
+  Set-Location -LiteralPath $P
+  if (-not (Test-Path -LiteralPath (Join-Path $P 'espec/changes/proj-3-sub') -PathType Container)) {
+    throw 'expected new, run in a subfolder, to create the change in the project'
+  }
+  # A folder named espec that is no project (the toolkit cloned into a home folder) does not make the
+  # folder above it one.
+  $homeDir = Join-Path $Extra 'home'
+  [System.IO.Directory]::CreateDirectory((Join-Path $homeDir 'espec/template')) | Out-Null
+  [System.IO.Directory]::CreateDirectory((Join-Path $homeDir 'work')) | Out-Null
+  Set-Location -LiteralPath (Join-Path $homeDir 'work')
+  $out = Get-EspecFailure $cli @('list') 'expected a folder above that holds espec/ with no config.yaml not to count as the project'
+  Set-Location -LiteralPath $P
+  Assert-Has $out 'error: . is not a espec project' 'expected the error to name this folder when no project is above it'
+  Remove-Item -Recurse -Force -LiteralPath $homeDir
+  # repos reads an entry written in flow style, on its own line or with the whole list on one line.
+  $src = Join-Path $Extra 'flow-src'
+  & git init -q -b main $src
+  if ($LASTEXITCODE -ne 0) { throw 'git init failed' }
+  Invoke-TestGit $src @('commit', '-q', '--allow-empty', '-m', 'init')
+  $flow = "repos:`n  - {name: api, url: '$src', branch: main}   # the backend"
+  Write-Text $config ($saved -replace '(?m)^repos: \[\]', $flow.Replace('$', '$$'))
+  $out = Get-EspecOutput $cli @('repos') 'repos failed on an entry written in flow style'
+  Assert-Has $out 'cloned     repos/api (main)' 'expected repos to read an entry written in flow style'
+  Remove-Item -Recurse -Force -LiteralPath (Join-Path $P 'repos')
+  $flow = "repos: [{name: api, url: '$src'}, {name: web, url: '$src'}]"
+  Write-Text $config ($saved -replace '(?m)^repos: \[\]', $flow.Replace('$', '$$'))
+  $out = Get-EspecOutput $cli @('repos') 'repos failed on a list of flow-style entries on one line'
+  foreach ($name in 'api', 'web') {
+    Assert-Has $out "cloned     repos/$name (main)" 'expected repos to read a list of flow-style entries on one line'
+  }
+  Remove-Item -Recurse -Force -LiteralPath (Join-Path $P 'repos'), $src
+  Write-Text $config $saved
+  # update refuses to overwrite a managed file with an edit that is not committed, and writes nothing.
+  & git init -q -b main $P
+  if ($LASTEXITCODE -ne 0) { throw 'git init failed' }
+  Invoke-TestGit $P @('add', '-A')
+  Invoke-TestGit $P @('commit', '-q', '-m', 'base')
+  $agents = Join-Path $P 'espec/AGENTS.md'
+  [System.IO.File]::AppendAllText($agents, "A local edit.`n")
+  $out = Get-EspecFailure $Toolkit @('update', $P) 'expected update to refuse to overwrite an edit that is not committed'
+  Assert-Has $out 'espec/AGENTS.md' 'expected update to name the file it would overwrite'
+  Assert-Has (Read-Text $agents) 'A local edit.' 'expected update to leave the edit that is not committed'
+  $out = Get-EspecOutput $Toolkit @('update', '--force', $P) 'update --force failed'
+  Assert-Has $out 'updated    espec/AGENTS.md' 'expected update --force to overwrite it'
+  Assert-Lacks (Read-Text $agents) 'A local edit.' 'expected update --force to replace the file'
+  # A committed edit is in the history, so update replaces it as before.
+  [System.IO.File]::AppendAllText($agents, "A committed edit.`n")
+  Invoke-TestGit $P @('commit', '-q', '-a', '-m', 'edit')
+  $out = Get-EspecOutput $Toolkit @('update', $P) 'update failed on a managed file whose edit is committed'
+  Assert-Has $out 'updated    espec/AGENTS.md' 'expected update to replace a managed file whose edit is committed'
+
   Write-Output 'PowerShell CLI smoke test passed'
 } catch {
   Write-Output "FAILED: $($_.Exception.Message)"

@@ -30,12 +30,15 @@ espec: spec-driven development helper (Enterprise Spec Driven Development)
 Usage: espec <command> [arguments]
 
   init [dir]                 Copy the espec template into a repository (never overwrites existing files)
-  update [dir]               Refresh the managed files: prompts, command wrappers, instructions, workflow, AGENTS.md,
+  update [--force] [dir]     Refresh the managed files: prompts, command wrappers, instructions, workflow, AGENTS.md,
                              espec/rules, templates, espec/bin, espec/LICENSE.md, espec/.toolkit-version and the espec block in
                              the root AGENTS.md, CLAUDE.md and GEMINI.md. Reports managed
                              files the toolkit no longer ships, and never deletes them. Reports the issue
-                             and pull request templates that differ from the toolkit, and never writes them
-                             (init and update run from the toolkit checkout; the other commands work from espec/bin in a project)
+                             and pull request templates that differ from the toolkit, and never writes them.
+                             Refuses, before it writes anything, to replace a managed file that holds a change
+                             git has not committed; --force replaces it
+                             (init and update run from the toolkit checkout; the other commands work from espec/bin
+                             in a project, or in any folder under it)
   new <name> [options] [dir] Start a change under espec/changes/<name>
                              (options: --ticket KEY, --title "Title", --kind feature|bug,
                              --lane small|urgent, --declared-by NAME for the urgent lane)
@@ -84,19 +87,85 @@ need_template() {
 }
 make_executable() { case "$1" in espec/bin/*) chmod +x "$2" ;; esac; }
 need_project() { [ -d "$1/espec" ] || die "$1 is not a espec project (no espec/ folder). Run: espec init $1"; }
+# default_dir: the project of a command that names no folder. This folder when it holds espec/. If
+# not, the nearest folder above it that holds espec/config.yaml: a folder that is only named espec
+# (the toolkit cloned into a home folder) is not a project. This folder when there is none, so the
+# command says what is missing. init and update never look above: they are given the folder.
+default_dir() {
+  local d=.. n=0
+  if [ -d espec ]; then echo .; return 0; fi
+  while [ "$n" -lt 64 ]; do
+    if [ -f "$d/espec/config.yaml" ]; then echo "$d"; return 0; fi
+    [ "$(CDPATH= cd -- "$d" 2>/dev/null && pwd -P)" != / ] || break
+    d="$d/.."; n=$((n + 1))
+  done
+  echo .
+}
 
-# yaml_value FILE KEY: top-level scalar value without trailing comment, empty when absent.
+# A file saved with a byte order mark: the mark is not part of the first line.
+BOM_AWK='NR == 1 && index($0, "\357\273\277") == 1 { $0 = substr($0, length("\357\273\277") + 1) }
+'
+
+# yaml_value FILE KEY: top-level scalar value without trailing comment, empty when absent. A value in
+# quotes is returned without them and with its escapes undone, and a " #" inside the quotes is text.
 yaml_value() {
   [ -f "$1" ] || return 0
-  awk -v k="$2" 'index($0, k ":") == 1 {
-    v = substr($0, length(k) + 2); sub(/[ \t]+#.*$/, "", v); gsub(/^[ \t]+|[ \t\r]+$/, "", v); print v; exit }' "$1"
+  awk -v k="$2" -v q="'" "$BOM_AWK"'index($0, k ":") == 1 {
+    rest = substr($0, length(k) + 2); v = rest; gsub(/^[ \t]+|[ \t\r]+$/, "", v)
+    c = substr(v, 1, 1); o = ""; closed = 0
+    if (c == "\"") {
+      for (i = 2; i <= length(v) && !closed; i++) {
+        c = substr(v, i, 1)
+        if (c == "\\" && i < length(v)) o = o substr(v, ++i, 1)
+        else if (c == "\"") closed = 1
+        else o = o c
+      }
+    } else if (c == q) {
+      for (i = 2; i <= length(v) && !closed; i++) {
+        c = substr(v, i, 1)
+        if (c != q) o = o c
+        else if (substr(v, i + 1, 1) == q) { o = o q; i++ }
+        else closed = 1
+      }
+    }
+    if (closed) { print o; exit }
+    v = rest; sub(/[ \t]+#.*$/, "", v); gsub(/^[ \t]+|[ \t\r]+$/, "", v); print v; exit }' "$1"
+}
+
+# yaml_list FILE KEY: the items of a top-level list, one per line, without comments or quotes. Reads
+# the one-line form ([a, b]) and a list with one "- item" per line under the key.
+yaml_list() {
+  [ -f "$1" ] || return 0
+  awk -v k="$2" -v q="'" "$BOM_AWK"'
+    function clean(v) { sub(/[ \t]+#.*$/, "", v); gsub(/^[ \t]+|[ \t\r]+$/, "", v); gsub("^[\"" q "]|[\"" q "]$", "", v); return v }
+    inkey {
+      if ($0 ~ /^[ \t]*(#|\r?$)/) next
+      if ($0 !~ /^[ \t]*-([ \t]|\r?$)/) exit
+      v = $0; sub(/^[ \t]*-[ \t]*/, "", v); v = clean(v); if (v != "") print v; next }
+    index($0, k ":") == 1 {
+      v = clean(substr($0, length(k) + 2))
+      if (v == "") { inkey = 1; next }
+      gsub(/^\[|\]$/, "", v); n = split(v, a, ","); for (i = 1; i <= n; i++) { x = clean(a[i]); if (x != "") print x }
+      exit }' "$1"
+}
+
+# yaml_scalar VALUE: VALUE as it is written after "key: ". A value that YAML, or yaml_value, would read
+# as something else (a comment after " #", a mapping after ": ", a leading quote, bracket or other
+# indicator) is written in double quotes with \ and " escaped. Any other value is written as it is.
+yaml_scalar() {
+  local v="$1"
+  case "$v" in
+    *" #"*|*": "*|*:|" "*|*" "|"- "*|[\"\'\[\]\{\}\#\&\*\!\|\>\%\@\`,?:]*)
+      v=${v//\\/\\\\}; v=${v//\"/\\\"}; printf '"%s"\n' "$v" ;;
+    *) printf '%s\n' "$v" ;;
+  esac
 }
 
 # config_value FILE SECTION KEY: a scalar one level under a top-level section of config.yaml, without
 # its trailing comment or quotes. Empty when absent.
 config_value() {
   [ -f "$1" ] || return 0
-  awk -v s="$2" -v k="$3" -v q="'" '
+  awk -v s="$2" -v k="$3" -v q="'" "$BOM_AWK"'
     { sub(/\r$/, "") }
     /^[^ \t#]/ { on = (index($0, s ":") == 1); next }
     on && $0 ~ ("^[ \t]+" k ":") {
@@ -110,7 +179,7 @@ config_value() {
 # (- a). Empty when absent or empty.
 config_list() {
   [ -f "$1" ] || return 0
-  awk -v s="$2" -v k="$3" -v q="'" '
+  awk -v s="$2" -v k="$3" -v q="'" "$BOM_AWK"'
     function clean(v) { sub(/[ \t]+#.*$/, "", v); gsub(/^[ \t]+|[ \t\r]+$/, "", v); gsub("^[\"" q "]|[\"" q "]$", "", v); return v }
     { sub(/\r$/, "") }
     /^[^ \t#]/ { on = (index($0, s ":") == 1); inkey = 0; next }
@@ -130,7 +199,7 @@ config_list() {
 # as a command or as command.key. A name under a key espec does not know is never used.
 unknown_columns() {
   [ -f "$1" ] || return 0
-  awk -v known=" feature-definition.draft feature-definition.waiting_for_analytics feature-definition.ready assess.started assess.further_discovery assess.ready tech-proposal.written implementation.started implementation.done archive.accepted archive.done " '
+  awk -v known=" feature-definition.draft feature-definition.waiting_for_analytics feature-definition.ready assess.started assess.further_discovery assess.ready tech-proposal.written implementation.started implementation.done archive.accepted archive.done " "$BOM_AWK"'
     { sub(/\r$/, "") }
     /^[^ \t#]/ { t = (index($0, "tickets:") == 1); c = 0; next }
     !t || /^[ \t]*(#|$)/ { next }
@@ -261,10 +330,41 @@ owned_files() {
   ) | sort
 }
 
+# uncommitted_managed DIR: the managed files update would replace that hold a change git has not
+# committed, one per line. Empty when DIR is not in a git repository that has a commit.
+uncommitted_managed() {
+  local dir="$1" changed rel
+  command -v git >/dev/null 2>&1 || return 0
+  changed=$(git -C "$dir" -c core.quotepath=false diff --name-only --relative HEAD -- \
+    .github/prompts .claude/commands .github/instructions .github/workflows espec 2>/dev/null) || return 0
+  [ -n "$changed" ] || return 0
+  managed_files | while IFS= read -r rel; do
+    [ -e "$dir/$rel" ] || continue
+    if cmp -s "$TEMPLATE_DIR/$rel" "$dir/$rel"; then continue; fi
+    if printf '%s\n' "$changed" | grep -Fx -- "$rel" >/dev/null; then echo "$rel"; fi
+  done
+  return 0
+}
+
 cmd_update() {
-  local dir="${1:-.}" rel
+  local dir="" force=0 rel arg dirty
+  for arg in "$@"; do
+    case "$arg" in
+      --force) force=1 ;;
+      -*) die "unknown option: $arg" ;;
+      *) dir="$arg" ;;
+    esac
+  done
+  dir="${dir:-.}"
   need_template update "$dir"
   need_project "$dir"
+  # A committed edit is in the history. One that is not would be gone for good: refuse before writing.
+  if [ "$force" -eq 0 ]; then
+    dirty=$(uncommitted_managed "$dir")
+    [ -z "$dirty" ] || die "update would overwrite changes that are not committed:
+$(printf '%s\n' "$dirty" | sed 's/^/  /')
+Commit them or discard them, or run update with --force. Nothing was written."
+  fi
   local from="unknown"
   [ ! -f "$dir/espec/.toolkit-version" ] || from="v$(tr -d '\r\n' < "$dir/espec/.toolkit-version")"
   echo "Updating managed espec files in $dir ($from -> v$(tr -d '\r\n' < "$TOOLKIT_ROOT/VERSION"))"
@@ -307,7 +407,7 @@ orphans() {
 }
 
 cmd_version() {
-  local dir="${1:-.}"
+  local dir="${1:-$HERE}"
   if [ -f "$dir/espec/.toolkit-version" ]; then
     echo "espec v$(tr -d '\r\n' < "$dir/espec/.toolkit-version") ($dir)"
   elif is_toolkit; then
@@ -320,7 +420,7 @@ cmd_version() {
 # ---------------------------------------------------------------- new / list
 
 cmd_new() {
-  local name="" ticket="" title="" kind="" lane="" declared="" dir="." today due change tpl line f
+  local name="" ticket="" title="" kind="" lane="" declared="" dir="$HERE" today due change tpl line f
   while [ $# -gt 0 ]; do
     case "$1" in
       --ticket) [ $# -ge 2 ] || die "--ticket needs a value"; ticket="$2"; shift 2 ;;
@@ -368,13 +468,13 @@ cmd_new() {
   fi
   while IFS= read -r line || [ -n "$line" ]; do
     case "$line" in
-      ticket:*)  [ -z "$ticket" ] || line="ticket: $ticket" ;;
-      title:*)   [ -z "$title" ] || line="title: $title" ;;
+      ticket:*)  [ -z "$ticket" ] || line="ticket: $(yaml_scalar "$ticket")" ;;
+      title:*)   [ -z "$title" ] || line="title: $(yaml_scalar "$title")" ;;
       kind:*)    [ -z "$kind" ] || line="kind: $kind" ;;
       lane:*)    [ -z "$lane" ] || line="lane: $lane" ;;
       status:*)  [ "$lane" != urgent ] || line="status: in-progress" ;;
       created:*) line="created: $today" ;;
-      "# declared_by:"*) [ "$lane" != urgent ] || line="declared_by: $declared" ;;
+      "# declared_by:"*) [ "$lane" != urgent ] || line="declared_by: $(yaml_scalar "$declared")" ;;
       "# catch_up_by:"*) [ "$lane" != urgent ] || line="catch_up_by: $due" ;;
     esac
     printf '%s\n' "$line"
@@ -382,7 +482,7 @@ cmd_new() {
   if [ "$lane" = urgent ]; then
     # A template from before the lanes has no such lines: add them.
     grep -q '^lane:' "$change/.espec.yaml" || echo "lane: urgent" >> "$change/.espec.yaml"
-    grep -q '^declared_by:' "$change/.espec.yaml" || echo "declared_by: $declared" >> "$change/.espec.yaml"
+    grep -q '^declared_by:' "$change/.espec.yaml" || echo "declared_by: $(yaml_scalar "$declared")" >> "$change/.espec.yaml"
     grep -q '^catch_up_by:' "$change/.espec.yaml" || echo "catch_up_by: $due" >> "$change/.espec.yaml"
   elif [ -n "$lane" ]; then
     grep -q '^lane:' "$change/.espec.yaml" || echo "lane: $lane" >> "$change/.espec.yaml"
@@ -411,7 +511,7 @@ cmd_new() {
 }
 
 cmd_list() {
-  local dir="${1:-.}" d name status ticket tasks lane deps r note first=1 n=0 archived=0
+  local dir="${1:-$HERE}" d name status ticket tasks lane deps r note first=1 n=0 archived=0
   need_project "$dir"
   printf '%-36s %-13s %-18s %-9s %s\n' NAME STATUS TICKET TASKS LANE
   for d in "$dir"/espec/changes/*/; do
@@ -423,7 +523,7 @@ cmd_list() {
     if [ -f "$d/tasks.md" ]; then tasks=$(task_counts "$d/tasks.md" | awk '{ print $1 "/" $2 }'); else tasks="no tasks"; fi
     lane=$(change_lane "$d")
     [ "$lane" != urgent ] || lane="urgent, paper due $(yaml_value "$d/.espec.yaml" catch_up_by)"
-    deps=$(yaml_value "$d/.espec.yaml" depends_on); deps=${deps#\[}; deps=${deps%\]}
+    deps=$(yaml_list "$d/.espec.yaml" depends_on | paste -sd, - | sed 's/,/, /g')
     [ -z "$deps" ] || lane="$lane; needs $deps"
     printf '%-36s %-13s %-18s %-9s %s\n' "$name" "${status:-?}" "${ticket:--}" "$tasks" "$lane"
     n=$((n + 1))
@@ -438,7 +538,7 @@ cmd_list() {
     r=$(yaml_value "$d/.espec.yaml" rollout)
     case "$r" in pending|partial|withdrawn) ;; *) continue ;; esac
     if [ "$first" -eq 1 ]; then echo; echo "Archived, not live for everyone yet:"; first=0; fi
-    note=$(yaml_value "$d/.espec.yaml" rollout_note); note=${note#\"}; note=${note%\"}
+    note=$(yaml_value "$d/.espec.yaml" rollout_note)
     printf '  %-44s %-10s %s\n' "$(basename "$d")" "$r" "$note"
   done
 }
@@ -451,7 +551,7 @@ AI_NAMES="github-copilot copilot-cli claude-code codex cursor gemini-cli windsur
 # doctor DIR: is the project set up? The files espec needs, the two files the team fills in, and the
 # pieces that make validation and approval binding. Only a missing file is a failure.
 cmd_doctor() {
-  local dir="${1:-.}" f p n=0 sys
+  local dir="${1:-$HERE}" f p n=0 sys
   need_project "$dir"
   echo "espec doctor: $dir"
   for f in espec/AGENTS.md espec/project.md espec/config.yaml espec/bin/espec espec/templates/feature.md \
@@ -613,12 +713,16 @@ section_has_content() {
 }
 marker_ok() { [ "$(head -n 1 "$1" | tr -d '\r')" = "$MARKER" ]; }
 forced_ok() { section "$1" "## Forced technical notes" | grep -F '⚠' >/dev/null; }
-placeholders() { awk '/<[A-Za-z][A-Za-z0-9 -]*>/ && !/^[ \t]*<!--/ { print "line " NR ": " $0 }' "$1"; }
-# placeholders_outside_code FILE: as placeholders, but fenced blocks and inline code are skipped.
-placeholders_outside_code() {
-  awk '/^[ \t]*```/ { fence = !fence; next } fence { next }
-       { l = $0; gsub(/`[^`]*`/, "", l) }
-       l ~ /<[A-Za-z][A-Za-z0-9 -]*>/ && l !~ /^[ \t]*<!--/ { print "line " NR ": " $0 }' "$1"
+# The HTML tags Markdown is written with. None of them is a placeholder of a template.
+HTML_TAGS='br|hr|wbr|kbd|sub|sup|details|summary|b|i|u|s|em|strong|code|pre|p|div|span|small|mark|del|ins|table|thead|tbody|tfoot|tr|td|th|caption|ul|ol|li|dl|dt|dd|blockquote|h[1-6]|var|samp|abbr|cite|q|center|figure|figcaption'
+# placeholders FILE: the lines that still hold a <placeholder> of a template. A code block, inline
+# code, a comment line and the HTML tags above are not placeholders.
+placeholders() {
+  awk -v tags="<($HTML_TAGS)>" "$FENCE_AWK"'
+    { l = $0 }
+    fenced(l) { next }
+    { gsub(/`[^`]*`/, "", l); gsub(tags, "", l) }
+    l ~ /<[A-Za-z][A-Za-z0-9 -]*>/ && l !~ /^[ \t]*<!--/ { print "line " NR ": " $0 }' "$1"
 }
 # feature_ids FILE: UC-n, EC-n and AC-n headings of a feature.md, each once, in order.
 feature_ids() { sed -n 's/^### \([UEA]C-[0-9][0-9]*\).*/\1/p' "$1" | awk '!s[$0]++'; }
@@ -751,7 +855,7 @@ validate_tech_proposal() {
     done
     [ "$n" -eq 0 ] || [ "$FAILS" -ne "$before" ] || ok "tech-proposal.md: every FT-n is Accepted, or Overridden with a reason, in the review"
   fi
-  left=$(placeholders_outside_code "$f")
+  left=$(placeholders "$f")
   if [ -z "$left" ]; then ok "tech-proposal.md: no template placeholders left"; else fail_each "tech-proposal.md: placeholder" "$left"; fi
 }
 
@@ -853,11 +957,12 @@ validate_meta() {
   validate_depends "$1"
 }
 
-# depends_on: [a, b] names the changes this one builds on. Each must exist, active or archived.
+# depends_on names the changes this one builds on, as [a, b] or as a list with one per line. Each must
+# exist, active or archived.
 validate_depends() {
   local f="$1/.espec.yaml" changes self raw name d found
   changes=$(dirname "$1"); self=$(basename "$1")
-  raw=$(yaml_value "$f" depends_on); raw=${raw#\[}; raw=${raw%\]}
+  raw=$(yaml_list "$f" depends_on)
   [ -n "$raw" ] || return 0
   while IFS= read -r name; do
     [ -n "$name" ] || continue
@@ -868,7 +973,7 @@ validate_depends() {
     if [ "$found" -eq 1 ]; then ok ".espec.yaml: depends on $name"
     else bad ".espec.yaml: depends_on names '$name', which is neither an active nor an archived change"; fi
   done <<EOF
-$(printf '%s\n' "$raw" | tr ',' '\n' | sed "s/^[[:space:]\"']*//; s/[[:space:]\"']*\$//")
+$raw
 EOF
 }
 
@@ -1028,7 +1133,7 @@ EOF
 }
 
 cmd_stamp() {
-  local name="" dir="." rebase=0 c specs spec cap main label entries sec n stamp target h map mapfile refused=0
+  local name="" dir="$HERE" rebase=0 c specs spec cap main label entries sec n stamp target h map mapfile refused=0
   while [ $# -gt 0 ]; do
     case "$1" in
       --rebase) rebase=1; shift ;;
@@ -1132,7 +1237,7 @@ EOF
 }
 
 cmd_validate() {
-  local name="" dir="." c
+  local name="" dir="$HERE" c
   if [ $# -ge 2 ]; then name="$1"; dir="$2"
   elif [ $# -eq 1 ]; then if [ -d "$1/espec" ]; then dir="$1"; else name="$1"; fi
   fi
@@ -1295,7 +1400,7 @@ find_change() {
 }
 
 cmd_metrics() {
-  local name="" dir="." c f m p
+  local name="" dir="$HERE" c f m p
   if [ $# -ge 2 ]; then name="$1"; dir="$2"; elif [ $# -eq 1 ]; then name="$1"; fi
   [ -n "$name" ] || die "usage: espec metrics <change-name> [dir]"
   need_project "$dir"
@@ -1303,7 +1408,7 @@ cmd_metrics() {
   [ -n "$c" ] || die "change not found: $name (looked in espec/changes and espec/changes/archive)"
   f="$c/feature.md"; m="$c/.espec.yaml"
   [ -f "$f" ] || die "$c has no feature.md"
-  unq() { local v; v=$(yaml_value "$m" "$1"); v=${v#\"}; echo "${v%\"}"; }
+  unq() { yaml_value "$m" "$1"; }
   awk -v mode=json -v change="$(basename "$c")" -v ticket="$(unq ticket)" -v title="$(unq title)" \
     -v status="$(unq status)" -v released="$(unq released)" -v due="$(unq metrics_review_due)" \
     -v reviewed="$(unq metrics_reviewed)" -v outcome="$(unq metrics_outcome)" -v flag="$(flag_required "$f")" \
@@ -1315,31 +1420,43 @@ cmd_metrics() {
 # ---------------------------------------------------------------- repos (spec hub, related repositories)
 
 # config_repos FILE [KEY]: prints "name|url|branch" for each entry of the top-level KEY: list
-# (repos by default).
+# (repos by default). An entry is a block (- name: a, then url: on its own line) or is written in flow
+# style ({name: a, url: b}), and the whole list may be on the line of the key.
 config_repos() {
   [ -f "$1" ] || return 0
-  awk -v q="'" -v key="${2:-repos}" '
+  awk -v q="'" -v key="${2:-repos}" "$BOM_AWK"'
     function clean(v) {
       sub(/[ \t]+#.*$/, "", v); gsub(/^[ \t]+|[ \t\r]+$/, "", v)
       gsub("^[\"" q "]|[\"" q "]$", "", v); return v
     }
     function flush() { if (name != "" || url != "") print name "|" url "|" branch; name = url = branch = "" }
-    { sub(/\r$/, "") }
-    $0 ~ "^" key ":" { inside = 1; next }
-    inside && /^[^ \t#-]/ { flush(); inside = 0 }
-    !inside || /^[ \t]*#/ || /^[ \t\r]*$/ { next }
-    /^[ \t]*- / { flush(); sub(/^[ \t]*- /, "") }
-    {
-      k = $0; sub(/^[ \t]+/, "", k)
+    function field(k) {
+      sub(/^[ \t]+/, "", k)
       if (k ~ /^name:/) name = clean(substr(k, 6))
       else if (k ~ /^url:/) url = clean(substr(k, 5))
       else if (k ~ /^branch:/) branch = clean(substr(k, 8))
     }
+    # flow(s): an entry written on one line, {name: a, url: b}.
+    function flow(s,   n, a, i) {
+      sub(/[ \t]+#.*$/, "", s); gsub(/^[ \t]*[{]|[}][ \t]*$/, "", s)
+      n = split(s, a, ","); for (i = 1; i <= n; i++) field(a[i])
+    }
+    { sub(/\r$/, "") }
+    $0 ~ "^" key ":" {
+      inside = 1; v = substr($0, length(key) + 2)
+      # The whole list on one line: [{name: a, url: b}, {name: c, url: d}].
+      n = split(v, e, "}"); for (i = 1; i < n; i++) { x = e[i]; sub(/^[^{]*[{]/, "", x); flow(x); flush() }
+      next }
+    inside && /^[^ \t#-]/ { flush(); inside = 0 }
+    !inside || /^[ \t]*#/ || /^[ \t\r]*$/ { next }
+    /^[ \t]*- / { flush(); sub(/^[ \t]*- /, "") }
+    /^[ \t]*[{]/ { flow($0); next }
+    { field($0) }
     END { flush() }' "$1"
 }
 
 cmd_repos() {
-  local pull=1 dir="." arg entries name url branch dest current failed=0 seen=" "
+  local pull=1 dir="$HERE" arg entries name url branch dest current failed=0 seen=" "
   for arg in "$@"; do
     case "$arg" in
       --no-pull) pull=0 ;;
@@ -1536,7 +1653,7 @@ sync_plan() {
 }
 
 cmd_sync() {
-  local name="" dir="." dry=0 c specs spec cap label entries sec n stamp work i=0 j out synced counts
+  local name="" dir="$HERE" dry=0 c specs spec cap label entries sec n stamp work i=0 j out synced counts
   while [ $# -gt 0 ]; do
     case "$1" in
       --dry-run) dry=1; shift ;;
@@ -1706,7 +1823,7 @@ END {
 }'
 
 cmd_health() {
-  local dir="." since="" why="" d name moves today last
+  local dir="$HERE" since="" why="" d name moves today last
   while [ $# -gt 0 ]; do
     case "$1" in
       --since) [ $# -ge 2 ] || die "--since needs a date"; since="$2"; shift 2 ;;
@@ -1841,7 +1958,7 @@ END {
 normalised() { case "$1" in /*) LC_ALL=C awk "$NORM_AWK" "$1" ;; *) LC_ALL=C awk "$NORM_AWK" "./$1" ;; esac; }
 
 cmd_ticket_diff() {
-  local name="" file="" dir="." record=0 c f a b ha hb rec work nt nf t
+  local name="" file="" dir="$HERE" record=0 c f a b ha hb rec work nt nf t
   while [ $# -gt 0 ]; do
     case "$1" in
       --record) record=1; shift ;;
@@ -1922,7 +2039,7 @@ says_no_change() {
 }
 
 cmd_pr_check() {
-  local base="" body="" dir="." changed added_deleted added_modified mode code msg
+  local base="" body="" dir="$HERE" changed added_deleted added_modified mode code msg
   while [ $# -gt 0 ]; do
     case "$1" in
       --base) [ $# -ge 2 ] || die "--base needs a value"; base="$2"; shift 2 ;;
@@ -1986,6 +2103,7 @@ cmd_pr_check() {
 
 cmd="${1:-help}"
 [ $# -eq 0 ] || shift
+HERE=$(default_dir)
 case "$cmd" in
   init)     cmd_init "$@" ;;
   update)   cmd_update "$@" ;;

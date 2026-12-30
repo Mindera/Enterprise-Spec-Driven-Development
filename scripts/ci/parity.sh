@@ -15,11 +15,11 @@ ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 
 if [ -n "${PARITY_OTHER:-}" ]; then
   other_toolkit() { $PARITY_OTHER "$ROOT/bin/espec" "$@"; }
-  other_cli() { $PARITY_OTHER espec/bin/espec "$@"; }
+  other_cli() { $PARITY_OTHER "${UP:-}espec/bin/espec" "$@"; }
   OTHER_NAME="$PARITY_OTHER"
 elif command -v pwsh >/dev/null 2>&1; then
   other_toolkit() { pwsh -NoProfile -File "$ROOT/bin/espec.ps1" "$@"; }
-  other_cli() { pwsh -NoProfile -File espec/bin/espec.ps1 "$@"; }
+  other_cli() { pwsh -NoProfile -File "${UP:-}espec/bin/espec.ps1" "$@"; }
   OTHER_NAME=PowerShell
 else
   echo "parity: pwsh is not installed, so the two CLIs were not compared"
@@ -61,6 +61,16 @@ step() {
   (cd "$B" && other_cli "$@") > "$WORK/b.raw" 2>&1; code=$?
   { clean b < "$WORK/b.raw"; echo "exit $code"; } > "$WORK/b.out"
   report "espec $label"
+}
+
+# step_in FOLDER LABEL ARGS...: as step, run in a folder one level under the project.
+step_in() {
+  local sub="$1" label="$2" code; shift 2
+  (cd "$A/$sub" && bash ../espec/bin/espec "$@") > "$WORK/a.raw" 2>&1; code=$?
+  { clean a < "$WORK/a.raw"; echo "exit $code"; } > "$WORK/a.out"
+  (cd "$B/$sub" && UP=../ other_cli "$@") > "$WORK/b.raw" 2>&1; code=$?
+  { clean b < "$WORK/b.raw"; echo "exit $code"; } > "$WORK/b.out"
+  report "espec $label, in $sub/"
 }
 
 # toolkit LABEL COMMAND: run init or update from the toolkit on both projects and compare.
@@ -234,9 +244,55 @@ printf '<!--\nWhen nothing changes for users, write:\nespec: no behaviour change
 step "pr-check, names that are not ASCII" pr-check --base HEAD~1
 step "pr-check, the phrase inside a comment" pr-check --base HEAD~1 --body-file "$WORK/body-comment.md"
 
+# A title and a name YAML would misread, depends_on as a list, a key that holds only a comment, HTML
+# and code in a definition, and commands run in a folder under the project.
+step "new, a title that needs quotes" new proj-50-odd --ticket PROJ-50 --title "Fix #12: the export"
+step "new, a name that needs quotes" new proj-51-urgent --lane urgent --declared-by "Ana O'Neil: CTO"
+for p in "$A" "$B"; do
+  m="$p/espec/changes/proj-50-odd"
+  awk '/^depends_on:/ { print "depends_on:"; print "  - proj-9-parity"; print "  - proj-99-missing   # not there"; next }
+       /^status:/ { print "status: defined"; next }
+       /^kind:/ { print "kind:    # only a comment"; next } { print }' "$m/.espec.yaml" > "$WORK/y.tmp" && mv "$WORK/y.tmp" "$m/.espec.yaml"
+  printf '%s\n' 'Press <kbd>Ctrl</kbd> to export.' 'One<br>two.' 'The `<title>` element.' \
+    '<details><summary>More</summary>text</details>' '```' 'curl <host>' '```' >> "$m/feature.md"
+done
+step "validate, a depends_on list and HTML in a definition" validate proj-50-odd
+step "list, a depends_on list" list
+step "metrics, a title that needs quotes" metrics proj-50-odd
+step_in src "list" list
+step_in src "new" new proj-52-sub
+step_in src "validate" validate proj-52-sub
+files "commands run in a folder under the project"
+
+# repos written in flow style: an entry on its own line, then the whole list on one line.
+git init -q -b main "$WORK/source"
+git -C "$WORK/source" -c user.name=espec -c user.email=espec@example.invalid commit -q --allow-empty -m init
+for p in "$A" "$B"; do
+  cp "$p/espec/config.yaml" "$p/config.bak"
+  awk -v r="repos:\n  - {name: api, url: '$WORK/source', branch: main}   # the backend" \
+    '/^repos: \[\]/ { print r; next } { print }' "$p/config.bak" > "$p/espec/config.yaml"
+done
+step "repos, an entry in flow style" repos
+for p in "$A" "$B"; do
+  rm -rf "$p/repos"
+  awk -v r="repos: [{name: api, url: '$WORK/source'}, {name: web, url: '$WORK/source'}]" \
+    '/^repos: \[\]/ { print r; next } { print }' "$p/config.bak" > "$p/espec/config.yaml"
+done
+step "repos, a list in flow style on one line" repos
+for p in "$A" "$B"; do rm -rf "$p/repos"; mv "$p/config.bak" "$p/espec/config.yaml"; done
+files "repos in flow style"
+
 toolkit "update" update
 toolkit "update a second time" update
 files "update"
+# update refuses, before it writes anything, to replace a managed file that holds an edit git has
+# not committed.
+both commit "before the edit that is not committed"
+for p in "$A" "$B"; do echo "A local edit." >> "$p/espec/AGENTS.md"; done
+toolkit "update, an edit that is not committed" update
+files "update that refused"
+toolkit "update --force" update --force
+files "update --force"
 toolkit "init on a project that exists" init
 step "help" help
 step "a command that does not exist" frobnicate
