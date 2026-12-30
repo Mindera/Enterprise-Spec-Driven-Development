@@ -548,6 +548,40 @@ cmd_list() {
 # The assistant names ai.allowed in config.yaml accepts (espec/AGENTS.md, "Allowed AI assistants").
 AI_NAMES="github-copilot copilot-cli claude-code codex cursor gemini-cli windsurf rovo m365-copilot gemini chatgpt claude"
 
+# codeowners_problems FILE: what keeps the CODEOWNERS entries for espec paths from requesting a review,
+# one line each: an owner that is a placeholder (TODO, TBD, FIXME, <...>, your-org), which GitHub
+# reports as an unknown owner, or an espec path with no owner. Prints "no espec paths" alone when no
+# entry is for an espec path.
+codeowners_problems() {
+  awk '
+    { sub(/\r$/, ""); sub(/^[ \t]+/, "") }
+    /^(#|$)/ { next }
+    { sub(/[ \t]+#.*$/, ""); n = split($0, w, /[ \t]+/) }
+    w[1] !~ /espec/ { next }
+    { found = 1 }
+    n < 2 { print "line " NR ": " w[1] " has no owner: name the tech proposal approvers"; next }
+    { for (i = 2; i <= n; i++) if (w[i] ~ /TODO|TBD|FIXME|your-org|[<>]/)
+        print "line " NR ": " w[i] " is a placeholder, not a team or user. GitHub requests no review from it, so the Approved line of a tech proposal is not binding: name the real approvers" }
+    END { if (!found) print "no espec paths" }' "$1"
+}
+
+# codeowners_github DIR: the errors GitHub reports in the CODEOWNERS file of the default branch, one
+# per line, read with the GitHub CLI. Returns 1, printing nothing, when gh is not installed or not signed
+# in to the host of origin, origin is not a GitHub repository, or the call fails (offline).
+codeowners_github() {
+  local url host slug
+  command -v gh >/dev/null 2>&1 || return 1
+  url=$(git -C "$1" remote get-url origin 2>/dev/null) || return 1
+  url=${url%/}; url=${url%.git}
+  # https://host/owner/repo, ssh://git@host:port/owner/repo or git@host:owner/repo
+  host=$(printf '%s\n' "$url" | sed -nE 's#^[a-z+]+://([^@/]+@)?([^/:]+)(:[0-9]+)?/[^/]+/[^/]+$#\2#p; s#^[^@/:]+@([^/:]+):[^/]+/[^/]+$#\1#p')
+  slug=$(printf '%s\n' "$url" | sed -nE 's#^[a-z+]+://([^@/]+@)?[^/:]+(:[0-9]+)?/([^/]+/[^/]+)$#\3#p; s#^[^@/:]+@[^/:]+:([^/]+/[^/]+)$#\1#p')
+  [ -n "$host" ] && [ -n "$slug" ] || return 1
+  gh auth status --hostname "$host" >/dev/null 2>&1 || return 1
+  gh api --hostname "$host" "repos/$slug/codeowners/errors" \
+    --jq '.errors[] | "\(.path) on the default branch: \(.message | split("\n") | .[0])"' 2>/dev/null
+}
+
 # doctor DIR: is the project set up? The files espec needs, the two files the team fills in, and the
 # pieces that make validation and approval binding. Only a missing file is a failure.
 cmd_doctor() {
@@ -677,11 +711,28 @@ EOF
       *) warn "security.tool in espec/config.yaml is '$sys': use mobile-security-assessment or none" ;;
     esac
   fi
+  # GitHub reads the first of these it finds.
   f=""
-  for p in CODEOWNERS .github/CODEOWNERS docs/CODEOWNERS; do [ ! -f "$dir/$p" ] || f="$p"; done
+  for p in .github/CODEOWNERS CODEOWNERS docs/CODEOWNERS; do [ -n "$f" ] || [ ! -f "$dir/$p" ] || f="$p"; done
   if [ -z "$f" ]; then warn "no CODEOWNERS file: nothing makes the Approved line of a tech proposal binding"
-  elif grep -q 'espec' "$dir/$f"; then ok "$f names owners for espec paths"
-  else warn "$f names no owner for espec paths: add the tech proposal approvers"; fi
+  else
+    p=$(codeowners_problems "$dir/$f")
+    case "$p" in
+      "") ok "$f names owners for espec paths" ;;
+      "no espec paths") warn "$f names no owner for espec paths: add the tech proposal approvers" ;;
+      *) while IFS= read -r sys; do warn "$f $sys"; done <<EOF
+$p
+EOF
+      ;;
+    esac
+    if p=$(codeowners_github "$dir"); then
+      if [ -z "$p" ]; then ok "GitHub finds no error in the CODEOWNERS file of the default branch"
+      else while IFS= read -r sys; do warn "GitHub finds an error in $sys"; done <<EOF
+$p
+EOF
+      fi
+    fi
+  fi
   echo
   echo "$CHECKS checks, $FAILS failures"
   [ "$FAILS" -eq 0 ] || exit 1

@@ -28,22 +28,28 @@ optionally followed by the change name. Steps 1 to 5 below say what differs.
 1. **Check the tool.** `review.tool` in `config.yaml` must be `diffcompass`. When it is `none`, say so,
    point to the manual path in **Reviewing the code** (read `pull-request.md`, then follow
    **How to review**: entry points, the core, then tests) and stop. Run `diffcompass doctor`.
-   - The command is missing: [DiffCompass](https://github.com/Mindera/diffcompass) is not installed.
-     Show the two install commands for this machine, offer to run them and wait for the answer.
-     `<release>` is `download/<review.version>` when `review.version` in `config.yaml` names a
-     release, and `latest/download` when it is empty:
-     - macOS and Linux: `curl -fsSL https://github.com/Mindera/diffcompass/releases/<release>/install.sh -o <temp folder>/diffcompass-install.sh`,
-       then `bash <temp folder>/diffcompass-install.sh`, with `--version <review.version>` when it is set
-     - Windows (PowerShell): `irm https://github.com/Mindera/diffcompass/releases/<release>/install.ps1 -OutFile $env:TEMP\diffcompass-install.ps1`,
-       then `& $env:TEMP\diffcompass-install.ps1`, with `-Version <review.version>` when it is set
+   - The command is missing: DiffCompass is not installed. Offer to install it from a named release,
+     with an installer the reviewer can read before it runs. Never pipe a download into a shell.
+     1. Name the release: `review.version` in `config.yaml` when it names one. When it is empty, the
+        tag of the latest [DiffCompass](https://github.com/Mindera/diffcompass) release, such as
+        `v2.8.1`, from `gh release view --repo Mindera/diffcompass --json tagName --jq .tagName` or
+        the page `https://github.com/Mindera/diffcompass/releases/latest` redirects to.
+     2. Download that release's installer to a new temporary file. This runs nothing:
+        - macOS and Linux: `f=$(mktemp) && curl -fsSL -o "$f" https://github.com/Mindera/diffcompass/releases/download/<tag>/install.sh && echo "$f"`
+        - Windows (PowerShell): `$f = "$env:TEMP\diffcompass-install-<tag>.ps1"; Invoke-WebRequest -UseBasicParsing -OutFile $f https://github.com/Mindera/diffcompass/releases/download/<tag>/install.ps1; $f`
+     3. Tell the reviewer the tag and the file's full path, so they can read it, and the command that
+        runs it. Pinned to the tag, the installer downloads that release only and checks it against the
+        release's `checksums.txt`:
+        - macOS and Linux: `bash <file> --version <tag>`
+        - Windows (PowerShell): `powershell -NoProfile -ExecutionPolicy Bypass -File <file> -Version <tag>`
 
-     The script is saved before it runs, so the reviewer can read it: say where it is. Never pipe a
-     download into a shell.
-   - On a yes: download it, run it, run `diffcompass doctor` again and carry on with the review. When the command
-     is still not found, it is not on the PATH yet. On macOS and Linux, call it as
+     Offer to run it and wait for the answer. When the download fails, say so, point to the manual
+     path and stop.
+   - On a yes: run that command, run `diffcompass doctor` again and carry on with the review. When the
+     command is still not found, it is not on the PATH yet. On macOS and Linux, call it as
      `~/.local/bin/diffcompass` for this review and tell the reviewer to add `~/.local/bin` to the
      PATH. On Windows, ask the reviewer to open a new terminal and run `/espec:review` again, and stop.
-   - On a no, or when you cannot run commands: leave the command with the reviewer, point to the
+   - On a no, or when you cannot run commands: leave the three steps with the reviewer, point to the
      manual path and stop.
    - The doctor fails: show its output, point to DiffCompass for the fix and stop.
 
@@ -112,8 +118,9 @@ optionally followed by the change name. Steps 1 to 5 below say what differs.
 
 - Read-only. Do not edit code, tests, the change folder, `.diffcompass.json` or the pull request. Fixes
   go back to the author through `/espec:implementation`.
-- Install DiffCompass only on the reviewer's yes to the offer in step 1, with the command shown there.
-  Install or update nothing else.
+- Install DiffCompass only on the reviewer's yes to the offer in step 1, with the downloaded installer
+  of the named release, run with that tag. Never pipe a script from the network into a shell
+  (`curl ... | bash`, `irm ... | iex`). Install or update nothing else.
 - Do not approve, request changes or comment on the pull request. The reviewer decides, in the pull
   request.
 - Do not review the diff yourself in the chat instead of the tour. When the tour cannot start, say why

@@ -7,11 +7,43 @@ bumps to (see [AGENTS.md](AGENTS.md)). When a version is merged to `main`, the r
 To move a project to a version, check it out in the toolkit clone and run `espec update`:
 
 ```bash
-git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.55
+git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.56
 ~/espec/bin/espec update /path/to/your/repo
 ```
 
 Entries marked **Action** need something done in projects that update.
+
+## v1.0.56 (2026-12-30)
+
+- **`/espec:review` installs DiffCompass from a release it names.** v1.0.54 stopped piping the
+  installer into a shell and added `review.version`, but with no version pinned it still downloaded
+  whatever `latest` pointed at when it ran. The command now names a release tag first
+  (`review.version`, or the tag of the latest release), downloads that release's `install.sh`
+  (`install.ps1` on Windows) to a temporary file and says where it is, so the reviewer can read it
+  before anything runs. Only on a yes does it run that file with `--version <tag>` (`-Version <tag>`
+  on Windows), which installs that release only and checks it against the release's `checksums.txt`.
+  The PATH and `diffcompass doctor` follow-ups are unchanged. The engineering setup shows the same
+  install by hand, and the guides that sent people to the one-line install of the DiffCompass README
+  now point to it.
+  **Action:** run `espec update`.
+- **`espec doctor` catches a CODEOWNERS file that requests no review.** Doctor passed any CODEOWNERS
+  file that mentioned espec, even when every owner was a placeholder such as
+  `@org/TODO-spec-maintainers`. GitHub reports such an owner as unknown and requests no code owner
+  review, so the Approved line of a tech proposal is not binding. Doctor now warns on each placeholder
+  owner (`TODO`, `TBD`, `FIXME`, `<...>`, `your-org`) and on an espec path with no owner, and passes
+  only when every espec entry names real owners. When the GitHub CLI is installed and signed in and
+  `origin` is a GitHub repository, it also reports each error GitHub finds in the CODEOWNERS file of
+  the default branch (`gh api repos/{owner}/{repo}/codeowners/errors`), such as an unknown owner or a
+  team without write access; offline or without `gh` it skips that part quietly. With several
+  CODEOWNERS files it now reads the one GitHub uses: `.github/`, then the root, then `docs/`. Bash and
+  PowerShell.
+  **Action:** run `espec update`, then `espec/bin/espec doctor`, and replace any owner it names with a
+  real team or user that has write access.
+- **The eval fixture asks for a patched `i18next`.** The sample project the prompt evaluations run
+  on (`scripts/evals/fixtures/ledgerly/web/package.json`) asked for `i18next` 23, which GitHub
+  reports as vulnerable (GHSA-6jcc-5g8w-32mx, fixed in 26.3.4). It now asks for `^26.3.4`, and for
+  the `react-i18next` 17 that goes with it. Nothing a project gets from `espec init` or
+  `espec update` changes.
 
 ## v1.0.55 (2026-12-30)
 

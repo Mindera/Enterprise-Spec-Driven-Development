@@ -216,8 +216,9 @@ archived.
 
 Run `espec/bin/espec doctor`. It checks that the files espec needs are there, that every command has
 its wrapper, that the validate workflow is in place, that `project.md` and `config.yaml` are filled
-in, and that a CODEOWNERS file names the approvers. After an update, `espec update` also reports
-files the toolkit no longer ships as orphaned, so you can remove them.
+in, and that a CODEOWNERS file names real approvers for the espec paths, not placeholders. With the
+GitHub CLI signed in it also reports the errors GitHub finds in that file. After an update,
+`espec update` also reports files the toolkit no longer ships as orphaned, so you can remove them.
 
 ## Two changes edit the same requirement at the same time?
 

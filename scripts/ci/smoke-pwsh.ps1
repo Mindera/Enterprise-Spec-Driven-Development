@@ -149,6 +149,43 @@ try {
     if ($LASTEXITCODE -eq 0) { throw 'expected doctor to fail on a missing template' }
     Move-Item -LiteralPath $tasksAway -Destination $tasksTemplate
 
+    # CODEOWNERS: GitHub reads .github/CODEOWNERS first. A placeholder owner, or an espec path with no
+    # owner, requests no review, so doctor names it. With the GitHub CLI signed in and origin on GitHub,
+    # doctor also reports the errors GitHub finds in the file; when the call fails it says nothing more.
+    $codeowners = Join-Path $Work '.github/CODEOWNERS'
+    [System.IO.File]::WriteAllText((Join-Path $Work 'CODEOWNERS'), "/espec/ @acme/root-owners`n")
+    [System.IO.File]::WriteAllText($codeowners, "/espec/changes/**/tech-proposal.md @acme/TODO-spec-maintainers   # tech leads`n/espec/specs/ <tech-leads> @acme/architects`n/espec/AGENTS.md`n")
+    $out = (& $cli doctor) -join "`n"
+    foreach ($want in '.github/CODEOWNERS line 1: @acme/TODO-spec-maintainers is a placeholder', '.github/CODEOWNERS line 2: <tech-leads> is a placeholder', '.github/CODEOWNERS line 3: /espec/AGENTS.md has no owner') {
+      if (-not $out.Contains($want)) { throw "expected doctor to report: $want`n$out" }
+    }
+    if ($out.Contains('names owners for espec paths')) { throw "expected no pass for CODEOWNERS with placeholder owners:`n$out" }
+    [System.IO.File]::WriteAllText($codeowners, "/espec/ @acme/tech-leads`n")
+    if (-not ((& $cli doctor) -join "`n").Contains('.github/CODEOWNERS names owners for espec paths')) { throw 'doctor did not accept real owners in CODEOWNERS' }
+    # A stand-in for the GitHub CLI answers for example/hub only, with the JSON the API returns.
+    $stubDir = "$Work.bin"
+    New-Item -ItemType Directory -Force -Path $stubDir | Out-Null
+    [System.IO.File]::WriteAllText((Join-Path $stubDir 'gh.ps1'), @'
+if ($args[0] -eq 'auth') { exit 0 }
+if ($args[0] -eq 'api' -and $args[3] -eq 'repos/example/hub/codeowners/errors') {
+  Write-Output '{"errors":[{"line":1,"kind":"Unknown owner","path":".github/CODEOWNERS","message":"Unknown owner on line 1: make sure the team @acme/tech-leads exists\n\n  /espec/ @acme/tech-leads\n          ^"}]}'
+  exit 0
+}
+exit 1
+'@)
+    $savedPath = $env:PATH
+    $env:PATH = $stubDir + [System.IO.Path]::PathSeparator + $env:PATH
+    try {
+      git init -q -b main $Work
+      git -C $Work remote add origin https://github.com/example/hub.git
+      $out = (& $cli doctor) -join "`n"
+      if (-not $out.Contains('GitHub finds an error in .github/CODEOWNERS on the default branch: Unknown owner on line 1')) { throw "expected doctor to report the errors GitHub finds in CODEOWNERS:`n$out" }
+      git -C $Work remote set-url origin git@github.com:example/offline.git
+      $out = (& $cli doctor) -join "`n"
+      if ($out.Contains('GitHub finds')) { throw "expected doctor to say nothing about GitHub when the call fails:`n$out" }
+    } finally { $env:PATH = $savedPath }
+    Remove-Item -Recurse -Force (Join-Path $Work '.git'), $codeowners, (Join-Path $Work 'CODEOWNERS'), $stubDir
+
     # A fresh change is a draft: only .espec.yaml is checked. Once it says defined, the placeholders
     # left from the template fail validation.
     & $cli new proj-1-smoke --ticket PROJ-1 --title Smoke | Out-Null
@@ -1411,5 +1448,6 @@ try {
   # The location leaves the folders before they are removed.
   Set-Location -LiteralPath $Origin
   Remove-Item -Recurse -Force -LiteralPath $Work -ErrorAction SilentlyContinue
+  Remove-Item -Recurse -Force -LiteralPath "$Work.bin" -ErrorAction SilentlyContinue
   Remove-Item -Recurse -Force -LiteralPath $Extra -ErrorAction SilentlyContinue
 }

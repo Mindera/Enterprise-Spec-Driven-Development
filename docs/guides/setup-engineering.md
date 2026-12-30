@@ -145,6 +145,11 @@ implementation command checks, and anyone can type it, with any name. Two GitHub
 /.github/prompts/espec-*.prompt.md   @your-org/tech-leads
 ```
 
+   Replace `@your-org/tech-leads` with real teams or users that have write access to the repository.
+   GitHub treats a placeholder (`@your-org/...`, a `TODO` team, `<tech-leads>`) as an unknown owner and
+   requests no review from it, so the Approved line stays a claim. `espec doctor` warns on one and,
+   with the GitHub CLI signed in, reports the errors GitHub finds in the file.
+
 2. **Branch protection** (or a ruleset) on the default branch: require a pull request, require review
    from Code Owners, and require the status check `Validate espec changes and specs`. That is the job
    of the `espec validate` workflow, and GitHub lists a required check by its job name. Without
@@ -265,8 +270,21 @@ Claude Code in GitHub Actions, read the root `AGENTS.md` or `CLAUDE.md`. Its esp
 ## Step 9: DiffCompass (optional)
 
 [DiffCompass](https://mindera.github.io/diffcompass/) gives reviewers a guided tour of the diff.
-Install it per the README, check with `diffcompass doctor`, and keep `review.tool: diffcompass`.
-A reviewer who does not have it yet is offered the install by `/espec-review`.
+Install it from a named release, reading the installer before it runs rather than piping it into a
+shell. Pinned with `--version`, the installer downloads that release only and checks it against the
+release's `checksums.txt`:
+
+```bash
+tag=v2.8.1   # the release you install: https://github.com/Mindera/diffcompass/releases
+f=$(mktemp) && curl -fsSL -o "$f" "https://github.com/Mindera/diffcompass/releases/download/$tag/install.sh"
+less "$f"    # read it
+bash "$f" --version "$tag"
+```
+
+On Windows, download `install.ps1` from the same release, read it, and run it with
+`powershell -NoProfile -ExecutionPolicy Bypass -File <file> -Version <tag>`. Check with
+`diffcompass doctor`, and keep `review.tool: diffcompass`.
+A reviewer who does not have it yet is offered the same install by `/espec-review`.
 [`.diffcompass.json`](../../template/.diffcompass.json) already tells its agent to read the change
 folder first and to flag drift from the tech proposal. Add project rules under
 `analysis.instructions`. Without DiffCompass, set `review.tool: none` and follow
@@ -340,7 +358,7 @@ espec/bin/espec version
 ```
 
 ```bash
-git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.55
+git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.56
 ```
 
 ```bash
@@ -395,7 +413,8 @@ espec/bin/espec validate
 ```
 
 - `doctor` reports every file espec needs as present, and warns about what is still to fill in:
-  `project.md`, `config.yaml`, a CODEOWNERS file for the approvers.
+  `project.md`, `config.yaml`, a CODEOWNERS file whose espec owners are real teams rather than
+  placeholders, and any error GitHub reports in it.
 
 - Prints "Main specs: none yet" (or your specs) and `0 failures`.
 - `/espec-` shows eleven commands in Copilot Chat in agent mode, and in Claude Code or Copilot CLI.
@@ -420,6 +439,7 @@ espec/bin/espec validate
 | Codex, Cursor or Gemini CLI ignores the espec rules outside a command | No espec block in the root `AGENTS.md` or `GEMINI.md` (a project set up before v1.0.50) | Run `espec update` from the toolkit and commit the three root files |
 | `update` says `skipped` for `AGENTS.md`, `CLAUDE.md` or `GEMINI.md` | The file has `<!-- espec:start` without `<!-- espec:end` | Put the end marker back, or delete the start marker so the block is appended again |
 | `espec validate` fails on a fresh change | Template placeholders are still in `feature.md` | Expected. Fill the definition in, or keep the draft on a branch |
+| `doctor` warns that a CODEOWNERS owner is a placeholder, or that GitHub finds an unknown owner | The sample lines went in with `@your-org/...` or a `TODO` team, or the team has no write access | Name real teams or users with write access. GitHub requests no review from an unknown owner, so the Approved line is not binding until then |
 | The coding agent implemented an issue directly | `copilot-instructions.md` was replaced, or the issue body lacks the marker | Restore the rule; use the issue template so the marker is the first line |
 | A command ends with `Ticket: move BILL-142 to ...` and the ticket did not move | Moves are off, no tool reaches the ticket, or the ticket offers no transition to that column | Check `tickets.move` and the connection (step 7). When the board calls the column something else, write its name under `tickets.columns`. When the workflow has no such transition, add it or move the ticket by hand |
 | A command moved a ticket nobody wanted moved | Moves are on (`tickets.move: enabled`) | Set `tickets.move: disabled`. To skip one column only, give it an empty name under `tickets.columns` |
