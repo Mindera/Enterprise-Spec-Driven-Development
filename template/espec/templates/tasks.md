@@ -11,5 +11,6 @@
 
 ## QA verification
 
+<!-- Whoever verifies a line checks it and ends it with (verified by <name>, YYYY-MM-DD, <environment>). -->
 - [ ] Q.1 Verify AC-1 <scenario name> on <environment>
 - [ ] Q.2 Exploratory pass over edge cases EC-1 to EC-n

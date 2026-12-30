@@ -14,7 +14,7 @@ question is open. It ends with a verdict and a comment for the ticket.
 | Input | A change name. Empty input auto-selects when exactly one active change has a `tech-proposal.md`. |
 | Output | A report in the chat with a verdict: **Approve** or **Not yet**, with counts, and a comment for the ticket. Nothing is written. |
 | Time | Three minutes to run, twenty to read. The human review of the design is separate and longer. |
-| Rules | [AGENTS.md, Inspection report formats](../../template/espec/AGENTS.md#inspection-report-formats) |
+| Rules | [Tech proposal inspection](../../template/espec/rules/inspect-tech-proposal.md#tech-proposal-inspection) |
 
 ## Before you start
 
@@ -74,8 +74,9 @@ that is in the example folder, which is why its status line says Approved.
    this codebase, whether the non-functional requirements are the right ones, whether the rollout is
    safe. A decision the reviewer would have made differently is advisory unless it breaks a
    constraint from `feature.md`. The reviewer posts the comment on the ticket.
-4. **Approve** means two things: the status line in `tech-proposal.md` is set to **Approved** and the
-   pull request is approved. Conditions: zero blocking findings, every `FT-n` has a verdict, the
+4. **Approve** means two things: the status line in `tech-proposal.md` reads
+   `**Status:** Approved by <name>, YYYY-MM-DD`, with the reviewer's own name, and the pull request
+   is approved. `espec validate` warns on an Approved line with no name. Conditions: zero blocking findings, every `FT-n` has a verdict, the
    traceability table is complete, QA accepted the test strategy, no blocking Question for Product
    is open. Product does not approve the how; product answers the questions.
 5. **Merge.** `.espec.yaml` stays at `proposed`; that status now means approved, because the file is

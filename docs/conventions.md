@@ -1,8 +1,9 @@
 # Conventions
 
 This page explains the espec formats with short examples. The source of truth is
-[template/espec/AGENTS.md](../template/espec/AGENTS.md), which every prompt reads before it writes.
-When this page and `AGENTS.md` disagree, `AGENTS.md` wins.
+[template/espec/AGENTS.md](../template/espec/AGENTS.md) and the topic files under
+[template/espec/rules/](../template/espec/rules/): the rules every prompt reads before it writes.
+When this page and the rules disagree, the rules win.
 
 Blank files for each format live in `template/espec/templates/`. A complete worked example lives in
 [examples/changes/bill-142-invoice-csv-export/](../examples/changes/bill-142-invoice-csv-export/).
@@ -105,10 +106,11 @@ release: no.
 | `Not needed` | Goes on, with the reason |
 | `In parallel` | Goes on while the analytics ticket stays open, with who decided and why |
 
-What is measured is a user action or an outcome. The tool, the event name and where the call sits
-are hows. Rules: [Feature flag](../template/espec/AGENTS.md#feature-flag),
-[Prototype](../template/espec/AGENTS.md#prototype) and
-[Analytics follow-up](../template/espec/AGENTS.md#analytics-follow-up).
+What is measured is a user action or an outcome. The tool, the library and where the call sits are
+hows; an analytics event the Analytics team already uses may be named as a Source. Rules:
+[Feature flag](../template/espec/rules/feature-definition.md#feature-flag),
+[Prototype](../template/espec/rules/feature-definition.md#prototype) and
+[Analytics follow-up](../template/espec/rules/analytics.md#analytics-follow-up).
 
 ## Feature definition ids
 
@@ -137,7 +139,7 @@ open questions are answered or explicitly deferred by product.
 A bug carries a **bug report** in place of the feature definition: it starts at `# Bug:`, holds Human aimed summary, Why,
 What (expected versus actual behaviour), Steps to reproduce, Out of scope, Acceptance criteria and
 Open questions, uses `AC-n` only, and has its own readiness check. See
-[Bug fixes](../template/espec/AGENTS.md#bug-fixes).
+[Bug fixes](../template/espec/rules/bugs.md#bug-fixes).
 
 ## Tech proposal traceability
 
@@ -293,7 +295,7 @@ unchanged. No `## ADDED Requirements` or other delta heading remains.
 
 A change that needs no main spec change sets `skip_specs: true` in `.espec.yaml` and has no `specs/`
 folder: a refactor, tooling or docs change, or a bug fix that restores behaviour the main specs already
-describe (see [Bug fixes](../template/espec/AGENTS.md#bug-fixes)). Do not invent a requirement to fill it.
+describe (see [Bug fixes](../template/espec/rules/bugs.md#bug-fixes)). Do not invent a requirement to fill it.
 
 ## Tasks and checkbox rules
 
@@ -319,7 +321,7 @@ describe (see [Bug fixes](../template/espec/AGENTS.md#bug-fixes)). Do not invent
 | Verification | Every task says how it is verified: a test, a command, an observable behaviour or a delivered artifact. |
 | Tests per group | Each group lands its own tests and documentation. Never one final "testing" group. |
 | Traceability | Tasks cite the `AC-n` and `EC-n` they satisfy. |
-| QA group | A final `## QA verification` group with `Q.n` tasks: one per acceptance criterion, plus exploratory and non-functional checks from the test strategy. |
+| QA group | A final `## QA verification` group with `Q.n` tasks: one per acceptance criterion, plus exploratory and non-functional checks from the test strategy. A checked `Q.n` line ends with `(verified by <name>, YYYY-MM-DD, <environment>)`: the person who saw it pass, never the assistant. |
 | Size and order | Ordered by dependency. Small enough to finish in one session. |
 
 The implementation phase checks a box only after the named verification passed, and only on the
@@ -333,7 +335,7 @@ implementation** table with one row per decision, endpoint, data model element, 
 forced note ("As proposed" or the difference and why), one row per acceptance criterion with the file
 to open first and the test that proves it, deviations and deferred work, a review order, verification
 results, the rollout as implemented, and a release note that archive reuses as the ticket comment.
-The format is in `AGENTS.md`; a filled-in example is in
+The format is in [`rules/pull-request.md`](../template/espec/rules/pull-request.md); a filled-in example is in
 [examples/changes/bill-142-invoice-csv-export/pull-request.md](../examples/changes/bill-142-invoice-csv-export/pull-request.md).
 
 ## Inspection reports
@@ -371,7 +373,7 @@ against the scenario headings in `specs/` and the task numbers in `tasks.md`. It
 assessment the proposal's Context names (the tech proposal files it under `inspections/`) and checks
 what the proposal did with each blocking finding, dependency and spike. The assessment cites a
 file path for every claim about the code, makes no design decision, and never takes code evidence as
-another team's commitment. The exact formats are in `AGENTS.md`; filled-in reports over the worked
+another team's commitment. The exact formats are in the rules; filled-in reports over the worked
 example, including a **Further discovery required** with one blocking finding and a **Not yet** with
 two, are in [examples/inspections/](../examples/inspections/).
 
@@ -391,7 +393,7 @@ command closes the gaps it can (a missing scenario, task or `Q.n`, a constraint 
 difference without a row in `pull-request.md`) and lists what remains with the reason: a Question for
 Product, an unchecked task, a test that did not run. The figure never reads 100% while one of those is
 open. The report is a claim: `/espec:inspect-tech-proposal` and the code review verify it. Formats
-are in `AGENTS.md`; filled-in reports over the worked example are in
+are in [`rules/coverage.md`](../template/espec/rules/coverage.md); filled-in reports over the worked example are in
 [examples/coverage/](../examples/coverage/).
 
 ## Change naming
@@ -427,20 +429,24 @@ depends_on: []                   # changes this one builds on, on one line: [pro
 |---|---|---|
 | `draft` | `espec new`, Phase 1 | The folder exists and the definition is still being written, or it is Waiting for analytics. `espec validate` checks `.espec.yaml` only |
 | `defined` | Phase 1 | `feature.md` exists and is Ready for tech proposal |
-| `proposed` | Phase 2 | `tech-proposal.md`, `specs/` (or `skip_specs: true`) and `tasks.md` exist. Approval is the **Status: Approved** line in `tech-proposal.md`, which implementation checks. A later change to a decision, scope or behaviour sets it back to In review |
+| `proposed` | Phase 2 | `tech-proposal.md`, `specs/` (or `skip_specs: true`) and `tasks.md` exist. Approval is the `**Status:** Approved by <name>, YYYY-MM-DD` line in `tech-proposal.md`, which implementation checks. A later change to a decision, scope or behaviour sets it back to In review |
 | `in-progress` | Phase 3 | At least one task is checked. An urgent change starts here |
 | `implemented` | Phase 3 | Every task is checked |
 | `archived` | Phase 4 | Folder moved under `changes/archive/`. Archive also adds `archived: YYYY-MM-DD`, `archived_with_open_tasks: <reason>` when the user chose to archive early, and `archived_without_sync: <reason>` when the deltas were not applied |
 | `cancelled` | Phase 4 | The change will not ship. Archive moves the folder under `changes/archive/` without applying its deltas and records `cancelled: YYYY-MM-DD` and `cancelled_reason`. Never evidence for archive-clean |
 
-The file stays with the folder. It is the audit record of the change.
+The file stays with the folder. It is the audit record of the change. Each step also writes its
+date there, once: `defined`, `proposed`, `approved` (copied from the Approved line) and
+`implemented`, next to `created` and `archived`. `espec health` reads them to say how long each step
+takes. Two more lines are written by the CLI: `ticket_hash`, by `espec ticket-diff --record`, and
+`synced`, by `espec sync`.
 
 Archive also records how the change ended with product: `accepted_by` and `accepted` (who saw it
 work and when), or `archived_without_acceptance` with the reason, `released`, the day users first
 had it, and `metrics_review_due`, the date the definition's last success metric can be read.
 Archive-clean, or an automation reading `espec metrics`, lists a change once that date has passed
 and records the answer as `metrics_reviewed` and `metrics_outcome`, one result per `SM-n` and `GM-n`. See
-[Product acceptance and success metrics](../template/espec/AGENTS.md#product-acceptance-and-success-metrics).
+[Product acceptance and success metrics](../template/espec/rules/acceptance.md#product-acceptance-and-success-metrics).
 
 Deferred work keeps an address: archive records the tickets or changes that carry it as `follow_ups`,
 and pauses on a deferred item that names none.
@@ -450,13 +456,13 @@ removing it and records the key as `flag_removal` (`not created` when nobody cre
 reason the flag stays for good as `flag_kept`. The ticket is written from
 `espec/templates/flag-removal-ticket.md`, in the project and with the type under `feature_flags` in
 `config.yaml`. `feature_flags.removal_ticket: disabled` turns it off. See
-[Removing a feature flag](../template/espec/AGENTS.md#removing-a-feature-flag).
+[Removing a feature flag](../template/espec/rules/release.md#removing-a-feature-flag).
 
 Merged is not live, so archive also records `rollout` (`pending`, `partial` or `live`) and
 `rollout_note`: who has the change and what the next step waits for. A change turned off later
 becomes `withdrawn`; one whose code was removed while later changes built on it becomes `reverted`.
 The main specs describe the code on the main branch and carry no rollout state. See
-[Merged, live and rolled back](../template/espec/AGENTS.md#merged-live-and-rolled-back).
+[Merged, live and rolled back](../template/espec/rules/release.md#merged-live-and-rolled-back).
 
 `depends_on` names the active changes this one builds on. The change is implemented and archived
 after them, and `espec validate` fails a name that is neither an active nor an archived change.
@@ -466,7 +472,7 @@ phases. `small` takes a short definition (Human aimed summary, Why, What, Out of
 criteria) and a short proposal, in one pull request with the code, approved once. `urgent` ships the
 fix first: the folder holds only `.espec.yaml`, with `declared_by` and `catch_up_by`, until the
 record of what shipped is written, and `espec validate` fails once that date has passed. See
-[Lanes](../template/espec/AGENTS.md#lanes) and [Small and urgent changes](guides/lanes.md).
+[Lanes](../template/espec/rules/lanes.md#lanes) and [Small and urgent changes](guides/lanes.md).
 
 ## Ticket status and board columns
 
@@ -517,7 +523,7 @@ The last line of a command's reply says what happened to the ticket:
 `Ticket: BILL-142 moved from Refinement to Ready for dev`, `Ticket: BILL-142 is already at
 Refinement`, or `Ticket: move BILL-142 to Ready for dev` when the command could not make the move
 itself. Documents, reports and `.espec.yaml` keep the espec names whatever the board says. Rules:
-[Ticket status](../template/espec/AGENTS.md#ticket-status).
+[Ticket status](../template/espec/rules/ticket-status.md#ticket-status).
 
 ## Decision log
 
@@ -535,7 +541,7 @@ capabilities, the source change and id, and a status.
 Archive writes the rows, the tech proposal reads them before deciding, the inspection reports a
 `D-n` that contradicts an Active row without a **Supersedes** line as blocking, and archive-clean
 adds rows that are missing. A row is never deleted. See
-[Decision log](../template/espec/AGENTS.md#decision-log-especdecisionsmd).
+[Decision log](../template/espec/rules/archive.md#decision-log-especdecisionsmd).
 
 ## Archive merge order and conflicts
 

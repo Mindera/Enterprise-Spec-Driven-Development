@@ -1,5 +1,5 @@
 <!-- espec urgent fix: production is broken or at risk now. Open it with ?template=espec-urgent-fix.md
-     on the compare URL. The paper is written after the merge, before catch_up_by (espec/AGENTS.md, Lanes). -->
+     on the compare URL. The paper is written after the merge, before catch_up_by (espec/rules/lanes.md, Lanes). -->
 
 ## Urgent
 

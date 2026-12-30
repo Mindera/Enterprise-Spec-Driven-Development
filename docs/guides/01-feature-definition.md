@@ -7,11 +7,11 @@ Product writes the **what** and the **why** of a feature with an AI agent that r
 |---|---|
 | Command | `/espec:feature-definition`. In Rovo or M365 Copilot, the `espec Feature Definition` agent. In a coding assistant, `/espec-feature-definition`, one command for the definition and its UI design. |
 | Who | The Product Manager. Then the Designer for the UI design section, or for the prototype when there are no designs. The Analytics team, when the analytics follow-up is on. A developer when the work has no product owner. |
-| Two ways to start | Without GitHub Copilot, the agents in Rovo or M365 Copilot. With GitHub Copilot, one command in a local copy of the repository, never committed ([below](#in-github-copilot)). Both end on the ticket and join at [the inspection](02-inspect-feature-definition.md). |
+| Three ways to start | The agents in Rovo or M365 Copilot. A [prompt](../../product-ai/prompts/) pasted into any other AI chat. With a coding assistant, one command in a local copy of the repository, never committed ([below](#in-a-coding-assistant)). All end on the ticket and join at [the inspection](02-inspect-feature-definition.md). |
 | Input | An idea, a problem, a draft, or an existing ticket |
-| Output | The feature definition, pasted as the ticket description, status line **Ready for tech proposal**. Without designs, a validated prototype attached to the ticket. With the analytics follow-up on, the analytics ticket and its answer |
+| Output | The feature definition, pasted as the ticket description, at the status **Ready for tech proposal**: the status line in a GitHub issue, the status of the ticket in Jira or Azure Boards, where the description has no header line. Without designs, a validated prototype attached to the ticket. With the analytics follow-up on, the analytics ticket and its answer |
 | Time | Thirty to ninety minutes for a feature of normal size, in one or two sittings |
-| Rules | [AGENTS.md, Feature definition format](../../template/espec/AGENTS.md#feature-definition-format-featuremd) and [The product boundary](../../template/espec/AGENTS.md#the-product-boundary) |
+| Rules | [espec/rules/feature-definition.md, Feature definition format](../../template/espec/rules/feature-definition.md#feature-definition-format-featuremd) and [The product boundary](../../template/espec/AGENTS.md#the-product-boundary) |
 
 ## Before you start
 
@@ -77,7 +77,7 @@ is lost; nothing forced leaks into the requirements.
 
 When every section can be filled, the agent writes the whole document at once, then prints the
 readiness check: one line per rule, each ✅ or ❌ with a one-line fix. Fix the ❌ lines with the agent
-until every line passes. The status line then reads **Ready for tech proposal**. If you stop earlier,
+until every line passes. The status then reads **Ready for tech proposal**. If you stop earlier,
 it reads **Draft**, and that is an honest state: engineering can still inspect a draft, it just will
 not start a proposal on it. A third state, **Waiting for analytics**, exists for projects that turn
 the analytics follow-up on ([below](#the-analytics-follow-up)).
@@ -137,9 +137,9 @@ feature when you ask for it. Once every other readiness line passes:
    the definition (in GitHub Copilot the command does this step itself). It writes the ticket for the
    Analytics team and adds an **Analytics** section to the definition with **Status: Requested**. The
    feature's status reads **Waiting for analytics**.
-2. Open the analytics ticket and link it. The Analytics team answers there: what must be measured to
-   read each success metric, where the numbers are read, and whether a baseline is needed before
-   release.
+2. Open the analytics ticket and link it. The Analytics team answers four things there: what must be
+   measured to read each success metric, where the numbers are read, how the groups of an experiment
+   are told apart in the numbers, and whether a baseline is needed before release.
 3. Run the prompt again with the answer. It fills the Analytics section and sets it to **Complete**.
    Update the ticket description. The feature goes to the readiness check.
 
@@ -153,7 +153,8 @@ neither on its own. The format: [analytics follow-up](../../product-ai/ticket-te
 Paste the document as the ticket description. In a GitHub issue it starts with the marker line. In
 Jira the agent prints it from `# Feature:` down, because Jira drops the marker and holds the key, the
 reporter and the status in fields. Set the ticket status to match the readiness check. With Rovo and Jira actions enabled you can ask the agent to write the
-description; it asks before every write.
+description: it writes only when asked, then moves the ticket to its status without a question when
+ticket moves are on (`Ticket status: ON` in its instructions).
 
 ### The Designer's pass
 
@@ -232,10 +233,10 @@ finds the root cause in the tech proposal. And expected behaviour the product ne
 however small: define it as one. In a coding assistant the command looks for the main spec scenario that
 describes the expected behaviour and names it in the report.
 
-The result goes on the ticket like a feature definition, with its own seven-line readiness check. A
+The result goes on the ticket like a feature definition, with its own eight-line readiness check. A
 bug skips the technical assessment: after [the inspection](02-inspect-feature-definition.md) it goes
 straight to [the tech proposal](04-tech-proposal.md). Format and rules:
-[AGENTS.md, Bug fixes](../../template/espec/AGENTS.md#bug-fixes). A worked report:
+[espec/rules/bugs.md, Bug fixes](../../template/espec/rules/bugs.md#bug-fixes). A worked report:
 [examples/changes/bill-171-fix-jpy-amounts-in-export/feature.md](../../examples/changes/bill-171-fix-jpy-amounts-in-export/feature.md).
 
 ### Writing an Epic
@@ -252,9 +253,11 @@ at least one ticket. Merge, split, drop or add, and the final list goes under `#
 then defines each ticket as a feature definition of its own, one at a time, starting from what the
 epic already says: each ticket shares the epic's flag and names the epic metric it moves.
 
-The epic goes on the tracker's epic (a Jira Epic, a GitHub parent issue) and each ticket under it. Only
-the tickets move across the board and reach engineering: an epic is never a change and never gets a
-tech proposal. Format and rules: [AGENTS.md, Epics](../../template/espec/AGENTS.md#epics).
+The epic goes on the tracker's epic (a Jira Epic, a GitHub parent issue, an Azure Boards Epic or
+Feature) and each ticket under it. Only the tickets move across the board and reach engineering: an
+epic is never a change and never gets a tech proposal. Format and rules:
+[espec/rules/epics.md, Epics](../../template/espec/rules/epics.md#epics). Ticket template:
+[epic.md](../../product-ai/ticket-templates/epic.md).
 
 ## What good looks like
 

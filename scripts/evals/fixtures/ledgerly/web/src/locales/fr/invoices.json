@@ -1,0 +1,6 @@
+{
+  "export": {
+    "action": "Exporter en CSV ({{count, number}})",
+    "preparing": "Préparation de votre export"
+  }
+}

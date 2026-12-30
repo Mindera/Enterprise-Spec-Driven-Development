@@ -1,0 +1,4 @@
+# Shell scripts keep LF line endings on every platform: with CRLF, bash cannot run them.
+bin/espec text eol=lf
+template/espec/bin/espec text eol=lf
+*.sh text eol=lf

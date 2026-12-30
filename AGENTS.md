@@ -50,10 +50,19 @@ python3 scripts/ci/check-docs.py
 python3 scripts/ci/check-version.py origin/main
 bash scripts/ci/smoke-bash.sh
 pwsh scripts/ci/smoke-pwsh.ps1
+bash scripts/ci/parity.sh
 ```
 
+- `parity.sh` runs both CLIs through the same steps and compares what they print, their exit codes
+  and the files they leave. It needs `pwsh`; without it the script says so and CI runs it for you.
+- A change to a prompt or to the rules is tried on a real assistant before a release:
+  [`scripts/evals/`](scripts/evals/README.md). Those runs cost tokens, so they are not a pull request
+  check.
+- The rules a project gets are on a budget, which `check-docs.py` enforces: `template/espec/AGENTS.md`
+  holds what every command needs, a topic goes in a file under `template/espec/rules/`, and a prompt
+  names the files it reads.
 - The bash and PowerShell CLIs behave the same. A change to one is made to the other in the same pull
-  request, and both smoke tests cover it.
+  request, both smoke tests cover it, and a new command gets its steps in `parity.sh`.
 
 ## License
 

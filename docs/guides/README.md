@@ -1,6 +1,6 @@
 # Step-by-step guides
 
-One guide per step of the espec workflow, plus two setup guides. Each guide says who runs the step,
+One guide per step of the espec workflow, plus four setup guides. Each guide says who runs the step,
 what must be true before it starts, how to set the tools up once, how to run the step, what good looks
 like at the end, and what to do when it goes wrong.
 
@@ -8,7 +8,8 @@ The reference pages stay where they are: [workflow.md](../workflow.md) for the f
 [commands.md](../commands.md) for every command's inputs and outputs,
 [conventions.md](../conventions.md) for the formats and [roles-and-tools.md](../roles-and-tools.md)
 for the role matrix. The guides are the walkthroughs. When a guide and
-[template/espec/AGENTS.md](../../template/espec/AGENTS.md) disagree, `AGENTS.md` wins.
+the rules ([template/espec/AGENTS.md](../../template/espec/AGENTS.md) and the topic files under
+[template/espec/rules/](../../template/espec/rules/)) disagree, the rules win.
 
 ## Setup, once per organisation
 
@@ -16,14 +17,15 @@ for the role matrix. The guides are the walkthroughs. When a guide and
 |---|---|---|
 | [Engineering setup](setup-engineering.md) | A developer with write access to the repository | `espec/` and `.github/` in the repository, the Copilot commands available to the team, validation in CI |
 | [Spec hub setup](setup-spec-hub.md) | A developer, when the code spans several repositories that cannot hold the specs. Optional | A spec repository with the code repositories cloned under `repos/`, one change folder per ticket for all of them |
-| [Product setup](setup-product.md) | A Rovo or Microsoft 365 Copilot admin, then the product team. Product people with GitHub Copilot only need the ticket template and a clone | The two agents shared with product and design (or one command in GitHub Copilot), the ticket template in Jira or GitHub |
+| [Product setup](setup-product.md) | A Rovo or Microsoft 365 Copilot admin, then the product team. Product people with GitHub Copilot only need the ticket template and a clone | The two agents shared with product and design (or one command in GitHub Copilot), the ticket template in Jira or Azure Boards (a GitHub repository has it from `espec init`) |
+| [Code on GitLab, Bitbucket or Azure Repos](other-code-hosts.md) | The developer who ran the engineering setup, when the code is not on GitHub | The same checks in that host's pipeline, and where its templates and approval rules go |
 | [Baseline an existing capability](baseline.md) | A developer, on a codebase that is older than its specs. One capability at a time | The first main spec of a capability, written from the code and its tests, with evidence |
 
 ## Steps, once per feature
 
 | # | Guide | Command | Who runs it | Ends with |
 |---|---|---|---|---|
-| 1 | [Feature definition](01-feature-definition.md) | `/espec:feature-definition`: an agent in Rovo or M365 Copilot, or the command in GitHub Copilot | Product Manager, then Designer | A ticket whose description is marked Ready for tech proposal: the feature flag answered, the feature tried on designs or a prototype, and the analytics answer in when the project asks for it |
+| 1 | [Feature definition](01-feature-definition.md) | `/espec:feature-definition`: an agent in Rovo or M365 Copilot, or the command in GitHub Copilot | Product Manager, then Designer | A ticket whose description holds the definition, at the status Ready for tech proposal: the feature flag answered, the feature tried on designs or a prototype, and the analytics answer in when the project asks for it |
 | 2 | [Inspect the feature definition](02-inspect-feature-definition.md) | `/espec:inspect-feature-definition` | Developer or QA | A verdict and a comment on the ticket |
 | 3 | [Technical assessment](03-technical-assessment.md) | `/espec:assess` | Developer, then the team in refinement | An assessment comment on the ticket: Ready for tech proposal or Further discovery required |
 | 4 | [Tech proposal](04-tech-proposal.md) | `/espec:tech-proposal` | Developer, QA for the test strategy | `tech-proposal.md`, delta specs and `tasks.md` in a pull request |

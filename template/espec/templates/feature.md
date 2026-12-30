@@ -54,7 +54,7 @@
 ## UI design
 
 <!-- Flows, screens and states (empty, loading, error, success), content and tone, accessibility, links.
-     Screens and no designs yet: the prototype line first (AGENTS.md, Prototype). No screens: "Not needed"
+     Screens and no designs yet: the prototype line first (espec/rules/feature-definition.md, Prototype). No screens: "Not needed"
      with the reason. -->
 
 ## Constraints
@@ -74,7 +74,7 @@
 
 ## Success metrics
 
-<!-- Read after release, by a person or an automation (AGENTS.md, Measuring success). Keep the ids,
+<!-- Read after release, by a person or an automation (espec/rules/feature-definition.md, Measuring success). Keep the ids,
      the headings and the bold keys as they are: they are what a script reads.
      Target and Must stay are comparisons: >= 60%, < 5, <= 1.5s, >= baseline - 1pt.
      Dates are YYYY-MM-DD or release + 60d; a window is "release to release + 30d".
@@ -119,7 +119,7 @@
 
 <!-- When the analytics follow-up applies (analytics.follow_up in config.yaml, or this ticket asks for
      it), a section named Analytics goes here: the analytics ticket, its status and what is measured
-     (AGENTS.md, Analytics follow-up). -->
+     (espec/rules/analytics.md, Analytics follow-up). -->
 
 ## Open questions
 

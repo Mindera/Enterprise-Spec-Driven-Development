@@ -8,7 +8,7 @@
 
 ## QA verification
 
-- [x] Q.1 Verify AC-1 The label says how many invoices on staging. 2026-11-17, Chrome 131, fin.controller: "Export 1,284 invoices as CSV" with Status = Sent, Overdue and the Q3 dates; "Export 96 invoices as CSV" as soon as a customer filter was added, without a reload. Pass.
-- [x] Q.2 Verify AC-2 One invoice and none on staging. 2026-11-17, Chrome 131: "Export 1 invoice as CSV" with a search for one invoice number; "Export 0 invoices as CSV" for a customer with no invoices, button enabled, headings-only file as before. Pass.
-- [x] Q.3 Verify AC-3 Same text in the More actions menu on staging. 2026-11-17, iPad Safari 18 in portrait: the menu item reads "Export 1,284 invoices as CSV" on one line and is 44 px tall. Pass.
-- [x] Q.4 Exploratory pass on staging. 2026-11-17: German, French and Portuguese read as in `feature.md` for 1 and 1,284 invoices; VoiceOver reads the button as its text; at 900 px the toolbar keeps the three actions on one line. Pass.
+- [x] Q.1 Verify AC-1 The label says how many invoices on staging. 2026-11-17, Chrome 131, fin.controller: "Export 1,284 invoices as CSV" with Status = Sent, Overdue and the Q3 dates; "Export 96 invoices as CSV" as soon as a customer filter was added, without a reload. Pass. (verified by Daniel Okafor, 2026-11-17, staging)
+- [x] Q.2 Verify AC-2 One invoice and none on staging. 2026-11-17, Chrome 131: "Export 1 invoice as CSV" with a search for one invoice number; "Export 0 invoices as CSV" for a customer with no invoices, button enabled, headings-only file as before. Pass. (verified by Daniel Okafor, 2026-11-17, staging)
+- [x] Q.3 Verify AC-3 Same text in the More actions menu on staging. 2026-11-17, iPad Safari 18 in portrait: the menu item reads "Export 1,284 invoices as CSV" on one line and is 44 px tall. Pass. (verified by Daniel Okafor, 2026-11-17, staging)
+- [x] Q.4 Exploratory pass on staging. 2026-11-17: German, French and Portuguese read as in `feature.md` for 1 and 1,284 invoices; VoiceOver reads the button as its text; at 900 px the toolbar keeps the three actions on one line. Pass. (verified by Daniel Okafor, 2026-11-17, staging)
