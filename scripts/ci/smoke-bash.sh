@@ -185,6 +185,15 @@ sed 's/\*\*Status:\*\* Approved/**Status:** In review/' "$TP.bak" > "$TP"
 if ./espec/bin/espec validate >/dev/null; then echo "expected validate to fail on an unapproved proposal"; exit 1; fi
 mv "$TP.bak" "$TP"
 
+# Long tables are read to the end. A reader that stopped at the first match made validate report ids
+# that are in the Traceability table as missing, and stop halfway through a long review table.
+cp "$TP" "$TP.bak"
+awk '{ print } /^\| UC-1, AC-1 \|/ || /^\| FT-1 \| Overridden \|/ {
+  for (i = 1; i <= 3000; i++) print "| filler " i " | a row long enough that the table takes many writes | - |" }' "$TP.bak" > "$TP"
+out=$(./espec/bin/espec validate bill-142-invoice-csv-export) \
+  || { printf '%s\n' "$out" | grep '✖'; echo "expected a change with long tables to validate"; exit 1; }
+mv "$TP.bak" "$TP"
+
 # A forced note needs an Accepted or Overridden verdict, and an override needs a reason; naming it is not enough.
 cp "$TP" "$TP.bak"
 expect_ft() {
@@ -326,6 +335,42 @@ if out=$(./espec/bin/espec validate bill-176-rename-export-button); then
 fi
 printf '%s\n' "$out" | grep -F "status line must be Approved" >/dev/null \
   || { echo "expected the small-lane example to fail on the status line"; exit 1; }
+mv "$SP.bak" "$SP"
+# In a spec hub every task group but QA verification starts with the repository it changes, by its
+# label or, without one, its name, and the proposal has a ### Repo: sub-section for that repository in
+# each section that takes one. Groups out of the order of repos: are a warning.
+ST=espec/changes/bill-176-rename-export-button/tasks.md
+cp espec/config.yaml config.bak; cp "$ST" "$ST.bak"; cp "$SP" "$SP.bak"
+awk -v b="repos:\n  - name: shared-ui\n    url: https://example.com/shared-ui.git\n  - name: invoices-web-app\n    url: https://example.com/invoices-web-app.git\n    label: web" \
+  '/^repos: \[\]/ { print b; next } { print }' config.bak > espec/config.yaml
+if out=$(./espec/bin/espec validate bill-176-rename-export-button); then echo "expected validate to apply the spec hub conventions"; exit 1; fi
+for want in "Spec hub: shared-ui, web" "group '1. Label' does not start with the [<repository>] it changes (shared-ui, web)" \
+    "no '### Repo: <repository>' sub-section: in a spec hub, Context, Approach and Test strategy have one"; do
+  printf '%s\n' "$out" | grep -F "$want" >/dev/null || { echo "expected validate to report: $want"; exit 1; }
+done
+sed 's/^## 1\. Label$/## 1. [web] Label/' "$ST.bak" > "$ST"
+awk '/^## (Context|Approach|Test strategy)$/ { print; print ""; print "### Repo: web"; next } { print }' "$SP.bak" > "$SP"
+./espec/bin/espec validate bill-176-rename-export-button >/dev/null || { echo "expected the hub conventions to pass"; exit 1; }
+sed 's/^## 1\. Label$/## 1. [invoices-web-app] Label/' "$ST.bak" > "$ST"
+if out=$(./espec/bin/espec validate bill-176-rename-export-button); then echo "expected validate to ask for the label"; exit 1; fi
+printf '%s\n' "$out" | grep -F "names invoices-web-app by its name: use its label, web" >/dev/null \
+  || { echo "expected validate to name the label of a labelled repository"; exit 1; }
+{ sed 's/^## 1\. Label$/## 1. [web] Label/' "$ST.bak"; printf '\n## 2. [shared-ui] Plural helper\n\n- [x] 2.1 Add the helper and verify `npm test`\n'; } > "$ST"
+if out=$(./espec/bin/espec validate bill-176-rename-export-button); then echo "expected a Repo sub-section for shared-ui"; exit 1; fi
+printf '%s\n' "$out" | grep -F "'## Approach' has no '### Repo:' sub-section for: shared-ui" >/dev/null \
+  || { echo "expected the missing Repo sub-section to be named"; exit 1; }
+awk '/^## (Context|Approach|Test strategy)$/ { print; print ""; print "### Repo: web"; print ""; print "### Repo: shared-ui"; next } { print }' "$SP.bak" > "$SP"
+out=$(./espec/bin/espec validate bill-176-rename-export-button) || { echo "expected groups out of order to be a warning only"; exit 1; }
+printf '%s\n' "$out" | grep -F "group '2. [shared-ui] Plural helper' comes after a group for web" >/dev/null \
+  || { echo "expected a warning for task groups out of the order of repos:"; exit 1; }
+# A label is read from an entry written in flow style too.
+awk -v b="repos: [{name: shared-ui, url: https://example.com/shared-ui.git}, {name: invoices-web-app, url: https://example.com/invoices-web-app.git, label: web}]" \
+  '/^repos: \[\]/ { print b; next } { print }' config.bak > espec/config.yaml
+out=$(./espec/bin/espec validate bill-176-rename-export-button) \
+  || { printf '%s\n' "$out" | grep '✖'; echo "expected a label written in flow style to be read"; exit 1; }
+printf '%s\n' "$out" | grep -F "Spec hub: shared-ui, web" >/dev/null \
+  || { echo "expected validate to name a repository by a label written in flow style"; exit 1; }
+mv config.bak espec/config.yaml
 rm -rf espec/changes/bill-176-rename-export-button
 
 # The urgent-lane example is the record written after the fix: a bug report, the short proposal and

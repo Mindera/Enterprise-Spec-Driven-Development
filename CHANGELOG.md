@@ -7,11 +7,40 @@ bumps to (see [AGENTS.md](AGENTS.md)). When a version is merged to `main`, the r
 To move a project to a version, check it out in the toolkit clone and run `espec update`:
 
 ```bash
-git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.57
+git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.58
 ~/espec/bin/espec update /path/to/your/repo
 ```
 
 Entries marked **Action** need something done in projects that update.
+
+## v1.0.58 (2026-12-30)
+
+- **A spec hub can give each repository a short label.** A repository's name doubled as its name in
+  task groups (`[some-long-repo-name]`), in tech proposal sub-sections
+  (`### Repo: some-long-repo-name`) and in scenario names, while teams think in platforms such as
+  iOS, Android or shared. An entry under `repos:` in `config.yaml` can now have an optional `label:`
+  (`label: ios`), which those use instead; the `name` stays the folder under `repos/`.
+  **Action:** run `espec update`. To use labels, add them under `repos:` and rename the `[<name>]`
+  prefixes and `### Repo:` headings of active changes to match.
+- **`espec validate` checks the spec hub conventions.** With `repos:` in `config.yaml`, from the tech
+  proposal on, it fails a task group other than QA verification and Security that does not start with
+  the `[<repository>]` of a repository under `repos:` (its label, or its name without one), and a
+  Context, Approach, Architecture (full form) or Test strategy section without a
+  `### Repo: <repository>` sub-section for each repository the change touches. Task groups out of the
+  order of `repos:`, which now lists the repositories others consume first, are a warning, and two
+  repositories with the same label or name fail. Changes in the archive and projects without `repos:`
+  are checked as before. Bash and PowerShell.
+  **Action:** in a spec hub, run `espec update`, list `repos:` with the repositories others consume
+  first, and run `espec/bin/espec validate`: an active change whose task groups or proposal sections
+  do not name their repositories now fails until they do.
+- **`espec validate` reads a long Forced technical notes review to the end.** v1.0.54 made the bash
+  CLI read long sections whole, and left two readers that stop at the row they need: the verdict of
+  an `FT-n` in the Forced technical notes review, and the renames of a delta. Under `pipefail`, a
+  review table too long for one write stopped `espec validate` halfway with no message. Both now
+  take their text without a pipe. The PowerShell CLI was not affected.
+  **Action:** run `espec update`.
+- **A label is read from a list in flow style too.** `repos: [{name: a, url: b, label: ios}]` gives
+  the same label as the block form. Bash and PowerShell, with two spec hub steps in `parity.sh`.
 
 ## v1.0.57 (2026-12-30)
 

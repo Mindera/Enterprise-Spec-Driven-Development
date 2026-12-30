@@ -37,14 +37,18 @@ Follow steps 1 to 6 of the [engineering setup](setup-engineering.md) in the spec
 ## Step 2: list the code repositories
 
 Add them to `repos:` in [`espec/config.yaml`](../../template/espec/config.yaml). `name` is the folder
-under `repos/` and the prefix in tasks and tech proposals; `url` is anything `git clone` accepts;
-`branch` is optional and defaults to the remote's default branch.
+under `repos/`; `url` is anything `git clone` accepts; `branch` is optional and defaults to the
+remote's default branch. `label` is optional: a short name such as `ios`, `android` or `shared` that
+task groups (`[shared]`), tech proposal sub-sections (`### Repo: shared`) and scenario names ending
+`(shared)` use instead of the name, which stays the folder. List the repositories others consume
+first: task groups follow this order.
 
 ```yaml
 repos:
   - name: shared-lib
     url: https://github.com/acme/shared-lib.git
     branch: main
+    label: shared
   - name: web-app
     url: https://github.com/acme/web-app.git
 ```
@@ -68,17 +72,19 @@ rejects a name listed twice.
 
 ## Step 3: add house rules
 
-The conventions in the **Spec hub** section of `espec/rules/repositories.md` apply as soon as `repos:` is not
-empty: `### Repo: <name>` sub-sections in the tech proposal, `[<name>]` prefixes on task groups, one
-code pull request per repository. Add what is specific to your repositories under `rules:` in
-`config.yaml`, for example:
+The conventions in the **Spec hub** section of `espec/rules/repositories.md` apply as soon as
+`repos:` is not empty: `### Repo: <repository>` sub-sections in the tech proposal and
+`[<repository>]` prefixes on task groups, each naming a repository by its label or its name, and one
+code pull request per repository. `espec validate` checks the prefixes and the sub-sections from the
+tech proposal on. Add what is specific to your repositories under `rules:` in `config.yaml`, for
+example:
 
 ```yaml
 rules:
   tech-proposal:
-    - Order the Repo sub-sections shared-lib first. A shared-lib change states the version the apps move to.
+    - Order the Repo sub-sections shared first. A shared change states the version the apps move to.
   tasks:
-    - "[shared-lib] groups come first, because both apps consume the release."
+    - "[shared] groups end with publishing the release both apps move to."
 ```
 
 Describe each repository in `project.md`: what it owns, its stack, how to run its tests.
@@ -97,7 +103,7 @@ Describe each repository in `project.md`: what it owns, its stack, how to run it
 | Command | In a spec hub |
 |---|---|
 | `/espec:feature-definition` | Reads the code of the `repos:` repositories the feature touches, as it reads a repository's own code without a hub, and says what users see today in product words only. |
-| `/espec:assess`, `/espec:tech-proposal` | Read the code under `repos/<name>` and cite those paths. The proposal gets one `### Repo: <name>` sub-section per repository in Context, Approach, Architecture and Test strategy. |
+| `/espec:assess`, `/espec:tech-proposal` | Read the code under `repos/<name>` and cite those paths. The proposal gets one `### Repo: <repository>` sub-section per repository in Context, Approach, Architecture and Test strategy. |
 | `/espec:implementation` | Works in `repos/<name>` on a branch named after the ticket key, one pull request per repository. Checks off `tasks.md` and writes `pull-request.md` in the hub, on a hub branch of the same name, and pushes it when a repository's task groups are done, before that repository's review. |
 | `/espec:review` | Takes the code pull request URL and the change name, reads the change from the pushed hub branch (or the default branch when that branch is not ahead), falls back to the code pull request's description for `pull-request.md`, and runs the tour from `repos/<name>`. |
 | `/espec:archive` | Runs on the hub branch after every code pull request of the change is merged. |
@@ -108,7 +114,9 @@ Describe each repository in `project.md`: what it owns, its stack, how to run it
   hub or `repos/`. Run the espec commands locally from the hub.
 - Each step that changes both specs and code means two pull requests, one in the hub and one in a
   code repository, kept in step by hand.
-- `espec validate` checks the formats, not the hub conventions: it does not check `[<name>]` task
-  prefixes or `### Repo:` sub-sections.
+- `espec validate` checks that the task groups and the tech proposal name the repositories, not what
+  they say about them: whether Approach names the repositories affected, or APIs and contracts states
+  the release order, is the reviewer's to check. It only warns on task groups out of the order of
+  `repos:`, which cannot tell repositories that consume each other from those that do not.
 - Search tools skip gitignored folders, so a search from the hub root may miss `repos/`. Search with
   an explicit `repos/<name>/` path.

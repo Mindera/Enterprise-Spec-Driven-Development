@@ -752,7 +752,9 @@ $2
 EOF
 }
 
-# section FILE "## Heading": the lines of that section up to the next ## heading.
+# section FILE "## Heading": the lines of that section up to the next ## heading. Its readers take the
+# whole text (a here-string, or a reader that reads to the end): under pipefail, a reader that stops
+# early, such as grep -q, fails the pipeline while a long section is still being written.
 section() {
   awk -v h="$2" '{ sub(/\r$/, "") } /^## / { t = $0; sub(/[ \t]+$/, "", t); on = (t == h) } on { print }' "$1"
 }
@@ -902,7 +904,7 @@ validate_tech_proposal() {
     review=$(section "$f" "## Forced technical notes review"); n=0; before=$FAILS
     for ft in $(forced_ids "$c/feature.md"); do
       n=$((n + 1))
-      problem=$(printf '%s\n' "$review" | forced_verdict "$ft")
+      problem=$(forced_verdict "$ft" <<< "$review")
       [ -z "$problem" ] || bad "tech-proposal.md: $ft $problem in Forced technical notes review"
     done
     [ "$n" -eq 0 ] || [ "$FAILS" -ne "$before" ] || ok "tech-proposal.md: every FT-n is Accepted, or Overridden with a reason, in the review"
@@ -1082,6 +1084,114 @@ validate_pull_request() {
   fi
 }
 
+# ---------------------------------------------------------------- spec hub conventions
+# With repos: in config.yaml, task groups and the tech proposal name the repositories a change touches,
+# as "Spec hub" in espec/rules/repositories.md says. A repository is named by its label, or by its name when it has
+# no label. HUB_IDS holds those identifiers in the order of repos:, and HUB_LABELLED holds "name|label"
+# for each repository that has a label; cmd_validate sets both.
+HUB_IDS=""
+HUB_LABELLED=""
+
+# hub_ids DIR: the identifier of each repository under repos:, in order, one per line.
+hub_ids() { config_repos "$1/espec/config.yaml" | awk -F'|' '{ id = ($4 != "" ? $4 : $1); if (id != "") print id }'; }
+
+# validate_hub_config: names the repositories of the spec hub, and fails an identifier that two of them
+# share or that is not a short word: the task groups and the tech proposal name the repositories by it.
+validate_hub_config() {
+  local id
+  echo "Spec hub: $(printf '%s\n' "$HUB_IDS" | paste -sd, - | sed 's/,/, /g') (repos: in espec/config.yaml)"
+  while IFS= read -r id; do
+    [ -z "$id" ] || bad "config.yaml: two repositories under repos: are named '$id': give each its own label"
+  done <<EOF
+$(printf '%s\n' "$HUB_IDS" | sort | uniq -d)
+EOF
+  while IFS= read -r id; do
+    [ -z "$id" ] || bad "config.yaml: '$id' under repos: must be letters, digits, dots, dashes or underscores"
+  done <<EOF
+$(printf '%s\n' "$HUB_IDS" | grep -v '^[A-Za-z0-9._-][A-Za-z0-9._-]*$' || true)
+EOF
+}
+
+# hub_name_check ID: what is wrong with ID as the name of a repository under repos:, empty when nothing.
+hub_name_check() {
+  printf '%s\n' "$HUB_IDS" | grep -Fxq -- "$1" && return 0
+  printf '%s\n' "$HUB_LABELLED" | awk -F'|' -v n="$1" '$1 == n { print "names " n " by its name: use its label, " $2; f = 1; exit }
+    END { if (!f) exit 1 }' && return 0
+  echo "names '$1', which is not a repository under repos: in config.yaml ($(printf '%s\n' "$HUB_IDS" | paste -sd, - | sed 's/,/, /g'))"
+}
+
+# hub_groups TASKS: "id|heading" for each task group that names a repository with [id], "none|heading"
+# for one that names none. QA verification and Security groups cover every repository and are skipped.
+hub_groups() {
+  awk '{ sub(/\r$/, "") }
+    /^## / { g = $0; sub(/^## /, "", g); sub(/[ \t]+$/, "", g); t = g; sub(/^[0-9]+\.[ \t]*/, "", t)
+      if (t ~ /^(QA verification|Security)/) next
+      e = index(t, "]"); if (substr(t, 1, 1) == "[" && e > 2) print substr(t, 2, e - 2) "|" g; else print "none|" g }' "$1"
+}
+
+# join_and: the lines of standard input as one phrase, "a, b and c".
+join_and() { awk '{ a[NR] = $0 } END { for (i = 1; i <= NR; i++) printf "%s%s", a[i], (i < NR - 1 ? ", " : (i == NR - 1 ? " and " : "")) }'; }
+
+# repo_subsections FILE HEADING: the repository each ### Repo: sub-section of a ## section names.
+repo_subsections() { section "$1" "$2" | sed -n 's/^### Repo:[[:blank:]]*\([^[:blank:]]*\).*/\1/p'; }
+
+# validate_hub CHANGE: every task group but QA verification and Security starts with [<repository>],
+# and Context, Approach, Architecture (full form) and Test strategy of the tech proposal each have a
+# ### Repo: sub-section for every repository the change touches. Groups out of the order of repos:,
+# whose repositories others consume come first, are a warning.
+validate_hub() {
+  local c="$1" t="$1/tech-proposal.md" id g problem touched="" before last=0 lastid="" pos h n missing
+  if [ -f "$c/tasks.md" ]; then
+    before=$FAILS
+    while IFS='|' read -r id g; do
+      [ -n "$g" ] || continue
+      if [ "$id" = none ]; then
+        bad "tasks.md: group '$g' does not start with the [<repository>] it changes ($(printf '%s\n' "$HUB_IDS" | paste -sd, - | sed 's/,/, /g'))"
+        continue
+      fi
+      problem=$(hub_name_check "$id")
+      if [ -n "$problem" ]; then bad "tasks.md: group '$g' $problem"; continue; fi
+      touched="$touched$id
+"
+      pos=$(printf '%s\n' "$HUB_IDS" | grep -Fxn -- "$id" | head -n 1 | cut -d: -f1)
+      if [ "$pos" -lt "$last" ]; then
+        warn "tasks.md: group '$g' comes after a group for $lastid: order the groups as repos: in config.yaml lists the repositories, those others consume first"
+      else last=$pos; lastid=$id; fi
+    done <<EOF
+$(hub_groups "$c/tasks.md")
+EOF
+    [ "$FAILS" -ne "$before" ] || ok "tasks.md: every task group starts with the [<repository>] it changes"
+  fi
+  [ -f "$t" ] || return 0
+  before=$FAILS
+  while IFS= read -r id; do
+    [ -n "$id" ] || continue
+    problem=$(hub_name_check "$id")
+    if [ -n "$problem" ]; then bad "tech-proposal.md: '### Repo: $id' $problem"; else touched="$touched$id
+"; fi
+  done <<EOF
+$(tr -d '\r' < "$t" | sed -n 's/^### Repo:[[:blank:]]*\([^[:blank:]]*\).*/\1/p' | awk '!s[$0]++')
+EOF
+  touched=$(printf '%s' "$touched" | awk 'NF && !s[$0]++')
+  if [ "$(yaml_value "$c/.espec.yaml" kind)" = bug ] || short_forms "$c"; then
+    set -- "## Context" "## Approach" "## Test strategy"
+  else
+    set -- "## Context" "## Approach" "## Architecture" "## Test strategy"
+  fi
+  if [ -z "$touched" ]; then
+    bad "tech-proposal.md: no '### Repo: <repository>' sub-section: in a spec hub, $(printf '%s\n' "$@" | sed 's/^## //' | join_and) have one for each repository the change touches"
+    return 0
+  fi
+  for h in "$@"; do
+    grep -q "^$h[[:space:]]*\$" "$t" || continue
+    n=$(repo_subsections "$t" "$h")
+    missing=$(printf '%s\n' "$touched" | while IFS= read -r id; do printf '%s\n' "$n" | grep -Fxq -- "$id" || printf ' %s' "$id"; done)
+    [ -z "$missing" ] || bad "tech-proposal.md: '$h' has no '### Repo:' sub-section for:$missing"
+  done
+  [ "$FAILS" -ne "$before" ] ||
+    ok "tech-proposal.md: a '### Repo:' sub-section for each repository in $(printf '%s\n' "$@" | sed 's/^## //' | join_and)"
+}
+
 # ---------------------------------------------------------------- delta bases
 # A MODIFIED or REMOVED requirement copies the main spec as it was when the tech proposal was written.
 # The delta records that version as a stamp under the heading, <!-- espec:base <hash> -->, so that a
@@ -1127,7 +1237,7 @@ END { flush() }'
 base_target() {
   local from
   if [ -n "$(req_block "$1" "$2")" ]; then echo "$2"; return 0; fi
-  from=$(printf '%s\n' "$3" | ESPEC_REQ="$2" awk -F"$SEP" 'BEGIN { t = ENVIRON["ESPEC_REQ"] } $1 == "RENAMED" && $3 == t { print $2; exit }')
+  from=$(ESPEC_REQ="$2" awk -F"$SEP" 'BEGIN { t = ENVIRON["ESPEC_REQ"] } $1 == "RENAMED" && $3 == t { print $2; exit }' <<< "$3")
   if [ -n "$from" ] && [ -n "$(req_block "$1" "$from")" ]; then echo "$from"; fi
 }
 
@@ -1276,6 +1386,10 @@ $specs
 EOF
   fi
   validate_tasks "$c"
+  if [ -n "$HUB_IDS" ]; then
+    # The hub conventions start with the tech proposal; until then tasks.md is the template's.
+    case "$(yaml_value "$c/.espec.yaml" status)" in proposed|in-progress|implemented|archived) validate_hub "$c" ;; esac
+  fi
 }
 
 validate_main_specs() {
@@ -1294,6 +1408,9 @@ cmd_validate() {
   elif [ $# -eq 1 ]; then if [ -d "$1/espec" ]; then dir="$1"; else name="$1"; fi
   fi
   need_project "$dir"
+  HUB_IDS=$(hub_ids "$dir")
+  HUB_LABELLED=$(config_repos "$dir/espec/config.yaml" | awk -F'|' '$1 != "" && $4 != "" { print $1 "|" $4 }')
+  [ -z "$HUB_IDS" ] || validate_hub_config
   if [ -n "$name" ]; then
     [ -d "$dir/espec/changes/$name" ] || die "change not found: $dir/espec/changes/$name"
     validate_change "$dir/espec/changes/$name" "$dir"
@@ -1471,7 +1588,7 @@ cmd_metrics() {
 
 # ---------------------------------------------------------------- repos (spec hub, related repositories)
 
-# config_repos FILE [KEY]: prints "name|url|branch" for each entry of the top-level KEY: list
+# config_repos FILE [KEY]: prints "name|url|branch|label" for each entry of the top-level KEY: list
 # (repos by default). An entry is a block (- name: a, then url: on its own line) or is written in flow
 # style ({name: a, url: b}), and the whole list may be on the line of the key.
 config_repos() {
@@ -1481,12 +1598,13 @@ config_repos() {
       sub(/[ \t]+#.*$/, "", v); gsub(/^[ \t]+|[ \t\r]+$/, "", v)
       gsub("^[\"" q "]|[\"" q "]$", "", v); return v
     }
-    function flush() { if (name != "" || url != "") print name "|" url "|" branch; name = url = branch = "" }
+    function flush() { if (name != "" || url != "") print name "|" url "|" branch "|" label; name = url = branch = label = "" }
     function field(k) {
       sub(/^[ \t]+/, "", k)
       if (k ~ /^name:/) name = clean(substr(k, 6))
       else if (k ~ /^url:/) url = clean(substr(k, 5))
       else if (k ~ /^branch:/) branch = clean(substr(k, 8))
+      else if (k ~ /^label:/) label = clean(substr(k, 7))
     }
     # flow(s): an entry written on one line, {name: a, url: b}.
     function flow(s,   n, a, i) {
@@ -1547,7 +1665,7 @@ cmd_repos() {
   command -v git >/dev/null 2>&1 || die "git is not installed"
   mkdir -p "$dir/repos"
   echo "Code repositories in $dir/repos"
-  while IFS='|' read -r name url branch; do
+  while IFS='|' read -r name url branch _; do
     case "$name" in
       ""|.|..|*[!A-Za-z0-9._-]*) echo "  ✖ '$name': a repo name is letters, digits, dots, dashes or underscores"; failed=1; continue ;;
     esac

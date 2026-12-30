@@ -22,14 +22,20 @@ section applies only when `repos:` is not empty.
 - `repos/` is gitignored, so a search from the hub root may skip it. Search and read code with an
   explicit path (`repos/<name>/...`) and cite paths that way in the Context section and the
   assessment.
+- Artifacts name a repository by its `label` in `config.yaml` when it has one, a short name such as
+  `ios`, `android` or `shared`, and by its `name` otherwise; below, `<repository>` is that label or
+  name. The `name` stays the folder under `repos/`.
 - `feature.md` and the delta specs are shared and repository-agnostic. When behaviour differs per
-  repository, add a scenario whose name ends with `(<name>)`.
-- `tech-proposal.md` adds `### Repo: <name>` sub-sections inside **Context**, **Approach**,
+  repository, add a scenario whose name ends with `(<repository>)`.
+- `tech-proposal.md` adds `### Repo: <repository>` sub-sections inside **Context**, **Approach**,
   **Architecture** and **Test strategy** for each repository touched. **Approach** names the
   repositories affected. When one repository consumes another's change (a shared library, an API),
   **APIs and contracts** states the versioning and the release order.
-- `tasks.md` groups start with `[<name>]` (`## 1. [web-app] Export button`). Groups for a repository
-  others consume come first.
+- `tasks.md` groups start with `[<repository>]` (`## 1. [web] Export button`), except the
+  `## QA verification` and `## Security` groups. They follow the order of `repos:`, which lists the
+  repositories others consume first. `espec validate` fails a group without a known `[<repository>]`
+  and a proposal section without the `### Repo:` sub-section of a repository the change touches, and
+  warns on groups out of that order.
 - Implementation happens in `repos/<name>`, on a branch named after the ticket key, with one pull
   request per repository. In the hub, `tasks.md`, `.espec.yaml` and `pull-request.md` change on a
   branch of the same name, the **hub change branch**. When the task groups of a repository are done,

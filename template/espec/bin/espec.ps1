@@ -1260,6 +1260,96 @@ function Test-PullRequest([string]$Change) {
   }
 }
 
+# ---------------------------------------------------------------- spec hub conventions
+# With repos: in config.yaml, task groups and the tech proposal name the repositories a change touches,
+# as "Spec hub" in espec/rules/repositories.md says. A repository is named by its label, or by its name when it has
+# no label. HubIds holds those identifiers in the order of repos:, and HubLabelled maps the name of each
+# repository that has a label to that label; Invoke-Validate sets both.
+$script:HubIds = @()
+$script:HubLabelled = New-Object 'System.Collections.Generic.Dictionary[string,string]'
+
+# Items as one phrase, "a, b and c".
+function Join-And([string[]]$Items) {
+  if ($Items.Count -le 1) { return ($Items -join '') }
+  return (($Items[0..($Items.Count - 2)] -join ', ') + ' and ' + $Items[-1])
+}
+
+# Names the repositories of the spec hub, and fails an identifier that two of them share or that is not
+# a short word: the task groups and the tech proposal name the repositories by it.
+function Test-HubConfig {
+  Write-Output "Spec hub: $($script:HubIds -join ', ') (repos: in espec/config.yaml)"
+  foreach ($id in @($script:HubIds | Group-Object -CaseSensitive | Where-Object { $_.Count -gt 1 } | ForEach-Object { $_.Name } | Sort-Object)) {
+    Add-Fail "config.yaml: two repositories under repos: are named '$id': give each its own label"
+  }
+  foreach ($id in @($script:HubIds | Where-Object { $_ -cnotmatch '^[A-Za-z0-9._-]+$' })) {
+    Add-Fail "config.yaml: '$id' under repos: must be letters, digits, dots, dashes or underscores"
+  }
+}
+
+# What is wrong with $Id as the name of a repository under repos:, empty when nothing.
+function Get-HubNameProblem([string]$Id) {
+  if ($script:HubIds -ccontains $Id) { return '' }
+  if ($script:HubLabelled.ContainsKey($Id)) { return "names $Id by its name: use its label, $($script:HubLabelled[$Id])" }
+  return "names '$Id', which is not a repository under repos: in config.yaml ($($script:HubIds -join ', '))"
+}
+
+# Every task group but QA verification and Security starts with [<repository>], and Context, Approach,
+# Architecture (full form) and Test strategy of the tech proposal each have a ### Repo: sub-section for
+# every repository the change touches. Groups out of the order of repos:, whose repositories others
+# consume come first, are a warning.
+function Test-Hub([string]$Change) {
+  $ids = $script:HubIds
+  $touched = New-Object System.Collections.Generic.List[string]
+  $tasks = Join-Path $Change 'tasks.md'
+  if (Test-Path -LiteralPath $tasks -PathType Leaf) {
+    $before = $script:Fails; $last = 0; $lastId = ''
+    foreach ($l in @(Get-Lines $tasks)) {
+      if ($l -cnotmatch '^## ') { continue }
+      $g = ($l -replace '^## ', '').TrimEnd(); $t = $g -replace '^[0-9]+\.[ \t]*', ''
+      if ($t -cmatch '^(QA verification|Security)') { continue }
+      $e = $t.IndexOf(']')
+      if (-not ($t.StartsWith('[') -and $e -gt 1)) { Add-Fail "tasks.md: group '$g' does not start with the [<repository>] it changes ($($ids -join ', '))"; continue }
+      $id = $t.Substring(1, $e - 1)
+      $problem = Get-HubNameProblem $id
+      if ($problem) { Add-Fail "tasks.md: group '$g' $problem"; continue }
+      if (-not $touched.Contains($id)) { $touched.Add($id) }
+      $pos = [array]::IndexOf($ids, $id) + 1
+      if ($pos -lt $last) { Add-Warning "tasks.md: group '$g' comes after a group for ${lastId}: order the groups as repos: in config.yaml lists the repositories, those others consume first" }
+      else { $last = $pos; $lastId = $id }
+    }
+    if ($script:Fails -eq $before) { Add-Pass 'tasks.md: every task group starts with the [<repository>] it changes' }
+  }
+  $proposal = Join-Path $Change 'tech-proposal.md'
+  if (-not (Test-Path -LiteralPath $proposal -PathType Leaf)) { return }
+  $lines = @(Get-Lines $proposal)
+  $before = $script:Fails; $named = New-Object System.Collections.Generic.List[string]
+  foreach ($l in $lines) {
+    if ($l -cmatch '^### Repo:[ \t]*([^ \t]*)' -and $Matches[1] -and -not $named.Contains($Matches[1])) { $named.Add($Matches[1]) }
+  }
+  foreach ($id in $named) {
+    $problem = Get-HubNameProblem $id
+    if ($problem) { Add-Fail "tech-proposal.md: '### Repo: $id' $problem" }
+    elseif (-not $touched.Contains($id)) { $touched.Add($id) }
+  }
+  if (((Get-YamlValue (Join-Path $Change '.espec.yaml') 'kind') -ceq 'bug') -or (Test-ShortForms $Change)) {
+    $headings = @('## Context', '## Approach', '## Test strategy')
+  } else {
+    $headings = @('## Context', '## Approach', '## Architecture', '## Test strategy')
+  }
+  $sections = Join-And @($headings | ForEach-Object { $_.Substring(3) })
+  if ($touched.Count -eq 0) {
+    Add-Fail "tech-proposal.md: no '### Repo: <repository>' sub-section: in a spec hub, $sections have one for each repository the change touches"
+    return
+  }
+  foreach ($h in $headings) {
+    if (@($lines | Where-Object { $_.TrimEnd() -ceq $h }).Count -eq 0) { continue }
+    $present = @(Get-Section $lines $h | ForEach-Object { if ($_ -cmatch '^### Repo:[ \t]*([^ \t]*)') { $Matches[1] } })
+    $missing = @($touched | Where-Object { $present -cnotcontains $_ })
+    if ($missing.Count -gt 0) { Add-Fail "tech-proposal.md: '$h' has no '### Repo:' sub-section for: $($missing -join ' ')" }
+  }
+  if ($script:Fails -eq $before) { Add-Pass "tech-proposal.md: a '### Repo:' sub-section for each repository in $sections" }
+}
+
 # ---------------------------------------------------------------- delta bases
 # A MODIFIED or REMOVED requirement copies the main spec as it was when the tech proposal was written.
 # The delta records that version as a stamp under the heading, <!-- espec:base <hash> -->, so that a
@@ -1499,6 +1589,10 @@ function Test-Change([string]$Change, [string]$Dir) {
     foreach ($s in $specs) { Test-DeltaBase $Change $s.FullName $Dir (Get-RelativePath $base $s.FullName) }
   }
   Test-Tasks $Change
+  # The hub conventions start with the tech proposal; until then tasks.md is the template's.
+  if ($script:HubIds.Count -gt 0 -and @('proposed', 'in-progress', 'implemented', 'archived') -ccontains (Get-YamlValue (Join-Path $Change '.espec.yaml') 'status')) {
+    Test-Hub $Change
+  }
 }
 
 function Test-MainSpecs([string]$Dir) {
@@ -1521,6 +1615,12 @@ function Invoke-Validate([string[]]$Arguments) {
     if (Test-Path -LiteralPath (Join-Path $Arguments[0] 'espec') -PathType Container) { $dir = $Arguments[0] } else { $name = $Arguments[0] }
   }
   Require-Project $dir
+  $repos = @(Get-ConfigRepos (Join-Path $dir 'espec/config.yaml'))
+  $script:HubIds = @($repos | ForEach-Object { if ($_.Label) { $_.Label } else { $_.Name } } | Where-Object { $_ })
+  foreach ($r in $repos) {
+    if ($r.Name -and $r.Label -and -not $script:HubLabelled.ContainsKey($r.Name)) { $script:HubLabelled[$r.Name] = $r.Label }
+  }
+  if ($script:HubIds.Count -gt 0) { Test-HubConfig }
   if ($name) {
     $change = Join-Path $dir "espec/changes/$name"
     if (-not (Test-Path -LiteralPath $change -PathType Container)) { Fail "change not found: $change" }
@@ -1736,12 +1836,11 @@ function Invoke-Metrics([string[]]$Arguments) {
 
 # ---------------------------------------------------------------- repos (spec hub, related repositories)
 
-# Entries of the top-level $Key list in config.yaml (repos by default), as objects with Name, Url and Branch.
-# Sets the name, url or branch that one "key: value" text gives.
+# Sets the name, url, branch or label that one "key: value" text gives.
 function Set-RepoField($Entry, [string]$Text) {
-  if ($Text.Trim() -match '^(name|url|branch):(.*)$') {
+  if ($Text.Trim() -match '^(name|url|branch|label):(.*)$') {
     $value = ($Matches[2] -replace '\s+#.*$', '').Trim() -replace '^["'']|["'']$', ''
-    switch ($Matches[1]) { 'name' { $Entry.Name = $value } 'url' { $Entry.Url = $value } 'branch' { $Entry.Branch = $value } }
+    switch ($Matches[1]) { 'name' { $Entry.Name = $value } 'url' { $Entry.Url = $value } 'branch' { $Entry.Branch = $value } 'label' { $Entry.Label = $value } }
   }
 }
 # An entry written on one line, {name: a, url: b}.
@@ -1749,6 +1848,8 @@ function Set-RepoFields($Entry, [string]$Text) {
   $inner = ($Text -replace '\s+#.*$', '') -replace '^\s*\{|\}\s*$', ''
   foreach ($part in $inner.Split(',')) { Set-RepoField $Entry $part }
 }
+# Entries of the top-level $Key list in config.yaml (repos by default), as objects with Name, Url,
+# Branch and Label. An entry is a block or is written in flow style, {name: a, url: b}.
 function Get-ConfigRepos([string]$File, [string]$Key = 'repos') {
   $result = @()
   if (-not (Test-Path -LiteralPath $File)) { return $result }
@@ -1759,7 +1860,7 @@ function Get-ConfigRepos([string]$File, [string]$Key = 'repos') {
       # The whole list on one line: [{name: a, url: b}, {name: c, url: d}].
       $parts = $line.Substring($Key.Length + 1).Split('}')
       for ($i = 0; $i -lt ($parts.Count - 1); $i++) {
-        $one = [pscustomobject]@{ Name = ''; Url = ''; Branch = '' }
+        $one = [pscustomobject]@{ Name = ''; Url = ''; Branch = ''; Label = '' }
         Set-RepoFields $one ($parts[$i] -replace '^[^{]*\{', '')
         if ($one.Name -or $one.Url) { $result += $one }
       }
@@ -1771,7 +1872,7 @@ function Get-ConfigRepos([string]$File, [string]$Key = 'repos') {
     $text = $line
     if ($text -match '^\s*- ') {
       if ($entry -and ($entry.Name -or $entry.Url)) { $result += $entry }
-      $entry = [pscustomobject]@{ Name = ''; Url = ''; Branch = '' }
+      $entry = [pscustomobject]@{ Name = ''; Url = ''; Branch = ''; Label = '' }
       $text = $text -replace '^\s*- ', ''
     }
     if (-not $entry) { continue }

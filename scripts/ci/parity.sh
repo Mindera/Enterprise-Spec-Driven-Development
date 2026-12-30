@@ -279,6 +279,23 @@ for p in "$A" "$B"; do
     '/^repos: \[\]/ { print r; next } { print }' "$p/config.bak" > "$p/espec/config.yaml"
 done
 step "repos, a list in flow style on one line" repos
+# A spec hub: validate names each repository by its label or its name, here read from a list in flow
+# style, and checks the task groups and the Repo sub-sections of a change.
+H=espec/changes/bill-176-rename-export-button
+for p in "$A" "$B"; do
+  awk -v r="repos: [{name: shared-ui, url: '$WORK/source'}, {name: invoices-web-app, url: '$WORK/source', label: web}]" \
+    '/^repos: \[\]/ { print r; next } { print }' "$p/config.bak" > "$p/espec/config.yaml"
+  cp "$p/$H/tasks.md" "$p/tasks.bak"; cp "$p/$H/tech-proposal.md" "$p/proposal.bak"
+done
+step "validate, a spec hub whose change names no repository" validate bill-176-rename-export-button
+for p in "$A" "$B"; do
+  { sed 's/^## 1\. Label$/## 1. [web] Label/' "$p/tasks.bak"
+    printf '\n## 2. [shared-ui] Plural helper\n\n- [x] 2.1 Add the helper and verify `npm test`\n'; } > "$p/$H/tasks.md"
+  awk '/^## (Context|Approach|Test strategy)$/ { print; print ""; print "### Repo: web"; print ""; print "### Repo: shared-ui"; next }
+    { print }' "$p/proposal.bak" > "$p/$H/tech-proposal.md"
+done
+step "validate, a spec hub with task groups out of order" validate bill-176-rename-export-button
+for p in "$A" "$B"; do mv "$p/tasks.bak" "$p/$H/tasks.md"; mv "$p/proposal.bak" "$p/$H/tech-proposal.md"; done
 for p in "$A" "$B"; do rm -rf "$p/repos"; mv "$p/config.bak" "$p/espec/config.yaml"; done
 files "repos in flow style"
 
