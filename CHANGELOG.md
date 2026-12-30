@@ -39,6 +39,11 @@ Entries marked **Action** need something done in projects that update.
   PowerShell.
   **Action:** run `espec update`, then `espec/bin/espec doctor`, and replace any owner it names with a
   real team or user that has write access.
+- **The eval fixture asks for a patched `i18next`.** The sample project the prompt evaluations run
+  on (`scripts/evals/fixtures/ledgerly/web/package.json`) asked for `i18next` 23, which GitHub
+  reports as vulnerable (GHSA-6jcc-5g8w-32mx, fixed in 26.3.4). It now asks for `^26.3.4`, and for
+  the `react-i18next` 17 that goes with it. Nothing a project gets from `espec init` or
+  `espec update` changes.
 
 ## v1.0.55 (2026-12-30)
 
