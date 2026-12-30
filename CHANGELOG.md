@@ -33,6 +33,14 @@ Entries marked **Action** need something done in projects that update.
   **Action:** in a spec hub, run `espec update`, list `repos:` with the repositories others consume
   first, and run `espec/bin/espec validate`: an active change whose task groups or proposal sections
   do not name their repositories now fails until they do.
+- **`espec validate` reads long sections to the end.** The bash CLI fed some sections to a reader that
+  stops at the first match (`grep -q`, or an `awk` that exits at the row it needs). Under `pipefail`,
+  a long section still being written then failed the pipeline, so validate reported ids that are in
+  the Traceability table as missing, at random or, for a long table, every time, and a long Forced
+  technical notes review stopped it halfway with no message. The same could hit the Acceptance
+  criteria, Feature flag, Forced technical notes and Success metrics sections and the renames of a
+  delta. Each is now read whole. The PowerShell CLI was not affected.
+  **Action:** run `espec update`.
 
 ## v1.0.55 (2026-12-30)
 

@@ -178,6 +178,15 @@ sed 's/\*\*Status:\*\* Approved/**Status:** In review/' "$TP.bak" > "$TP"
 if ./espec/bin/espec validate >/dev/null; then echo "expected validate to fail on an unapproved proposal"; exit 1; fi
 mv "$TP.bak" "$TP"
 
+# Long tables are read to the end. A reader that stopped at the first match made validate report ids
+# that are in the Traceability table as missing, and stop halfway through a long review table.
+cp "$TP" "$TP.bak"
+awk '{ print } /^\| UC-1, AC-1 \|/ || /^\| FT-1 \| Overridden \|/ {
+  for (i = 1; i <= 3000; i++) print "| filler " i " | a row long enough that the table takes many writes | - |" }' "$TP.bak" > "$TP"
+out=$(./espec/bin/espec validate bill-142-invoice-csv-export) \
+  || { printf '%s\n' "$out" | grep '✖'; echo "expected a change with long tables to validate"; exit 1; }
+mv "$TP.bak" "$TP"
+
 # A forced note needs an Accepted or Overridden verdict, and an override needs a reason; naming it is not enough.
 cp "$TP" "$TP.bak"
 expect_ft() {

@@ -561,7 +561,9 @@ $2
 EOF
 }
 
-# section FILE "## Heading": the lines of that section up to the next ## heading.
+# section FILE "## Heading": the lines of that section up to the next ## heading. Its readers take the
+# whole text (a here-string, or a reader that reads to the end): under pipefail, a reader that stops
+# early, such as grep -q, fails the pipeline while a long section is still being written.
 section() {
   awk -v h="$2" '{ sub(/\r$/, "") } /^## / { t = $0; sub(/[ \t]+$/, "", t); on = (t == h) } on { print }' "$1"
 }
@@ -573,7 +575,7 @@ section_has_content() {
     END { exit !found }'
 }
 marker_ok() { [ "$(head -n 1 "$1" | tr -d '\r')" = "$MARKER" ]; }
-forced_ok() { section "$1" "## Forced technical notes" | grep -Fq '⚠'; }
+forced_ok() { section "$1" "## Forced technical notes" | grep -F '⚠' >/dev/null; }
 placeholders() { awk '/<[A-Za-z][A-Za-z0-9 -]*>/ && !/^[ \t]*<!--/ { print "line " NR ": " $0 }' "$1"; }
 # placeholders_outside_code FILE: as placeholders, but fenced blocks and inline code are skipped.
 placeholders_outside_code() {
@@ -607,7 +609,7 @@ proposal_status() { grep -oE '\*\*Status:\*\* *(Draft|In review|Approved)' "$1" 
 # readiness check asks for it. A definition that says it still waits for analytics is not defined.
 validate_flag_and_analytics() { # CHANGE PROJECT_DIR
   local f="$1/feature.md" st
-  if section "$f" "## Feature flag" | grep -Eq '\*\*Required:\*\*[[:blank:]]*(Yes|No)'; then
+  if section "$f" "## Feature flag" | grep -E '\*\*Required:\*\*[[:blank:]]*(Yes|No)' >/dev/null; then
     ok "feature.md: Feature flag is answered"
   else
     warn "feature.md: '## Feature flag' does not say whether a flag is required: '- **Required:** Yes' or 'No', with the reason"
@@ -650,7 +652,7 @@ validate_feature() { # CHANGE PROJECT_DIR
   for h in $ids; do expect "feature.md: at least one ### $h-n" grep -q "^### $h-[0-9]" "$f"; done
   ac=$(section "$f" "## Acceptance criteria")
   for id in $(sed -n 's/^### \([UE]C-[0-9][0-9]*\).*/\1/p' "$f" | sort -u); do
-    printf '%s\n' "$ac" | grep -Eq "(^|[^A-Za-z0-9])$id([^0-9]|$)" \
+    grep -Eq "(^|[^A-Za-z0-9])$id([^0-9]|$)" <<< "$ac" \
       || warn "feature.md: $id is not referenced in the Acceptance criteria section"
   done
   if grep -q '^## Forced technical notes' "$f"; then
@@ -697,14 +699,14 @@ validate_tech_proposal() {
     trace=$(section "$f" "## Traceability"); n=0; before=$FAILS
     for id in $(feature_ids "$c/feature.md"); do
       n=$((n + 1))
-      printf '%s\n' "$trace" | grep -Eq "(^|[^A-Za-z0-9])$id([^0-9]|$)" \
+      grep -Eq "(^|[^A-Za-z0-9])$id([^0-9]|$)" <<< "$trace" \
         || bad "tech-proposal.md: $id from feature.md is not in the Traceability table"
     done
     [ "$n" -eq 0 ] || [ "$FAILS" -ne "$before" ] || ok "tech-proposal.md: every UC, EC and AC is in the Traceability table"
     review=$(section "$f" "## Forced technical notes review"); n=0; before=$FAILS
     for ft in $(forced_ids "$c/feature.md"); do
       n=$((n + 1))
-      problem=$(printf '%s\n' "$review" | forced_verdict "$ft")
+      problem=$(forced_verdict "$ft" <<< "$review")
       [ -z "$problem" ] || bad "tech-proposal.md: $ft $problem in Forced technical notes review"
     done
     [ "$n" -eq 0 ] || [ "$FAILS" -ne "$before" ] || ok "tech-proposal.md: every FT-n is Accepted, or Overridden with a reason, in the review"
@@ -1009,7 +1011,7 @@ END { flush() }'
 base_target() {
   local from
   if [ -n "$(req_block "$1" "$2")" ]; then echo "$2"; return 0; fi
-  from=$(printf '%s\n' "$3" | awk -F'|' -v t="$2" '$1 == "RENAMED" && $3 == t { print $2; exit }')
+  from=$(awk -F'|' -v t="$2" '$1 == "RENAMED" && $3 == t { print $2; exit }' <<< "$3")
   if [ -n "$from" ] && [ -n "$(req_block "$1" "$from")" ]; then echo "$from"; fi
 }
 
@@ -1298,7 +1300,7 @@ flag_required() { section "$1" "## Feature flag" | sed -nE 's/.*\*\*Required:\*\
 # metrics_problems FEATURE: what an automation could not read in its Success metrics, one per line.
 metrics_problems() { awk -v mode=check -v q="'" -v flag="$(flag_required "$1")" "$METRICS_AWK" "$1"; }
 # has_metric_ids FEATURE: the Success metrics section uses SM-n headings.
-has_metric_ids() { section "$1" "## Success metrics" | grep -q '^### SM-[0-9]'; }
+has_metric_ids() { section "$1" "## Success metrics" | grep '^### SM-[0-9]' >/dev/null; }
 
 # A feature in the standard lane says how it will be measured after release, in the format an
 # automation reads. Free text, written before that format, is a warning; a broken format is a failure.

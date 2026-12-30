@@ -227,6 +227,16 @@ exit 1
     if ($LASTEXITCODE -eq 0) { throw 'expected validate to fail on an unapproved proposal' }
     [System.IO.File]::WriteAllText($tp, $approved)
 
+    # Long tables are read to the end. A reader that stopped at the first match made validate report ids
+    # that are in the Traceability table as missing, and stop halfway through a long review table.
+    $filler = (1..3000 | ForEach-Object { "| filler $_ | a row long enough that the table takes many writes | - |" }) -join "`n"
+    $long = (($approved -split "`n") | ForEach-Object { $_; if ($_ -cmatch '^\| UC-1, AC-1 \|' -or $_ -cmatch '^\| FT-1 \| Overridden \|') { $filler } }) -join "`n"
+    [System.IO.File]::WriteAllText($tp, $long)
+    $global:LASTEXITCODE = 1
+    $out = (& $cli validate bill-142-invoice-csv-export) -join "`n"
+    if ($LASTEXITCODE -ne 0) { throw "expected a change with long tables to validate:`n$out" }
+    [System.IO.File]::WriteAllText($tp, $approved)
+
     # A forced note needs an Accepted or Overridden verdict, and an override needs a reason; naming it is not enough.
     $ftCases = @(
       @('FT-1 was discussed with product.', 'has no row'),
