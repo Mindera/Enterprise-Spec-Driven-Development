@@ -141,10 +141,10 @@ Steps 6, 10 and 12 below say what differs.
    still open, names where it continues: a ticket, another change, or "dropped" with who agreed. Ask
    for the destination; write "no destination yet" when the user has none, never invent a ticket. Print the file, and the command to use it:
    `gh pr create --body-file espec/changes/<change-name>/pull-request.md`.
-   In a spec hub, write a repository's block as soon as its `[<name>]` task groups are done: one `##`
-   block per code pull request, naming the repository, which is that pull request's description. Its
-   header line links the spec pull request and the change folder at a fixed commit of the default
-   branch, `<hub URL>/tree/<commit>/espec/changes/<change-name>` with the commit from
+   In a spec hub, write a repository's block as soon as its `[<repository>]` task groups are done:
+   one `##` block per code pull request, naming the repository, which is that pull request's
+   description. Its header line links the spec pull request and the change folder at a fixed commit of
+   the default branch, `<hub URL>/tree/<commit>/espec/changes/<change-name>` with the commit from
    `git log -1 --format=%H origin/<default branch> -- espec/changes/<change-name>`, never `tree/main`:
    the archive moves the folder and that link breaks. Then commit `tasks.md`, `.espec.yaml` and
    `pull-request.md` on the hub change branch and push it before you ask for review of that

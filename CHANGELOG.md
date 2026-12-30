@@ -7,11 +7,21 @@ bumps to (see [AGENTS.md](AGENTS.md)). When a version is merged to `main`, the r
 To move a project to a version, check it out in the toolkit clone and run `espec update`:
 
 ```bash
-git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.55
+git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.56
 ~/espec/bin/espec update /path/to/your/repo
 ```
 
 Entries marked **Action** need something done in projects that update.
+
+## v1.0.56 (2026-12-30)
+
+- **A spec hub can give each repository a short label.** A repository's name doubled as its name in
+  task groups (`[some-long-repo-name]`), in tech proposal sub-sections
+  (`### Repo: some-long-repo-name`) and in scenario names, while teams think in platforms such as
+  iOS, Android or shared. An entry under `repos:` in `config.yaml` can now have an optional `label:`
+  (`label: ios`), which those use instead; the `name` stays the folder under `repos/`.
+  **Action:** run `espec update`. To use labels, add them under `repos:` and rename the `[<name>]`
+  prefixes and `### Repo:` headings of active changes to match.
 
 ## v1.0.55 (2026-12-30)
 

@@ -141,9 +141,12 @@ usage:
 # definition reads it too, in product words only. List a repository here or under related_repos, never
 # both. See "Spec hub" in espec/AGENTS.md.
 repos: []
-#  - name: web-app                # Folder under repos/, used in task group prefixes such as [web-app]
+#  - name: web-app                # Folder under repos/. Without a label it also names the repository
+#                                 # in task groups ([web-app]), the proposal (### Repo: web-app) and
+#                                 # scenario names ending (web-app)
 #    url: https://github.com/your-org/web-app.git
 #    branch: main                 # Default branch: what repos checks out, and the review base
+#    label: web                   # Optional short name used there instead: [web], ### Repo: web, (web)
 
 # Related repositories (optional). The other code the features defined here touch: the backend
 # behind this app, a shared library, the other platform. Read-only context: no command changes them.

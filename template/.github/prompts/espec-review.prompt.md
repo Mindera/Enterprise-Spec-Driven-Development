@@ -90,10 +90,10 @@ optionally followed by the change name. Steps 1 to 5 below say what differs.
    default branch (`git show origin/<branch>:espec/changes/<change-name>/tasks.md`), otherwise from the
    default branch: the implementer's local checkout is not yours. When `pull-request.md` has no block
    for this repo there, read the code pull request's description as that block and say so. Count only
-   unchecked tasks in the `[<name>]` groups for this repo, and compare the pull request body with this
-   repo's block. Report when the body does not link the spec pull request and the change folder at a
-   fixed commit, or when it links `tree/main/espec/changes/...`, which breaks once the change is
-   archived.
+   unchecked tasks in the `[<repository>]` groups for this repo (its `label` in `config.yaml`, or its
+   `name`), and compare the pull request body with this repo's block. Report when the body does not
+   link the spec pull request and the change folder at a fixed commit, or when it links
+   `tree/main/espec/changes/...`, which breaks once the change is archived.
 
 5. **Launch the tour.** In the terminal, run `diffcompass pr <number> --open` for a pull request, or
    `diffcompass --base <review.base> --open` for a branch. It keeps running while the tour is open in
