@@ -4,8 +4,9 @@ applyTo: "espec/**"
 
 # Editing files under espec/
 
-- Follow the formats in `espec/AGENTS.md`: feature definition, tech proposal, delta spec, main spec,
-  tasks and `.espec.yaml`.
+- Follow the formats in the rules: feature definition, tech proposal, delta spec, main spec, tasks
+  and `.espec.yaml`. `espec/AGENTS.md` holds the rules every command needs and the index of the
+  topic files under `espec/rules/`: read the one for the file you edit.
 - `feature.md` holds product language only. A how goes under `## Forced technical notes` as `FT-n`
   with the ⚠️ marker, and nowhere else.
 - Requirements: `### Requirement: <name>`, SHALL or MUST, unique names under 50 characters.

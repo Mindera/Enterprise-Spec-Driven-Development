@@ -1,8 +1,8 @@
 ## Coverage: tech proposal versus feature definition
 
-**Change:** `espec/changes/bill-142-invoice-csv-export/` · **Match:** 13 of 13 product ids covered (100%), 0 partial, 0 missing · Constraints, metrics, UI design, flag, analytics and forced notes: 21 of 21 addressed
+**Change:** `espec/changes/bill-142-invoice-csv-export/` · **Match:** 25 of 25 product ids covered (100%), 0 partial, 0 missing · Constraints, metrics, UI design, flag, analytics and forced notes: 21 of 21 addressed
 
-Re-read from disk after writing: `feature.md` (3 UC, 9 EC, 13 AC, 7 constraints, the feature flag, 4 success metrics and 3 guardrails,
+Re-read from disk after writing: `feature.md` (3 UC, 9 EC and 13 AC, the 25 product ids of the first table, 7 constraints, the feature flag, 4 success metrics and 3 guardrails,
 no Analytics section, 1 FT),
 `specs/invoice-export/spec.md` (7 ADDED requirements, 23 scenarios), `specs/invoice-list/spec.md` (1 MODIFIED
 requirement, 4 scenarios), `tasks.md` (24 tasks, Q.1 to Q.16). Every scenario and task named below exists under

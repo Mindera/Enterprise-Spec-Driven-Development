@@ -19,7 +19,7 @@ Do this, in order:
    - Why explains the problem and the cost of doing nothing
    - What is from the user's point of view, with no solution
    - At least one use case (UC-n) with actor, trigger, main flow and outcome
-   - At least one edge case (EC-n), or a stated reason why none apply, and a "Checked, not applicable" line
+   - At least one edge case (EC-n), or a stated reason why none apply, and a "Checked, not applicable" line; no step of a use case without an answer for loading, failure, timeout, interruption or repeat
    - Out of scope is an explicit list
    - Every UC-n and EC-n is covered by an AC-n written as GIVEN / WHEN / THEN, and every AC-n says what it covers
    - UI design is filled from the designs or from a validated prototype (it names who validated it and when), or marked "not needed" with a reason

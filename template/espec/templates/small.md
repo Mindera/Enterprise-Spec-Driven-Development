@@ -5,7 +5,7 @@
 
 ## Human aimed summary
 
-<!-- One or two short lines anyone can read in ten seconds: what changes, for whom and why. Plain
+<!-- One short line anyone can read in ten seconds: what changes, for whom and why. Plain
      words, no ids, no jargon, no how. -->
 
 ## Why

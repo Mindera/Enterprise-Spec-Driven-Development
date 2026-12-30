@@ -26,7 +26,7 @@ analytics follow-up applies, an **Analytics** section goes after Success metrics
 worked and one `GM-n` per number that must not get worse; with no guardrail, replace the `GM-1` block
 with `**Guardrails:** none, <why>`. Targets and limits are comparisons (`>= 60%`, `<= 1.5s`,
 `>= baseline - 1pt`) and dates are `YYYY-MM-DD` or `release + 60d`. The rules:
-[AGENTS.md, Measuring success](../../template/espec/AGENTS.md#measuring-success).
+[espec/rules/feature-definition.md, Measuring success](../../template/espec/rules/feature-definition.md#measuring-success).
 
 ```markdown
 # Feature: <title>
@@ -48,6 +48,7 @@ with `**Guardrails:** none, <why>`. Targets and limits are comparisons (`>= 60%`
 - **Main flow:**
   1.
 - **Outcome:**
+- **Alternative flows:**
 
 ## Edge cases
 ### EC-1: <name>
@@ -99,7 +100,7 @@ with `**Guardrails:** none, <why>`. Targets and limits are comparisons (`>= 60%`
 - **Baseline:** <value and when it was read>
 - **Must stay:** <comparison, such as <= 1.5s>
 - **Watched:** <release to release + 30d>
-- **If breached:** <turn the flag off, roll back or tell the owner>
+- **If breached:** <turn the flag off, roll back, stop the experiment or tell the owner>
 - **Owner:** <who watches it>
 
 ### Experiment

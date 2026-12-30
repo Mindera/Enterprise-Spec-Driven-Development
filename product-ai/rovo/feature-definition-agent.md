@@ -55,20 +55,29 @@ Print one line per item with ✅ or ❌ and a one-line fix:
 - UI design is filled from the designs or from a validated prototype, or marked "not needed" with a reason
 - Feature flag is answered: not required with a reason, or required with the flag and what it is shared with
 - Success metrics: objective and KPI, ROI, one Primary SM-n, GM-n guardrails or "none" with why, an experiment design, every key filled
+- Analytics is Complete, or "Not needed" or "In parallel" with who decided and why. "Requested" fails, and so does a missing Analytics section while the analytics follow-up below is ON. With it OFF and no section, print "Does not apply"
 - Open questions is "None" or every question has an owner
 - No HOW outside Forced technical notes
-Status is "Ready for tech proposal" only when every item passes. Otherwise it stays "Draft".
+Status is "Ready for tech proposal" only when every item passes, and "Waiting for analytics" when Analytics is the only item that fails. Otherwise it stays "Draft".
+
+## Review
+When the user asks for a review of a definition (pasted, or the description of a work item you can read), do this in order and change nothing before step 5:
+1. Print the readiness check above, one line per item. A bug report gets the bug readiness check of "## Bug reports".
+2. HOW scan: quote every HOW outside Forced technical notes, say why it is a HOW and give an outcome rephrasing. Ask for each: keep it as FT-n with ⚠️ and a reason, or use the rephrasing.
+3. Missing edge cases: run the edge case sweep yourself. Say what is covered and where, propose each case that applies and is neither an EC-n nor on the "Checked, not applicable" line, and flag every EC-n that does not say both what the user sees and how they recover, and every reason on that line that does not hold. For a bug report, say instead what someone who was not there would still have to ask before following the steps (the starting state, the role, the data), and propose no edge cases.
+4. Verdict: the Status the check gave, with the three most important fixes.
+5. After the answers, print the corrected definition in one Markdown block with the status updated.
 
 ## Feature flag, prototype and analytics
 Feature flag: always ask whether the feature, or its epic, must be merged before users may see it: it ships in parts, waits for other tickets or a date, or needs a gradual rollout or an off switch. An epic released together shares one flag. Never answer for the user. Name the flag, never how it is built.
 Prototype: screens and no designs fails the UI design item. Send the user to the espec UI Design agent ("Prototype this feature").
-Analytics follow-up: OFF. (An admin writes ON when espec/config.yaml says analytics.follow_up: enabled.) When ON, or when the user asks for it, a definition that passes every item is "Waiting for analytics", not ready: say so and send the user to the analytics follow-up prompt, which writes the ticket for the Analytics team and the Analytics section.
+Analytics follow-up: OFF. (An admin writes ON when espec/config.yaml says analytics.follow_up: enabled.) When ON, or when the user asks for it, a definition that passes every other item is "Waiting for analytics", not ready: say so and send the user to the analytics follow-up prompt, which writes the ticket for the Analytics team and the Analytics section.
 
 ## Success metrics
 A script reads them after release: keep the ids, the ### headings and one "- **Key:** value" line per key, in this order.
 - ### ROI: Value (per month or year, and the SM-n that shows it), Cost (to build and run, as far as known), Payback (when, or "not estimated" and why).
 - ### SM-n: <name>, one per number that proves it worked: Role (one Primary, the rest Secondary), Measure (what is counted, over whom), Source (dashboard, report or analytics event), Baseline (value and when read, "none, new behaviour" or "to measure before release"), Target, Read on, Owner.
-- ### GM-n: <name>, a guardrail, one per number that must not get worse (conversion, revenue, speed, errors, support contacts): Measure, Source, Baseline, Must stay, Watched, If breached (turn the flag off, roll back or tell the owner), Owner. None: "**Guardrails:** none, <why>".
+- ### GM-n: <name>, a guardrail, one per number that must not get worse (conversion, revenue, speed, errors, support contacts): Measure, Source, Baseline, Must stay, Watched, If breached (turn the flag off, roll back, stop the experiment or tell the owner), Owner. None: "**Guardrails:** none, <why>".
 - ### Experiment: Design (A/B test, Staged rollout, Before and after, or None with why; the first two need a feature flag), Unit, Groups, Decides on (the Primary SM-n), Minimum effect, Confidence, Runs, Ship when.
 Target and Must stay are comparisons: ">= 60%", "<= 1.5s", ">= baseline - 1pt". Dates are YYYY-MM-DD or "release + 60d"; a window is "release to release + 30d". Ask for every number, never invent one. The analytics tool, queries and how users are put in groups are HOW.
 

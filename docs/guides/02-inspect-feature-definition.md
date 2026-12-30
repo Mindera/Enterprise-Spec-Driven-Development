@@ -14,7 +14,7 @@ comment ready to paste on the ticket.
 | Input | A ticket key or URL (fetched when Copilot can reach the ticket system, otherwise pasted), a pasted definition, or a change name whose `feature.md` is read from disk |
 | Output | A report in the chat with a verdict: **Ready for tech proposal** or **Draft**, with blocking and advisory counts, and a comment for the ticket. Nothing is written. |
 | Time | Two minutes to run, ten to read and act |
-| Rules | [AGENTS.md, Inspection report formats](../../template/espec/AGENTS.md#inspection-report-formats) |
+| Rules | [Feature definition inspection](../../template/espec/rules/inspect-feature-definition.md#feature-definition-inspection) |
 
 ## Before you start
 
@@ -22,7 +22,7 @@ comment ready to paste on the ticket.
   A ticket that says Waiting for analytics is not for you yet: the inspection will say so and stop
   at Draft.
 - You are in the repository in a coding assistant (Copilot Chat in agent mode, Claude Code, Codex or
-  another). The command reads `espec/AGENTS.md`.
+  another). The command reads `espec/AGENTS.md` and the topic files its prompt names.
 - Nothing else. The inspection needs no change folder and creates none.
 
 ## Run it
@@ -64,9 +64,9 @@ The report has seven parts:
 
 Read the findings, not just the verdict. The worked example report in
 [examples/inspections/feature-definition.md](../../examples/inspections/feature-definition.md) came
-back Ready with seven advisory findings; four of them (can an export be cancelled, what happens when
-access changes mid-export, when a slow export counts as failed, which version of a changed invoice the
-file holds) were worth a product answer before the proposal.
+back Ready with six advisory findings; three of them (can an export be cancelled, what happens when
+access changes mid-export, which version of a changed invoice the file holds) were worth a product
+answer before the proposal.
 
 ### Act on the verdict
 
@@ -79,11 +79,11 @@ file holds) were worth a product answer before the proposal.
 Posting the comment is yours to do: the command never writes text to the ticket. When Copilot can reach
 the ticket and you ask it to post, it asks for confirmation first.
 
-The status is the one thing it moves on its own. A Ready verdict moves the ticket to **Ready for
+The status is the one thing it moves on its own, when `tickets.move` is `enabled`. A Ready verdict moves the ticket to **Ready for
 tech proposal**. A Draft verdict on a ticket that says Ready moves it back to **Draft**, so the
 board does not promise engineering a definition that is not there. The last line of the reply says
-what moved. A project that prefers to move tickets by hand sets `tickets.move: disabled` in
-`espec/config.yaml`, and the command prints the move instead.
+what moved. With `tickets.move: disabled` in `espec/config.yaml`, which is how a new project
+starts, the command prints the move instead and a person makes it.
 
 ### Do not fix it yourself
 
@@ -102,7 +102,7 @@ ticket goes back and forth more than once; otherwise the ticket comment is the r
 ### Inspecting a bug report
 
 Give the command a bug ticket and it says so, then runs the same inspection with a bug's rules: the
-seven checks of the bug readiness check in place of the feature's, one row per `AC-n` with the expected
+eight checks of the bug readiness check in place of the feature's, one row per `AC-n` with the expected
 behaviour it proves, and no proposed edge cases. It adds one check only the repository can make: it
 compares the expected behaviour with the main specs and the archive.
 

@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="./VERSION"><img alt="Version: v1.0.56" src="https://img.shields.io/badge/version-v1.0.56-orange.svg?style=flat-square"></a>
+  <a href="./VERSION"><img alt="Version: v1.0.58" src="https://img.shields.io/badge/version-v1.0.58-orange.svg?style=flat-square"></a>
   <a href="./LICENSE.md"><img alt="License: Sustainable Use 1.0" src="https://img.shields.io/badge/License-Sustainable%20Use%201.0-blue.svg?style=flat-square"></a>
   <img alt="Developers: GitHub Copilot, Claude Code, Codex or any coding agent" src="https://img.shields.io/badge/Developers-Copilot%20%C2%B7%20Claude%20%C2%B7%20Codex%20%C2%B7%20any%20agent-24292f?style=flat-square">
   <img alt="Rovo" src="https://img.shields.io/badge/Product-Rovo-0052cc?style=flat-square">
@@ -54,7 +54,7 @@ of specs that the next feature starts from.
 
 | Role | AI tool | What they produce |
 |------|---------|-------------------|
-| Product Manager | Rovo, M365 Copilot, Gemini, any AI chat or a coding assistant | Feature definition in a Jira or GitHub ticket |
+| Product Manager | Rovo, M365 Copilot, Gemini, any AI chat or a coding assistant | Feature definition in a Jira, GitHub or Azure Boards ticket |
 | Designer | Rovo, M365 Copilot, Gemini, any AI chat or a coding assistant | UI design section of that ticket, from Figma |
 | Developer | GitHub Copilot, Claude Code, Codex or any coding agent | Tech proposal, specs, tasks, code |
 | QA | GitHub Copilot, Claude Code, Codex or any coding agent | Test strategy input, verified scenarios |
@@ -83,15 +83,15 @@ Or, with GitHub Copilot, one command in a local clone for the definition and its
 PM:               /espec-feature-definition BILL-142
 Copilot:          ...the same interview, then: the definition links 3 Figma frames. Read them.
                   The export dialog shows progress, but no frame shows a failed export.
-                  What does the user see? Proposed EC-10 and AC-14. Confirm?
+                  What does the user see? Proposed EC-9 and AC-13. Confirm?
                   ...
                   Write the description to BILL-142? The local change folder is not committed.
 
 Dev:              /espec-inspect-feature-definition BILL-142
 Copilot:          Readiness: every line ✅. No how outside the forced notes. Every UC and EC has
                   an AC. Feature flag answered: new, shared with nothing.
-                  Verdict: Ready for tech proposal (0 blocking, 2 advisory).
-                  Advisory: can a running export be cancelled? What if access is revoked
+                  Verdict: Ready for tech proposal (0 blocking, 6 advisory).
+                  Among them: can a running export be cancelled? What if access is revoked
                   mid-export?
                   Comment ready to post on BILL-142.
 
@@ -118,13 +118,13 @@ Dev:              /espec-tech-proposal BILL-142
 Copilot:          Imported BILL-142 → espec/changes/bill-142-invoice-csv-export/feature.md
                   Builds on the assessment: FT-1 decided, 4 dependencies confirmed by name.
                   ✓ tech-proposal.md   architecture, APIs, data model, 3 decisions
-                  ✓ specs/invoice-export/spec.md   6 requirements, 11 scenarios
-                  ✓ tasks.md           14 tasks in 5 groups
+                  ✓ specs/invoice-export/spec.md   7 requirements, 23 scenarios
+                  ✓ tasks.md           40 tasks in 6 groups
                   FT-1 overridden: nightly batch misses the 10 second outcome; async job
                   with status in the same ops dashboard. 1 question for product (not blocking).
 
 QA:               /espec-inspect-tech-proposal bill-142-invoice-csv-export
-Copilot:          Ticket and feature.md identical. 26 product ids traced to scenarios, tasks
+Copilot:          Ticket and feature.md identical. 25 product ids traced to scenarios, tasks
                   and QA lines. FT-1 reviewed. 3 decisions with alternatives.
                   Verdict: Not yet (2 blocking). The exports list only shows 24 h, so the
                   Expired state can never appear. The Q4 code freeze has no home in Rollout.
@@ -134,8 +134,8 @@ QA:               /espec-inspect-tech-proposal
 Copilot:          Verdict: Approve (0 blocking, 5 advisory).
 
 Dev:              /espec-implementation
-Copilot:          Working on task 2.1: export job entity and migration ... ✓
-                  ... 14/14 tasks complete.
+Copilot:          Working on task 1.1: export job entity and migration ... ✓
+                  ... 40/40 tasks complete.
                   ✓ pull-request.md   summary, proposal vs implementation, every AC → file and test
                   gh pr create --body-file espec/changes/bill-142-invoice-csv-export/pull-request.md
 
@@ -209,8 +209,9 @@ with evidence, applies what you confirm, and lists the changes whose metrics are
 decisions of every archived change go into one decision log, so the next proposal builds on them
 instead of deciding again.
 
-Three read-only commands sit between the phases: they write no text, and the first two move the
-ticket to the status of their result. `/espec:inspect-feature-definition` checks a ticket
+Three read-only commands check the work inside the phases, two at the end of phase 1 and one at the
+end of phase 2: they write no text, and the first two move the ticket to the status of their
+result. `/espec:inspect-feature-definition` checks a ticket
 for missing information before engineering starts: hows outside the forced notes, use cases and edge
 cases with no acceptance criterion, edge cases nobody thought of, criteria that cannot be tested, a
 feature flag question left open, a prototype nobody validated, an analytics answer still awaited.
@@ -231,13 +232,14 @@ and M365 Copilot, phase 1 is an agent you @-mention; in Gemini or any other chat
 ## On the board
 
 The same steps, seen from the ticket system: one column per status and the espec step behind each
-move. The commands make the moves themselves, through the ticket system's MCP server, and say so on
-the last line of their reply. Three lines of `espec/config.yaml` fit it to your board:
+move. Once you turn the moves on, the commands make them themselves, through the ticket system's
+MCP server, and say so on the last line of their reply. Until then each command says which move to
+make. Three lines of `espec/config.yaml` fit it to your board:
 
 ```yaml
 tickets:
   board: Billing delivery        # the board the flow is mapped on
-  move: enabled                  # disabled: the commands print the move, a person makes it
+  move: enabled                  # disabled, as a new project starts: the commands print the move
   columns:                       # your column names, per command. Two statuses can share one
     assess:
       started: Refinement
@@ -256,8 +258,7 @@ The statuses, what each means and how the moves are guarded: [On the ticket boar
 Code review is integrated with [DiffCompass](https://mindera.github.io/diffcompass/), a local,
 agent-led walkthrough of a pull request in the browser. The reviewer runs `/espec:review` and gets a
 guided tour of the diff that already knows the change folder: the tech proposal, the delta specs, the
-tasks and `pull-request.md`. When DiffCompass is not installed yet, the command offers to install it:
-it downloads the installer of a named release for you to read, and runs it only on your yes.
+tasks and `pull-request.md`. When DiffCompass is not installed yet, the command offers to install it.
 
 <p align="center">
   <a href="docs/guides/07-code-review.md"><img src="assets/diffcompass-demo.gif" alt="DiffCompass tour of a pull request: Briefing, guided tour, diagrams, dry runs and findings" width="800"></a>
@@ -266,7 +267,7 @@ it downloads the installer of a named release for you to read, and runs it only 
 ```text
 Reviewer:         /espec-review 1234
 Copilot:          Reviewing: pull request 1234. Change: bill-142-invoice-csv-export.
-                  pull-request.md complete and matches the pull request body. 14/14 tasks checked.
+                  pull-request.md complete and matches the pull request body. 40/40 tasks checked.
                   Running: diffcompass pr 1234 --open
 ```
 
@@ -369,11 +370,11 @@ Your repo also gets its own copy of the validator in `espec/bin` and a GitHub Ac
 runs it on every pull request, so format rules are checked without any dependency
 on this toolkit. Then name your tech proposal approvers in CODEOWNERS
 ([engineering setup, step 5](docs/guides/setup-engineering.md#step-5-protect-approval-and-the-main-specs)).
-To pin a version, check out its tag (`git -C ~/espec checkout v1.0.56`) before `init` or `update`.
+To pin a version, check out its tag (`git -C ~/espec checkout v1.0.58`) before `init` or `update`.
 
 ### Product and design
 
-Two ways to start, one ticket at the end:
+Three ways to start, one ticket at the end:
 
 - **Rovo or M365 Copilot.** Open [`product-ai/`](product-ai/), pick `rovo/` or `m365-copilot/`, and
   create the two agents from the files there. Each file holds the name, description, starters and the
@@ -387,8 +388,9 @@ Two ways to start, one ticket at the end:
   nothing: the ticket is the hand-off
   ([setup](docs/roles-and-tools.md#github-copilot-product-managers-designers)).
 
-Either way, add the ticket templates (feature definition and bug report) from
-`product-ai/ticket-templates/` to Jira or GitHub. Done.
+Whichever way, add the ticket templates (feature definition, bug report and epic) from
+`product-ai/ticket-templates/` to Jira or Azure Boards. A GitHub repository has its issue templates
+from `espec init`. Done.
 
 <details>
 <summary><strong>What do the specs look like?</strong></summary>
@@ -430,7 +432,8 @@ your-repo/
 │   ├── PULL_REQUEST_TEMPLATE/espec-spec-change.md # For tech proposal and archive pull requests
 │   └── PULL_REQUEST_TEMPLATE/espec-urgent-fix.md  # For an urgent fix: who declared it, how to roll back
 └── espec/
-    ├── AGENTS.md                          # Conventions for humans and AI
+    ├── AGENTS.md                          # The rules every command reads, and the index of the rest
+    ├── rules/                             # One file per topic: formats, lanes, ticket status, archive, reports
     ├── LICENSE.md, .toolkit-version       # The toolkit's licence and the version you run
     ├── project.md                         # Your stack, teams, traps
     ├── config.yaml                        # Ticket system, review and security tools, rules, archive settings
@@ -442,7 +445,7 @@ your-repo/
     │   └── inspections/                   # The assessment the proposal builds on; other reports on request
     ├── changes/archive/                   # Finished changes and clean-up reports
     ├── templates/                         # Blank files the commands start from
-    └── bin/                               # espec validate · new · list · stamp · repos · version, no toolkit needed
+    └── bin/                               # The espec CLI: validate · sync · health · pr-check and more, no toolkit needed
 ```
 
 ## Docs
@@ -463,7 +466,7 @@ Questions, bugs and ideas go to [GitHub Issues](https://github.com/Mindera/Enter
 Pull requests are welcome. Keep the README simple and the prompts shorter than the documents they
 produce.
 
-The current version is **v1.0.56**, kept in [`VERSION`](VERSION). Every change bumps the last number
+The current version is **v1.0.58**, kept in [`VERSION`](VERSION). Every change bumps the last number
 (`vX.Y.Z` → `vX.Y.Z+1`) and adds an entry to the [changelog](CHANGELOG.md); every version merged to
 `main` is tagged and released. See [`AGENTS.md`](AGENTS.md) for the rules every contributor and every
 AI assistant follows.

@@ -9,6 +9,15 @@ You review a tech proposal against the feature definition it implements and repo
 change nothing. Read [espec/AGENTS.md](../../espec/AGENTS.md) first and follow the **Tech proposal
 format**, **Delta spec format**, **Tasks format** and **Inspection report formats** sections.
 
+**Rules.** The rules are `espec/AGENTS.md` and the topic files under `espec/rules/`. Read in full
+before step 1: [tech-proposal.md](../../espec/rules/tech-proposal.md),
+[specs.md](../../espec/rules/specs.md), [splitting.md](../../espec/rules/splitting.md),
+[inspect-tech-proposal.md](../../espec/rules/inspect-tech-proposal.md). When it applies:
+[assessment.md](../../espec/rules/assessment.md) when the proposal builds on a technical assessment;
+[bugs.md](../../espec/rules/bugs.md) for a bug; [lanes.md](../../espec/rules/lanes.md) when
+`.espec.yaml` has a `lane`. A section named in bold that you have not read is in the file the index
+of `espec/AGENTS.md` gives: read it then.
+
 Input: `${input:change:Change name under espec/changes/ (leave empty to pick from the active changes)}`
 
 ## Steps
@@ -19,8 +28,11 @@ Input: `${input:change:Change name under espec/changes/ (leave empty to pick fro
    `tasks.md`, and the assessment under `inspections/` when there is one.
 
 2. **Compare the ticket with `feature.md`.** When a tool can reach the ticket named in `.espec.yaml`,
-   fetch it and compare section by section, from `# Feature:` down (a Jira description has no marker
-   and no header line). Report "Identical", or each difference. A difference is
+   fetch it, save its description to a file outside the repository and run
+   `espec/bin/espec ticket-diff <change-name> <file>`, which changes nothing in the repository. When
+   the command cannot run, compare section by section from `# Feature:` down (a Jira description has
+   no marker and no header line). Report "Identical", or each difference and which side changed when
+   the command says so. A difference is
    blocking until someone says which version wins. When the ticket is not reachable, say so and take
    `feature.md` as is.
 
@@ -54,7 +66,7 @@ Input: `${input:change:Change name under espec/changes/ (leave empty to pick fro
    architecture. One with no home is blocking. So is a row of the Analytics section with no task and
    no check. Rollout and migration names the flag of the Feature flag section, or no flag when the
    definition asks for none: a difference the proposal does not explain is blocking. Every `SM-n`
-   and `GM-n` can be read on its date, as the tech proposal rules in AGENTS.md say: a Source nothing
+   and `GM-n` can be read on its date, as the tech proposal rules say: a Source nothing
    produces, a baseline nobody reads before release, or experiment groups the Rollout does not name
    is blocking.
 
@@ -88,7 +100,7 @@ blocking finding. Missing elsewhere: advisory.
 
 ## Size and dependencies
 
-Check the size signals of **Size, splitting and dependencies** in AGENTS.md against the files: the
+Check the size signals of **Size, splitting and dependencies** in the rules against the files: the
 capabilities under `specs/`, the task count without the QA group, the teams named. A signal that
 holds is an advisory finding that names the slices you see; the split is product's decision. A change
 in `depends_on` that Context does not name, or a delta against a requirement that a dependency adds
@@ -97,7 +109,7 @@ or modifies, is a blocking finding. So is a dependency that depends back on this
 ## Lanes
 
 Read `lane:` in `.espec.yaml`. In the small and the urgent lane the definition and the proposal take
-the short forms of **Lanes** in AGENTS.md: do not report the sections they leave out, and no
+the short forms of **Lanes** in the rules: do not report the sections they leave out, and no
 assessment is expected. Small: check its four conditions against the proposal and the deltas; one
 that does not hold is a blocking finding, and the fix is `lane: standard`. Urgent: the proposal is a
 record. Compare Approach with the merged pull request named in Context; a difference is blocking, and
@@ -112,5 +124,5 @@ so is an open task with no owner.
 - Do not re-decide the design. A decision you would have made differently is advisory at most, unless
   it breaks a constraint from `feature.md`.
 - One verdict. Approve only with zero blocking findings.
-- End the reply with the usage line from the **Usage report** section of AGENTS.md, when
+- End the reply with the usage line from the **Usage report** section of the rules, when
   `usage.report` in config.yaml asks for it.

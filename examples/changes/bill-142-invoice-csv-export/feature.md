@@ -16,7 +16,7 @@ almost all of them do it in a spreadsheet. Today they copy rows out of the invoi
 ask our support team for a database extract: about 35 such requests a month, each taking up to two working days,
 most of them raised in close week when finance has the least time to wait. "Invoice data in a spreadsheet" was the
 most requested missing feature in the Q3 2026 customer survey (41% of finance respondents), and two enterprise
-renewals due in Q1 2027 (combined annual value 380k EUR) have named it as a condition. If we do nothing, support
+renewals due in Q1 2027 (combined annual value EUR 410,000) have named it as a condition. If we do nothing, support
 keeps absorbing the extracts, close week gets slower for every customer, and both renewals stay at risk.
 
 ## What
@@ -139,7 +139,8 @@ views can be exported the same way. Nothing changes for users who never export.
 ### EC-9: An export fails part way through
 - **Situation:** Something goes wrong while the file is being prepared.
 - **Expected behaviour:** The user is told the export failed in plain words and can try again. No partial file is
-  offered. The failed export no longer counts towards the three in progress.
+  offered. The failed export no longer counts towards the three in progress. An export still preparing after 10
+  minutes counts as failed: the user sees the same failed state and can try again.
 
 **Checked, not applicable:** undo (an export changes no invoice, and a file nobody wants is simply not opened);
 something it relies on is unavailable (the export relies on nothing outside Ledgerly, and a failure inside it is
@@ -257,7 +258,7 @@ EC-9)
 
 ## UI design
 
-UI design owner: Tomasz Nowak. Design file: Figma › Ledgerly › Invoices › CSV export (v3).
+**Design owner:** Tomasz Nowak · **Files:** Figma › Ledgerly › Invoices › CSV export (v3)
 
 ### Entry point and flow
 - The export lives in the invoice list toolbar, next to the filters, as a secondary action labelled
@@ -345,7 +346,7 @@ contacts per 100 active organisations
 - **Role:** Primary
 - **Measure:** active finance users who export at least once, divided by all active finance users (Finance
   manager, Finance clerk and Accountant roles, active in the window)
-- **Source:** the "Invoices" product dashboard, from the export events of the Analytics section
+- **Source:** the "Invoices" product dashboard, from the record of each export (Constraints, Audit)
 - **Baseline:** none, new behaviour
 - **Target:** >= 60%
 - **Read on:** release + 60d

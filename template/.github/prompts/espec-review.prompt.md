@@ -10,6 +10,13 @@ repository. Read [espec/AGENTS.md](../../espec/AGENTS.md) and
 [espec/config.yaml](../../espec/config.yaml) first and follow the
 **Pull request description format** and **Reviewing the code** sections.
 
+**Rules.** The rules are `espec/AGENTS.md` and the topic files under `espec/rules/`. Read in full
+before step 1: [pull-request.md](../../espec/rules/pull-request.md). When it applies:
+[security.md](../../espec/rules/security.md) when `pull-request.md` reports security findings;
+[repositories.md](../../espec/rules/repositories.md) when `config.yaml` lists `repos:` or
+`related_repos:`. A section named in bold that you have not read is in the file the index of
+`espec/AGENTS.md` gives: read it then.
+
 Input: `${input:target:Pull request number or URL, branch or change name (leave empty for the current branch). In a spec hub: code pull request URL, then the change name}`
 
 **Spec hub.** When `repos:` in `config.yaml` lists repositories, the code lives in `repos/<name>` and
@@ -23,9 +30,10 @@ optionally followed by the change name. Steps 1 to 5 below say what differs.
    **How to review**: entry points, the core, then tests) and stop. Run `diffcompass doctor`.
    - The command is missing: DiffCompass is not installed. Offer to install it from a named release,
      with an installer the reviewer can read before it runs. Never pipe a download into a shell.
-     1. Name the release: the tag of the latest [DiffCompass](https://github.com/Mindera/diffcompass)
-        release, such as `v2.8.1`, from `gh release view --repo Mindera/diffcompass --json tagName --jq .tagName`
-        or the page `https://github.com/Mindera/diffcompass/releases/latest` redirects to.
+     1. Name the release: `review.version` in `config.yaml` when it names one. When it is empty, the
+        tag of the latest [DiffCompass](https://github.com/Mindera/diffcompass) release, such as
+        `v2.8.1`, from `gh release view --repo Mindera/diffcompass --json tagName --jq .tagName` or
+        the page `https://github.com/Mindera/diffcompass/releases/latest` redirects to.
      2. Download that release's installer to a new temporary file. This runs nothing:
         - macOS and Linux: `f=$(mktemp) && curl -fsSL -o "$f" https://github.com/Mindera/diffcompass/releases/download/<tag>/install.sh && echo "$f"`
         - Windows (PowerShell): `$f = "$env:TEMP\diffcompass-install-<tag>.ps1"; Invoke-WebRequest -UseBasicParsing -OutFile $f https://github.com/Mindera/diffcompass/releases/download/<tag>/install.ps1; $f`
@@ -124,5 +132,5 @@ optionally followed by the change name. Steps 1 to 5 below say what differs.
   request.
 - Do not review the diff yourself in the chat instead of the tour. When the tour cannot start, say why
   and point to the manual path.
-- End the reply with the usage line from the **Usage report** section of AGENTS.md, when
+- End the reply with the usage line from the **Usage report** section of the rules, when
   `usage.report` in config.yaml asks for it.

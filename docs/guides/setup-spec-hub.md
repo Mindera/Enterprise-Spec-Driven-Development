@@ -72,11 +72,12 @@ rejects a name listed twice.
 
 ## Step 3: add house rules
 
-The conventions in the **Spec hub** section of `espec/AGENTS.md` apply as soon as `repos:` is not
-empty: `### Repo: <repository>` sub-sections in the tech proposal and `[<repository>]` prefixes on
-task groups, each naming a repository by its label or its name, and one code pull request per
-repository. `espec validate` checks the prefixes and the sub-sections from the tech proposal on. Add
-what is specific to your repositories under `rules:` in `config.yaml`, for example:
+The conventions in the **Spec hub** section of `espec/rules/repositories.md` apply as soon as
+`repos:` is not empty: `### Repo: <repository>` sub-sections in the tech proposal and
+`[<repository>]` prefixes on task groups, each naming a repository by its label or its name, and one
+code pull request per repository. `espec validate` checks the prefixes and the sub-sections from the
+tech proposal on. Add what is specific to your repositories under `rules:` in `config.yaml`, for
+example:
 
 ```yaml
 rules:

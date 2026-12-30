@@ -1,20 +1,24 @@
 #!/usr/bin/env python3
 """Repository hygiene for the espec toolkit.
 
-Fails when a relative Markdown link does not resolve (links inside fenced code blocks are
-format examples and are skipped), when a forbidden reference appears, when an em dash
-is used, or when a template prompt file and its command wrapper in template/.claude/commands
-do not come in pairs.
+Fails when a relative Markdown link does not resolve or names a heading its target does not have
+(links inside fenced code blocks are format examples and are skipped), when a file the README or
+the website shows is missing, when a forbidden reference appears, when an em dash is used, or when
+a template prompt file and its command wrapper in template/.claude/commands do not come in pairs.
 
-It also guards the prompts, which no test can run: every copy of a rule that product tools carry
-(the product boundary, the readiness check, the bug readiness check) still holds the terms of the
-rule in template/espec/AGENTS.md, every section of AGENTS.md that a prompt points to exists, every
-/espec command named anywhere is a prompt file, each prompt has its front matter, input, guardrails
-and consecutive steps, and each wrapper shows the same input hint as its prompt. The instructions
-of a Microsoft 365 Copilot agent must also fit the field they are pasted into. The ticket statuses
-have the same names wherever they are listed, and every key under tickets.columns in the config
-template is one the rules and both CLIs know. These are static checks: they catch drift, not what
-an assistant does with a prompt.
+It also guards the rules and the prompts. The rules are template/espec/AGENTS.md and the topic
+files under template/espec/rules/: the index in AGENTS.md names every topic file and every section
+in it, no section name is used twice, and each file stays within its size budget. Every copy of a
+rule that product tools carry (the product boundary, the readiness check, the bug readiness check)
+still holds the terms of the rule, every section a prompt points to is in AGENTS.md or in a topic
+file the prompt tells the assistant to read, what a prompt always reads stays within a budget,
+every /espec command named anywhere is a prompt file, each prompt has its front matter, input,
+guardrails and consecutive steps, and each wrapper shows the same input hint as its prompt. The
+instructions of a Microsoft 365 Copilot agent must also fit the field they are pasted into, and the
+sizes the product pack states are the real ones. The ticket statuses have the same names wherever
+they are listed, every key under tickets.columns in the config template is one the rules and both
+CLIs know, and every CLI command is in the help of both CLIs and in the command reference. These are
+static checks: they catch drift, not what an assistant does with a prompt (scripts/evals does that).
 
 Run from anywhere: python3 scripts/ci/check-docs.py
 """
@@ -60,6 +64,25 @@ def command_pairs():
 
 
 AGENTS = "template/espec/AGENTS.md"
+RULES_DIR = "template/espec/rules"
+CORE_LIMIT = 32_000    # bytes of AGENTS.md: every command reads it
+TOPIC_LIMIT = 24_000   # bytes of one topic file
+PROMPT_LIMIT = 72_000  # bytes of rules a command reads before its first step: AGENTS.md and its topic files
+
+
+def topic_files():
+    return sorted((ROOT / RULES_DIR).glob("*.md"))
+
+
+def rules_text():
+    """The rules as one text: AGENTS.md and every topic file."""
+    return "\n".join(p.read_text(encoding="utf-8") for p in [ROOT / AGENTS, *topic_files()])
+
+
+def section_names(text):
+    """The names of the level 2 and 3 headings of a rules file, without what is in brackets."""
+    return [re.sub(r"\s*\(.*\)\s*$", "", m.group(1)).strip()
+            for m in re.finditer(r"^#{2,3} (.+)$", FENCE.sub("", text), re.M)]
 PRODUCT_COPIES = [
     "product-ai/rovo/feature-definition-agent.md",
     "product-ai/m365-copilot/feature-definition-agent.md",
@@ -138,10 +161,11 @@ def rule_copies():
     problems = []
     for rule, (terms, files) in RULE_COPIES.items():
         for name in files:
-            text = flat((ROOT / name).read_text(encoding="utf-8"))
+            text = flat(rules_text() if name == AGENTS else (ROOT / name).read_text(encoding="utf-8"))
             for term in terms:
                 if term not in text:
-                    problems.append(f"{name}: the copy of {rule} lacks '{term}' (keep it in step with {AGENTS})")
+                    where = "the rules (AGENTS.md and the topic files)" if name == AGENTS else name
+                    problems.append(f"{where}: the copy of {rule} lacks '{term}' (keep it in step with the rules)")
     return problems
 
 
@@ -172,7 +196,7 @@ def column_keys():
         return [f"{CONFIG}: no keys found under tickets.columns"]
     problems = []
     for name in (AGENTS, "docs/conventions.md"):
-        text = (ROOT / name).read_text(encoding="utf-8")
+        text = rules_text() if name == AGENTS else (ROOT / name).read_text(encoding="utf-8")
         problems += [f"{name}: does not name `{k}`, a key under tickets.columns in {CONFIG}" for k in keys if f"`{k}`" not in text]
     for name, (block, item) in CLI_COLUMN_KEYS.items():
         found = block.search((ROOT / name).read_text(encoding="utf-8"))
@@ -203,7 +227,8 @@ def instruction_limits():
     return problems
 
 
-SECTION_REF = re.compile(r"\*\*([^*]+)\*\*(?: (?:section|sections|format|table))? (?:in|of) AGENTS\.md")
+SECTION_REF = re.compile(r"\*\*([^*]+)\*\*(?: (?:section|sections|format|table))? (?:in|of) the rules")
+TOPIC_LINK = re.compile(r"\]\(\.\./\.\./espec/rules/([a-z-]+\.md)\)")
 SECTION_LIST = re.compile(r"follow the ((?:\*\*[^*]+\*\*(?:, | and )?)+) sections?")
 INPUT = re.compile(r"^Input: `\$\{input:([a-z_]+):([^}]*)\}`$", re.M)
 COMMAND = re.compile(r"(?<![\w./-])/espec[:-]([a-z]+(?:-[a-z]+)*)")
@@ -212,8 +237,11 @@ COMMAND = re.compile(r"(?<![\w./-])/espec[:-]([a-z]+(?:-[a-z]+)*)")
 def prompt_lint():
     """Static checks on the template prompt files and on every mention of an espec command."""
     problems = []
-    headings = [flat(m.group(1)).lower() for m in
-                re.finditer(r"^#{2,3} (.+)$", (ROOT / AGENTS).read_text(encoding="utf-8"), re.M)]
+    core = ROOT / AGENTS
+    # Where each section of the rules is: "AGENTS.md" or the name of its topic file.
+    home = {name.lower(): "AGENTS.md" for name in section_names(core.read_text(encoding="utf-8"))}
+    for topic in topic_files():
+        home.update({name.lower(): topic.name for name in section_names(topic.read_text(encoding="utf-8"))})
     prompts = sorted((ROOT / "template/.github/prompts").glob("espec-*.prompt.md"))
     names = {p.name[len("espec-"): -len(".prompt.md")] for p in prompts}
     for path in prompts:
@@ -228,9 +256,28 @@ def prompt_lint():
         refs = [m.group(1) for m in SECTION_REF.finditer(text)]
         for m in SECTION_LIST.finditer(text):
             refs += re.findall(r"\*\*([^*]+)\*\*", m.group(1))
+        # The topic files the prompt tells the assistant to read: all of them, and the ones it
+        # always reads, named before "When it applies".
+        rules_para = raw.split("**Rules.**", 1)[1].split("\n\n", 1)[0] if "**Rules.**" in raw else ""
+        if not rules_para:
+            problems.append(f"{rel}: needs a paragraph that starts with **Rules.** and links the topic files to read")
+        linked = set(TOPIC_LINK.findall(rules_para))
+        always = set(TOPIC_LINK.findall(rules_para.split("When it applies", 1)[0]))
+        for name in sorted(linked):
+            if not (ROOT / RULES_DIR / name).exists():
+                problems.append(f"{rel}: reads espec/rules/{name}, which does not exist")
         for ref in refs:
-            if not any(h.startswith(ref.lower()) for h in headings):
-                problems.append(f"{rel}: points to a section of AGENTS.md that does not exist: '{ref}'")
+            homes = {f for h, f in home.items() if h.startswith(ref.lower())}
+            if not homes:
+                problems.append(f"{rel}: points to a section of the rules that does not exist: '{ref}'")
+            elif "AGENTS.md" not in homes and not homes & linked:
+                problems.append(f"{rel}: follows '{ref}', which is in espec/rules/{sorted(homes)[0]}: "
+                                "name that file in its **Rules.** paragraph")
+        load = core.stat().st_size + sum((ROOT / RULES_DIR / n).stat().st_size for n in always
+                                         if (ROOT / RULES_DIR / n).exists())
+        if load > PROMPT_LIMIT:
+            problems.append(f"{rel}: reads {load} bytes of rules before step 1, over the {PROMPT_LIMIT} budget: "
+                            "move a topic file under 'When it applies' or shorten the rules")
         if "## Steps" in raw:
             steps = raw.split("## Steps", 1)[1].split("\n## ", 1)[0]
             numbers = [int(n) for n in re.findall(r"^(\d+)\. ", steps, re.M)]
@@ -254,6 +301,126 @@ def prompt_lint():
     return problems
 
 
+INDEX_ROW = re.compile(r"^\| `rules/([a-z-]+\.md)` \| ([^|]+) \|", re.M)
+
+
+def rules_index():
+    """The index in AGENTS.md and the topic files say the same, and each file stays in its budget."""
+    problems = []
+    core = (ROOT / AGENTS).read_text(encoding="utf-8")
+    rows = {name: [s.strip() for s in sections.split(", ")] for name, sections in INDEX_ROW.findall(core)}
+    files = {p.name: p for p in topic_files()}
+    problems += [f"{AGENTS}: the index names rules/{n}, which does not exist" for n in sorted(set(rows) - set(files))]
+    problems += [f"{RULES_DIR}/{n}: not in the index of {AGENTS} (Where the rules are)" for n in sorted(set(files) - set(rows))]
+    seen = {name: "AGENTS.md" for name in section_names(core)}
+    for name, path in files.items():
+        text = path.read_text(encoding="utf-8")
+        if not text.startswith("# espec rules: ") or "](../AGENTS.md)" not in text:
+            problems.append(f"{RULES_DIR}/{name}: starts with '# espec rules: <topic>' and links ../AGENTS.md")
+        names = section_names(text)
+        # "Size, splitting and dependencies" holds commas: compare the row as it is written.
+        if name in rows and ", ".join(names) != ", ".join(rows[name]):
+            problems.append(f"{AGENTS}: the index row of rules/{name} lists '{', '.join(rows[name])}', "
+                            f"the file holds '{', '.join(names)}'")
+        for section in names:
+            if section in seen:
+                problems.append(f"{RULES_DIR}/{name}: '{section}' is also a section of {seen[section]}: "
+                                "a section is found by its name, so the name is used once")
+            seen[section] = name
+        if path.stat().st_size > TOPIC_LIMIT:
+            problems.append(f"{RULES_DIR}/{name}: {path.stat().st_size} bytes, over the {TOPIC_LIMIT} a topic file may be: split it")
+    size = (ROOT / AGENTS).stat().st_size
+    if size > CORE_LIMIT:
+        problems.append(f"{AGENTS}: {size} bytes, over the {CORE_LIMIT} budget: every command reads it, "
+                        f"so move a subject to a file under {RULES_DIR}")
+    return problems
+
+
+HEADING = re.compile(r"^#{1,6} (.+)$", re.M)
+
+
+def anchors_of(path, cache={}):
+    """The anchors GitHub gives the headings of a Markdown file."""
+    if path not in cache:
+        found, text = set(), FENCE.sub("", path.read_text(encoding="utf-8"))
+        for m in HEADING.finditer(text):
+            anchor = re.sub(r"[^\w\- ]", "", m.group(1).strip().lower()).replace(" ", "-")
+            n = 0
+            while (anchor if n == 0 else f"{anchor}-{n}") in found:
+                n += 1
+            found.add(anchor if n == 0 else f"{anchor}-{n}")
+        found |= set(re.findall(r'<a (?:name|id)="([^"]+)"', text))
+        cache[path] = found
+    return cache[path]
+
+
+HTML_REF = re.compile(r'(?:src|href)="([^"#][^"]*)"')
+PAGES_COPIES = ("assets/",)   # .github/workflows/pages.yml copies assets/*.gif and *.svg beside the site
+
+
+def html_refs():
+    """Every local file the README and the website show or link exists."""
+    problems = []
+    for name, base in (("README.md", ROOT), ("site/index.html", ROOT / "site")):
+        text = (ROOT / name).read_text(encoding="utf-8")
+        for ref in sorted(set(HTML_REF.findall(text))):
+            if re.match(r"[a-z]+:", ref) or ref.startswith("{{"):
+                continue
+            target = ref.split("#")[0]
+            home = ROOT if name.startswith("site/") and target.startswith(PAGES_COPIES) else base
+            if not (home / target).exists():
+                problems.append(f"{name}: shows or links '{ref}', which does not exist")
+    return problems
+
+
+USAGE_COMMAND = re.compile(r"^  ([a-z][a-z-]*)(?= |$)", re.M)
+# The help text of a CLI: from its Usage line to the end of the here-document that holds it.
+HELP_TEXT = re.compile(r"^Usage: espec\S* <command>[^\n]*\n(.*?)^(?:EOF|'@)$", re.S | re.M)
+CLI_HELP = {"template/espec/bin/espec": HELP_TEXT, "template/espec/bin/espec.ps1": HELP_TEXT}
+
+
+def cli_commands():
+    """Both CLIs offer the same commands, and the command reference has a row for each."""
+    problems, offered = [], {}
+    for name, block in CLI_HELP.items():
+        found = block.search((ROOT / name).read_text(encoding="utf-8"))
+        offered[name] = set(USAGE_COMMAND.findall(found.group(1))) - {"help"} if found else set()
+        if not offered[name]:
+            problems.append(f"{name}: no commands found in its help text")
+    bash, pwsh = (offered[n] for n in CLI_HELP)
+    if bash and pwsh:
+        problems += [f"template/espec/bin/espec.ps1: its help lacks `{c}`, which the bash CLI offers" for c in sorted(bash - pwsh)]
+        problems += [f"template/espec/bin/espec: its help lacks `{c}`, which the PowerShell CLI offers" for c in sorted(pwsh - bash)]
+    reference = (ROOT / "docs/commands.md").read_text(encoding="utf-8")
+    problems += [f"docs/commands.md: no row for `espec {c}` in the CLI table" for c in sorted(bash)
+                 if not re.search(rf"^\| `espec {c}[ `]", reference, re.M)]
+    return problems
+
+
+SIZE_ROW = re.compile(r"^\| ([^|]+?) \| ([\d,]+) \|$", re.M)
+PASTE_BLOCKS = {
+    "Rovo, Feature Definition instructions": "product-ai/rovo/feature-definition-agent.md",
+    "M365 Copilot, Feature Definition instructions": "product-ai/m365-copilot/feature-definition-agent.md",
+    "`prompts/feature-definition.prompt.md`": "product-ai/prompts/feature-definition.prompt.md",
+}
+
+
+def paste_block_sizes():
+    """The sizes product-ai/README.md states for the paste blocks are the sizes they have."""
+    problems = []
+    readme = (ROOT / "product-ai/README.md").read_text(encoding="utf-8")
+    stated = {label: int(size.replace(",", "")) for label, size in SIZE_ROW.findall(readme)}
+    for label, name in PASTE_BLOCKS.items():
+        text = (ROOT / name).read_text(encoding="utf-8")
+        blocks = INSTRUCTIONS.findall(text)
+        size = len(blocks[0].rstrip("\n")) if blocks else len(text.rstrip("\n"))
+        if label not in stated:
+            problems.append(f"product-ai/README.md: the Length limits table has no row for {label}")
+        elif stated[label] != size:
+            problems.append(f"product-ai/README.md: says {label} is {stated[label]:,} characters, it is {size:,}")
+    return problems
+
+
 def main() -> int:
     problems = []
     links = 0
@@ -268,16 +435,26 @@ def main() -> int:
             problems.append(f"{rel}:{line}: em dash")
         if path.suffix == ".md":
             for m in LINK.finditer(FENCE.sub("", text)):
-                href = m.group(1).split("#")[0]
-                if not href or href.startswith(("http://", "https://", "mailto:")):
+                href, _, fragment = m.group(1).partition("#")
+                if href.startswith(("http://", "https://", "mailto:")):
                     continue
-                links += 1
-                if not (path.parent / href).resolve().exists():
-                    problems.append(f"{rel}: broken link '{m.group(1)}'")
+                target = (path.parent / href).resolve() if href else path
+                if href:
+                    links += 1
+                    if not target.exists():
+                        problems.append(f"{rel}: broken link '{m.group(1)}'")
+                        continue
+                if fragment and target.suffix == ".md" and fragment not in anchors_of(target):
+                    problems.append(f"{rel}: '{m.group(1)}' names a heading that "
+                                    f"{target.relative_to(ROOT)} does not have")
+    problems += html_refs()
     problems += command_pairs()
+    problems += rules_index()
     problems += rule_copies()
     problems += column_keys()
     problems += instruction_limits()
+    problems += paste_block_sizes()
+    problems += cli_commands()
     problems += prompt_lint()
     for p in problems:
         print(p)

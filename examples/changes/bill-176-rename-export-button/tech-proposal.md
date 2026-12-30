@@ -1,6 +1,6 @@
 # Tech Proposal: Say how many invoices the export button exports
 
-**Feature:** [feature.md](feature.md) · **Ticket:** BILL-176 · **Author:** Inês Carvalho · **Status:** Approved
+**Feature:** [feature.md](feature.md) · **Ticket:** BILL-176 · **Author:** Inês Carvalho · **Status:** Approved by Priya Raghavan, 2026-11-17
 
 ## Context
 

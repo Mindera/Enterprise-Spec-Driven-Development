@@ -1,6 +1,6 @@
 # Tech Proposal: Large exports fail since release 2026.11.4
 
-**Feature:** [feature.md](feature.md) · **Ticket:** BILL-180 · **Author:** Kofi Mensah · **Status:** Approved
+**Feature:** [feature.md](feature.md) · **Ticket:** BILL-180 · **Author:** Kofi Mensah · **Status:** Approved by Inês Carvalho, 2026-11-24
 
 ## Context
 

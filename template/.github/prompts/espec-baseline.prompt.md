@@ -11,6 +11,12 @@ Read [espec/AGENTS.md](../../espec/AGENTS.md), [espec/project.md](../../espec/pr
 [espec/config.yaml](../../espec/config.yaml) first and follow the **Spec format** and **Baseline
 rules** sections exactly. This is an audit with confirmation, not a rewrite.
 
+**Rules.** The rules are `espec/AGENTS.md` and the topic files under `espec/rules/`. Read in full
+before step 1: [baseline.md](../../espec/rules/baseline.md), [specs.md](../../espec/rules/specs.md).
+When it applies: [repositories.md](../../espec/rules/repositories.md) when `config.yaml` lists
+`repos:` or `related_repos:`. A section named in bold that you have not read is in the file the
+index of `espec/AGENTS.md` gives: read it then.
+
 Input: `${input:capability:Capability name in kebab-case, optionally followed by the paths or screens to read}`
 
 ## Steps
@@ -56,5 +62,5 @@ Input: `${input:capability:Capability name in kebab-case, optionally followed by
 - One capability per run. Never touch code, tests, an existing spec or an active change.
 - Scenarios with no test are listed in the report. They are the test gap, not a reason to leave the
   behaviour out.
-- End the reply with the usage line from the **Usage report** section of AGENTS.md, when
+- End the reply with the usage line from the **Usage report** section of the rules, when
   `usage.report` in config.yaml asks for it.

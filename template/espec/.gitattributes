@@ -1,0 +1,2 @@
+# The bash CLI keeps LF line endings on every platform: with CRLF, bash cannot run it.
+bin/espec text eol=lf

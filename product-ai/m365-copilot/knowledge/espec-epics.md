@@ -3,7 +3,7 @@
 Knowledge file for the Microsoft 365 Copilot espec Feature Definition agent. Upload it under
 Knowledge when you create the agent, next to the success metrics format and the edge case sweep. The
 agent's instructions are full, so the epic rules live here. They are the same as
-[AGENTS.md, Epics](../../../template/espec/AGENTS.md#epics).
+[espec/rules/epics.md, Epics](../../../template/espec/rules/epics.md#epics).
 
 ## Epic or ticket
 

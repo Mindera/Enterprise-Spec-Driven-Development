@@ -29,17 +29,19 @@
 
 ## Process health
 
-<!-- Counted from the .espec.yaml of the changes archived since the previous report and of the active
-     ones. Signals about the process, never a ranking of people. -->
+<!-- Counted by `espec/bin/espec health` from the .espec.yaml of the changes archived since the previous
+     report and of the active ones: copy its table. Signals about the process, never a ranking of people. -->
 
 | Measure | This report | Previous report |
 |---------|-------------|-----------------|
 | Changes archived (features, bugs) | | |
 | By lane: standard, small, urgent | | |
 | Median days from created to archived | | |
+| Median days to each step: defined, proposed, approved, implemented, archived | | |
 | Urgent changes past their catch_up_by | | |
 | Archived without acceptance | | |
 | Archived with open tasks | | |
+| Archived without syncing their deltas | | |
 | Archived with deferred work and no follow-up | | |
 | Success metrics: met, partly met, not met, not measured | | |
 | Metrics reviews overdue | | |

@@ -14,7 +14,7 @@ and neither removes the review of the code, the tests or the specs.
 | Pull requests | Proposal, then code, then archive | One for the change folder and the code, then archive | The fix, then the record, then archive |
 | Approval | The proposal, then the code | Both at once | The fix before merge, the record after |
 
-Rules: [AGENTS.md, Lanes](../../template/espec/AGENTS.md#lanes). A pull request that changes no
+Rules: [espec/rules/lanes.md, Lanes](../../template/espec/rules/lanes.md#lanes). A pull request that changes no
 behaviour at all (a refactor, a dependency update, tooling, tests, documentation) needs none of this:
 see [No behaviour change](#no-behaviour-change).
 
@@ -56,7 +56,7 @@ it is not small.
 4. Open one pull request with the change folder and the code. `espec validate` fails in CI with
    "status line must be Approved". That is the gate, not a fault.
 5. The reviewer reads `feature.md`, `tech-proposal.md` and the code, and approves by setting the
-   status line to **Approved**. A suggested change on that line is enough. CI turns green. Merge.
+   status line to **Approved by <name>, YYYY-MM-DD**. A suggested change on that line is enough. CI turns green. Merge.
 6. `/espec-archive` as usual.
 
 ### When it stops being small

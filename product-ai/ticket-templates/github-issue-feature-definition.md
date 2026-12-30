@@ -4,7 +4,7 @@ Repositories initialised with espec carry `.github/ISSUE_TEMPLATE/feature-defini
 "New issue → Feature definition" gives you this structure with the `feature-definition` label.
 Paste the output of the espec Feature Definition agent over it, keeping the first line. Keep the ids,
 headings and bold keys of **Success metrics** as they are: an automation reads them after release
-([AGENTS.md, Measuring success](../../template/espec/AGENTS.md#measuring-success)).
+([espec/rules/feature-definition.md, Measuring success](../../template/espec/rules/feature-definition.md#measuring-success)).
 
 ```markdown
 <!-- espec:feature-definition v1 -->
@@ -29,6 +29,7 @@ headings and bold keys of **Success metrics** as they are: an automation reads t
 - **Main flow:**
   1.
 - **Outcome:**
+- **Alternative flows:**
 
 ## Edge cases
 ### EC-1: <name>
@@ -80,7 +81,7 @@ headings and bold keys of **Success metrics** as they are: an automation reads t
 - **Baseline:** <value and when it was read>
 - **Must stay:** <comparison, such as <= 1.5s>
 - **Watched:** <release to release + 30d>
-- **If breached:** <turn the flag off, roll back or tell the owner>
+- **If breached:** <turn the flag off, roll back, stop the experiment or tell the owner>
 - **Owner:** <who watches it>
 
 ### Experiment
@@ -111,10 +112,13 @@ Done / Released also closes the issue.
 - With the analytics follow-up, the status line reads **Waiting for analytics** while the Analytics
   team's issue is open, and the body carries an **Analytics** section: see
   [analytics-follow-up.md](analytics-follow-up.md).
-- Engineering runs `/espec-assess <issue URL>` and posts the technical assessment as an issue
+- Engineering runs `/espec-inspect-feature-definition <issue URL>` first: it checks the definition
+  against the readiness check and the product boundary, and its verdict, Ready for tech proposal or
+  Draft, goes back as an issue comment.
+- Engineering then runs `/espec-assess <issue URL>` and posts the technical assessment as an issue
   comment. When its outcome is **Further discovery required**, product decides on what it raises and
-  updates the issue body, and engineering re-assesses. Labels such as `further-discovery` make the
-  state visible on the board.
+  updates the issue body, and engineering re-assesses. The command sets that status on the project,
+  or without a project as the label `Further discovery required`.
 - When the outcome is **Ready for tech proposal**, engineering runs `/espec-tech-proposal <issue URL>` in GitHub Copilot, which imports the issue body
   as `feature.md` and opens a pull request with the tech proposal. Questions for Product go back as
   an issue comment.
@@ -122,7 +126,7 @@ Done / Released also closes the issue.
   proposal pull request first, not an implementation, because `.github/copilot-instructions.md` says so.
 - When implementation is done and verified by QA, engineering posts the acceptance request as a
   comment: where to try it and what to look for, criterion by criterion. Product replies "Accepted",
-  or says which criterion is not as defined. A label such as `ready-for-acceptance` makes the state
-  visible on the board.
+  or says which criterion is not as defined. The command sets the status on the project, or
+  without a project as the label `Ready for acceptance`.
 - On archive, engineering posts the release note as a comment, with who accepted and the success
   metrics to check after release, and closes the issue.
