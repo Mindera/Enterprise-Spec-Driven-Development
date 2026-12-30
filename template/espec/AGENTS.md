@@ -1836,8 +1836,8 @@ When the line is printed:
 By default the specs live next to the code. When a feature spans several repositories that cannot
 share one, a **spec hub** holds the specs and the code stays in its own repositories. The hub lists
 them under `repos:` in `config.yaml`; `espec/bin/espec repos` clones or fast-forwards each into
-`repos/<name>`, which is gitignored. Everything in this section applies only when `repos:` is not
-empty.
+`repos/<name>`, which is gitignored, with its submodules and Git LFS files. Everything in this
+section applies only when `repos:` is not empty.
 
 - The hub holds specs only. Never add application code to it. When `repos/<name>` is missing or
   stale, ask the user to run `espec/bin/espec repos` instead of guessing.

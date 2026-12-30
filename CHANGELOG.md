@@ -7,11 +7,21 @@ bumps to (see [AGENTS.md](AGENTS.md)). When a version is merged to `main`, the r
 To move a project to a version, check it out in the toolkit clone and run `espec update`:
 
 ```bash
-git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.54
+git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.55
 ~/espec/bin/espec update /path/to/your/repo
 ```
 
 Entries marked **Action** need something done in projects that update.
+
+## v1.0.55 (2026-12-30)
+
+- **`espec repos` brings submodules and Git LFS files.** It cloned and fast-forwarded with plain git,
+  so a code repository that uses submodules or Git LFS was incomplete: builds failed and large files
+  stayed pointer files. After a clone or a fast-forward it now runs
+  `git submodule update --init --recursive` when the repository has a `.gitmodules`, and
+  `git lfs pull` when its `.gitattributes` use LFS, warning when git-lfs is not installed. Bash and
+  PowerShell.
+  **Action:** run `espec update`, then `espec/bin/espec repos`.
 
 ## v1.0.54 (2026-12-30)
 

@@ -136,8 +136,9 @@ usage:
 
 # Spec hub (optional). Leave empty when the specs live next to the code, which is the recommended setup.
 # In a spec hub this repository holds the specs only and the code lives in the repositories listed here.
-# `espec/bin/espec repos` clones them side by side under repos/ (add /repos/ to .gitignore), and the
-# commands read, change and review the code there. See "Spec hub" in espec/AGENTS.md.
+# `espec/bin/espec repos` clones them side by side under repos/ (add /repos/ to .gitignore), with their
+# submodules and Git LFS files, and the commands read, change and review the code there. See "Spec
+# hub" in espec/AGENTS.md.
 repos: []
 #  - name: web-app                # Folder under repos/, used in task group prefixes such as [web-app]
 #    url: https://github.com/your-org/web-app.git

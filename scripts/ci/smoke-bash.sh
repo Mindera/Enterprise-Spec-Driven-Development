@@ -3,7 +3,7 @@
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 WORK=$(mktemp -d)
-trap 'rm -rf "$WORK" "$WORK.bin"' EXIT
+trap 'rm -rf "$WORK" "$WORK.bin" "$WORK.sub" "$WORK.full"' EXIT
 
 bash -n "$ROOT/template/espec/bin/espec"
 
@@ -357,8 +357,35 @@ awk -v b="related_repos:\n  - name: api\n    url: '$SRC'\n    about: the backend
 awk -v r="repos:\n  - name: api\n    url: '$SRC'" -v b="related_repos:\n  - name: api\n    url: '$SRC'" \
   '/^repos: \[\]/ { print r; next } /^related_repos: \[\]/ { print b; next } { print }' config.bak > espec/config.yaml
 if ./espec/bin/espec repos >/dev/null 2>&1; then echo "expected repos to reject a name listed twice"; exit 1; fi
+# A repository with submodules and Git LFS files comes complete: repos initialises its submodules after
+# the clone and after a fast-forward, and pulls its LFS files, or warns when git-lfs is not installed.
+# Local submodules need the file protocol, which git turns off by default; skipping the smudge filter
+# leaves the LFS files as pointers, as on a machine where git-lfs was never set up.
+export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=protocol.file.allow GIT_CONFIG_VALUE_0=always GIT_LFS_SKIP_SMUDGE=1
+smoke_commit() { git -C "$1" -c user.name=smoke -c user.email=smoke@example.com commit -q -m "$2"; }
+git init -q -b main "$WORK.sub" && echo one > "$WORK.sub/one.txt" && git -C "$WORK.sub" add one.txt && smoke_commit "$WORK.sub" one
+git init -q -b main "$WORK.full" && git -C "$WORK.full" submodule add -q "$WORK.sub" lib
+lfs=0; if git lfs version >/dev/null 2>&1; then git -C "$WORK.full" lfs install --local >/dev/null; lfs=1; fi
+printf '*.bin filter=lfs diff=lfs merge=lfs -text\n' > "$WORK.full/.gitattributes"
+printf 'large\n' > "$WORK.full/data.bin"
+git -C "$WORK.full" add .gitattributes data.bin && smoke_commit "$WORK.full" full
+set_repos "repos:\n  - name: full\n    url: '$WORK.full'"
+out=$(./espec/bin/espec repos)
+printf '%s\n' "$out" | grep -F 'submodules repos/full (initialised)' >/dev/null && [ -f repos/full/lib/one.txt ] \
+  || { echo "expected repos to initialise the submodules of a new clone"; exit 1; }
+if [ "$lfs" -eq 1 ]; then
+  [ "$(cat repos/full/data.bin)" = large ] || { echo "expected repos to pull the Git LFS files"; exit 1; }
+else
+  printf '%s\n' "$out" | grep -F 'repos/full uses Git LFS and git-lfs is not installed' >/dev/null \
+    || { echo "expected a warning for Git LFS files without git-lfs"; exit 1; }
+fi
+echo two > "$WORK.sub/two.txt" && git -C "$WORK.sub" add two.txt && smoke_commit "$WORK.sub" two
+git -C "$WORK.full" submodule update -q --remote lib 2>/dev/null && git -C "$WORK.full" add lib && smoke_commit "$WORK.full" "move lib"
+./espec/bin/espec repos | grep -F 'updated    repos/full' >/dev/null && [ -f repos/full/lib/two.txt ] \
+  || { echo "expected repos to update the submodules after a fast-forward"; exit 1; }
+unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GIT_LFS_SKIP_SMUDGE
 mv config.bak espec/config.yaml
-rm -rf repos "$SRC"
+rm -rf repos "$SRC" "$WORK.sub" "$WORK.full"
 
 # init and update refuse to run from inside a project.
 if ./espec/bin/espec update . >/dev/null 2>&1; then

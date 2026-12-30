@@ -57,7 +57,10 @@ espec/bin/espec repos
 
 Run it again whenever the code may have moved on. It fetches every clone and fast-forwards those that
 are clean and on the configured branch; one with local changes or on another branch is only fetched,
-and the command says why. `--no-pull` leaves existing clones alone.
+and the command says why. After a clone or a fast-forward it initialises the repository's submodules
+(`git submodule update --init --recursive`) when it has a `.gitmodules`, and pulls its Git LFS files
+(`git lfs pull`) when its `.gitattributes` use LFS; without git-lfs installed it warns, since those
+files stay pointer files. `--no-pull` leaves existing clones alone.
 
 ## Step 3: add house rules
 
