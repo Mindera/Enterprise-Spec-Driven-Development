@@ -1859,8 +1859,11 @@ section applies only when `repos:` is not empty.
   **Architecture** and **Test strategy** for each repository touched. **Approach** names the
   repositories affected. When one repository consumes another's change (a shared library, an API),
   **APIs and contracts** states the versioning and the release order.
-- `tasks.md` groups start with `[<repository>]` (`## 1. [web] Export button`). Groups for a
-  repository others consume come first.
+- `tasks.md` groups start with `[<repository>]` (`## 1. [web] Export button`), except the
+  `## QA verification` and `## Security` groups. They follow the order of `repos:`, which lists the
+  repositories others consume first. `espec validate` fails a group without a known `[<repository>]`
+  and a proposal section without the `### Repo:` sub-section of a repository the change touches, and
+  warns on groups out of that order.
 - Implementation happens in `repos/<name>`, on a branch named after the ticket key, with one pull
   request per repository. In the hub, `tasks.md`, `.espec.yaml` and `pull-request.md` change on a
   branch of the same name, the **hub change branch**. When the task groups of a repository are done,

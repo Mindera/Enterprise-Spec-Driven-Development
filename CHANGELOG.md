@@ -22,6 +22,17 @@ Entries marked **Action** need something done in projects that update.
   (`label: ios`), which those use instead; the `name` stays the folder under `repos/`.
   **Action:** run `espec update`. To use labels, add them under `repos:` and rename the `[<name>]`
   prefixes and `### Repo:` headings of active changes to match.
+- **`espec validate` checks the spec hub conventions.** With `repos:` in `config.yaml`, from the tech
+  proposal on, it fails a task group other than QA verification and Security that does not start with
+  the `[<repository>]` of a repository under `repos:` (its label, or its name without one), and a
+  Context, Approach, Architecture (full form) or Test strategy section without a
+  `### Repo: <repository>` sub-section for each repository the change touches. Task groups out of the
+  order of `repos:`, which now lists the repositories others consume first, are a warning, and two
+  repositories with the same label or name fail. Projects without `repos:` are checked as before.
+  Bash and PowerShell.
+  **Action:** in a spec hub, run `espec update`, list `repos:` with the repositories others consume
+  first, and run `espec/bin/espec validate`: an active change whose task groups or proposal sections
+  do not name their repositories now fails until they do.
 
 ## v1.0.55 (2026-12-30)
 

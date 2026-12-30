@@ -40,7 +40,8 @@ Add them to `repos:` in [`espec/config.yaml`](../../template/espec/config.yaml).
 under `repos/`; `url` is anything `git clone` accepts; `branch` is optional and defaults to the
 remote's default branch. `label` is optional: a short name such as `ios`, `android` or `shared` that
 task groups (`[shared]`), tech proposal sub-sections (`### Repo: shared`) and scenario names ending
-`(shared)` use instead of the name, which stays the folder.
+`(shared)` use instead of the name, which stays the folder. List the repositories others consume
+first: task groups follow this order.
 
 ```yaml
 repos:
@@ -74,7 +75,8 @@ rejects a name listed twice.
 The conventions in the **Spec hub** section of `espec/AGENTS.md` apply as soon as `repos:` is not
 empty: `### Repo: <repository>` sub-sections in the tech proposal and `[<repository>]` prefixes on
 task groups, each naming a repository by its label or its name, and one code pull request per
-repository. Add what is specific to your repositories under `rules:` in `config.yaml`, for example:
+repository. `espec validate` checks the prefixes and the sub-sections from the tech proposal on. Add
+what is specific to your repositories under `rules:` in `config.yaml`, for example:
 
 ```yaml
 rules:
@@ -111,7 +113,9 @@ Describe each repository in `project.md`: what it owns, its stack, how to run it
   hub or `repos/`. Run the espec commands locally from the hub.
 - Each step that changes both specs and code means two pull requests, one in the hub and one in a
   code repository, kept in step by hand.
-- `espec validate` checks the formats, not the hub conventions: it does not check `[<repository>]`
-  task prefixes or `### Repo:` sub-sections.
+- `espec validate` checks that the task groups and the tech proposal name the repositories, not what
+  they say about them: whether Approach names the repositories affected, or APIs and contracts states
+  the release order, is the reviewer's to check. It only warns on task groups out of the order of
+  `repos:`, which cannot tell repositories that consume each other from those that do not.
 - Search tools skip gitignored folders, so a search from the hub root may miss `repos/`. Search with
   an explicit `repos/<name>/` path.

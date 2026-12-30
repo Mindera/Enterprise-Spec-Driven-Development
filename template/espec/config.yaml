@@ -139,7 +139,8 @@ usage:
 # `espec/bin/espec repos` clones them side by side under repos/ (add /repos/ to .gitignore), with their
 # submodules and Git LFS files, and the commands read, change and review the code there: the feature
 # definition reads it too, in product words only. List a repository here or under related_repos, never
-# both. See "Spec hub" in espec/AGENTS.md.
+# both. List the repositories others consume first: task groups follow this order. See "Spec hub" in
+# espec/AGENTS.md.
 repos: []
 #  - name: web-app                # Folder under repos/. Without a label it also names the repository
 #                                 # in task groups ([web-app]), the proposal (### Repo: web-app) and

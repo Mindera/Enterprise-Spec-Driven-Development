@@ -389,6 +389,43 @@ exit 1
     $out = (& $cli validate bill-176-rename-export-button) -join "`n"
     if ($LASTEXITCODE -eq 0) { throw 'expected validate to hold the small-lane example until it is approved' }
     if (-not $out.Contains('status line must be Approved')) { throw "expected the small-lane example to fail on the status line:`n$out" }
+    [System.IO.File]::WriteAllText($sp, $spText)
+    # In a spec hub every task group but QA verification starts with the repository it changes, by its
+    # label or, without one, its name, and the proposal has a ### Repo: sub-section for that repository
+    # in each section that takes one. Groups out of the order of repos: are a warning.
+    $st = Join-Path $Work 'espec/changes/bill-176-rename-export-button/tasks.md'
+    $stText = [System.IO.File]::ReadAllText($st)
+    $hubCfgPath = Join-Path $Work 'espec/config.yaml'
+    $hubCfg = [System.IO.File]::ReadAllText($hubCfgPath)
+    $withRepo = { param([string[]]$Ids) (($spText -split "`n") | ForEach-Object { $_; if ($_.TrimEnd([char]13) -cmatch '^## (Context|Approach|Test strategy)$') { foreach ($i in $Ids) { ''; "### Repo: $i" } } }) -join "`n" }
+    [System.IO.File]::WriteAllText($hubCfgPath, ($hubCfg -replace '(?m)^repos: \[\]', "repos:`n  - name: shared-ui`n    url: https://example.com/shared-ui.git`n  - name: invoices-web-app`n    url: https://example.com/invoices-web-app.git`n    label: web"))
+    $global:LASTEXITCODE = 0
+    $out = (& $cli validate bill-176-rename-export-button) -join "`n"
+    if ($LASTEXITCODE -eq 0) { throw 'expected validate to apply the spec hub conventions' }
+    foreach ($want in 'Spec hub: shared-ui, web', "group '1. Label' does not start with the [<repository>] it changes (shared-ui, web)", "no '### Repo: <repository>' sub-section: in a spec hub, Context, Approach and Test strategy have one") {
+      if (-not $out.Contains($want)) { throw "expected validate to report: $want`n$out" }
+    }
+    [System.IO.File]::WriteAllText($st, ($stText -replace '(?m)^## 1\. Label(?=\r?$)', '## 1. [web] Label'))
+    [System.IO.File]::WriteAllText($sp, (& $withRepo @('web')))
+    $global:LASTEXITCODE = 1
+    $out = (& $cli validate bill-176-rename-export-button) -join "`n"
+    if ($LASTEXITCODE -ne 0) { throw "expected the hub conventions to pass:`n$out" }
+    [System.IO.File]::WriteAllText($st, ($stText -replace '(?m)^## 1\. Label(?=\r?$)', '## 1. [invoices-web-app] Label'))
+    $global:LASTEXITCODE = 0
+    $out = (& $cli validate bill-176-rename-export-button) -join "`n"
+    if ($LASTEXITCODE -eq 0) { throw 'expected validate to ask for the label' }
+    if (-not $out.Contains('names invoices-web-app by its name: use its label, web')) { throw "expected validate to name the label of a labelled repository:`n$out" }
+    [System.IO.File]::WriteAllText($st, ($stText -replace '(?m)^## 1\. Label(?=\r?$)', '## 1. [web] Label') + "`n## 2. [shared-ui] Plural helper`n`n- [x] 2.1 Add the helper and verify ``npm test```n")
+    $global:LASTEXITCODE = 0
+    $out = (& $cli validate bill-176-rename-export-button) -join "`n"
+    if ($LASTEXITCODE -eq 0) { throw 'expected a Repo sub-section for shared-ui' }
+    if (-not $out.Contains("'## Approach' has no '### Repo:' sub-section for: shared-ui")) { throw "expected the missing Repo sub-section to be named:`n$out" }
+    [System.IO.File]::WriteAllText($sp, (& $withRepo @('web', 'shared-ui')))
+    $global:LASTEXITCODE = 1
+    $out = (& $cli validate bill-176-rename-export-button) -join "`n"
+    if ($LASTEXITCODE -ne 0) { throw "expected groups out of order to be a warning only:`n$out" }
+    if (-not $out.Contains("group '2. [shared-ui] Plural helper' comes after a group for web")) { throw "expected a warning for task groups out of the order of repos::`n$out" }
+    [System.IO.File]::WriteAllText($hubCfgPath, $hubCfg)
     Remove-Item -Recurse -Force (Join-Path $Work 'espec/changes/bill-176-rename-export-button')
 
     # The urgent-lane example is the record written after the fix: a bug report, the short proposal and
