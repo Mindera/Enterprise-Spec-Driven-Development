@@ -6,7 +6,8 @@ chat, or in a coding assistant when they have one; either way the hand-off is th
 works in GitHub Copilot, Claude Code, Codex or any other coding agent. The examples name GitHub
 Copilot, but nothing depends on it: see [Any other AI assistant](#any-other-ai-assistant). This page says what each role does in each phase, which tool they use, what they never do, and
 how to set each tool up. The underlying rules are in
-[template/espec/AGENTS.md](../template/espec/AGENTS.md).
+[template/espec/AGENTS.md](../template/espec/AGENTS.md) and the topic files under
+[template/espec/rules/](../template/espec/rules/).
 
 ## At a glance
 
@@ -115,14 +116,15 @@ Never:
 
 1. In Rovo, create a new agent. Paste the instructions from
    [product-ai/rovo/feature-definition-agent.md](../product-ai/rovo/feature-definition-agent.md).
-   Name it so it is easy to @-mention, for example "Feature Definition".
+   Name it `espec Feature Definition`, the name the guides @-mention.
 2. Create a second agent from
    [product-ai/rovo/ui-design-agent.md](../product-ai/rovo/ui-design-agent.md) for designers.
 3. Optional: add knowledge sources, such as the Confluence space that holds product context and the
    glossary.
-4. Optional: give the agent Jira actions (create issue, edit issue) so it can write the description
-   itself. Without actions, the PM pastes the output into the ticket. Either way the agent asks
-   before it touches a ticket.
+4. Optional: give the agent Jira actions (create a work item, update its description, transition
+   it) so it can write the description itself. Without actions, the PM pastes the output into the
+   ticket. The agent writes a description only when asked. With ticket moves on (`Ticket status: ON`
+   in its instructions) it then moves the ticket it wrote to its status without a question.
 5. When the project sets `analytics.follow_up: enabled`, change `Analytics follow-up: OFF` to `ON`
    in the Feature Definition instructions before pasting them.
 6. Share the agents with the product team. Use the Jira issue type named in
@@ -137,7 +139,12 @@ Never:
    [product-ai/m365-copilot/feature-definition-agent.md](../product-ai/m365-copilot/feature-definition-agent.md).
 2. Create a second agent from
    [product-ai/m365-copilot/ui-design-agent.md](../product-ai/m365-copilot/ui-design-agent.md).
-3. Optional: add a SharePoint site or document library with product context as knowledge.
+3. Under Knowledge, upload the four files in
+   [product-ai/m365-copilot/knowledge/](../product-ai/m365-copilot/knowledge/) to the Feature
+   Definition agent: `espec-success-metrics.md`, `espec-edge-cases.md`, `espec-epics.md` and
+   `espec-review.md`. Its instructions are full, so the format of the success metrics, the edge
+   case sweep, the epic rules and the review procedure live there. Optional: add a SharePoint site
+   or document library with product context.
 4. Share the agents with the product team. The `Analytics follow-up: OFF` line in the Feature
    Definition instructions becomes `ON` when the project sets `analytics.follow_up: enabled`.
 5. No agent builder available? Paste
@@ -176,7 +183,7 @@ agents in Rovo or M365.
 2. Fill in `espec/project.md` and `espec/config.yaml`: ticket system, project key or repo, stack,
    where tests live, where tech proposals are reviewed.
 3. Commit. Prompt files are read from the repository, so the whole team gets the commands on their
-   next pull. The `espec-validate` workflow now checks `espec/` on every pull request.
+   next pull. The `espec validate` workflow now checks `espec/` on every pull request.
 4. Restart the IDE so the prompt files under `.github/prompts/` are picked up. In Copilot Chat the
    eleven commands then appear: `/espec-feature-definition`, `/espec-tech-proposal`,
    `/espec-implementation`, `/espec-archive`, `/espec-archive-clean`, the read-only
@@ -185,7 +192,7 @@ agents in Rovo or M365.
    settings.
 5. Enable an MCP server when the organisation allows it: the Atlassian MCP server for Jira, or the
    GitHub MCP server for GitHub Issues. With one of them the tech proposal fetches the ticket by key
-   or URL, and every command moves the ticket to its column on the board. Without one, the developer
+   or URL, and with `tickets.move: enabled` every command moves the ticket to its column on the board. Without one, the developer
    pastes the ticket description and moves the ticket by hand.
 6. For GitHub Issues with the Copilot coding agent: nothing more to set up.
    `.github/copilot-instructions.md` is read automatically and tells the agent to produce a tech
@@ -203,7 +210,7 @@ files.
 - **Claude Code and GitHub Copilot CLI** load the commands from `.claude/commands/`: type `/espec-`.
 - **Codex, Cursor, Gemini CLI, Windsurf or any other coding agent.** Ask it to follow the prompt file
   for the step, with the ticket: `Follow .github/prompts/espec-assess.prompt.md for BILL-142`. Each
-  prompt reads `espec/AGENTS.md`, `espec/project.md` and `espec/config.yaml` itself. Outside a
+  prompt reads `espec/AGENTS.md`, the topic files under `espec/rules/` it names, `espec/project.md` and `espec/config.yaml` itself. Outside a
   command the agent learns the espec rules from the root `AGENTS.md` (Codex, Cursor, Windsurf),
   `CLAUDE.md` (Claude Code) or `GEMINI.md` (Gemini CLI), which hold an espec block. Give the agent
   an Atlassian or GitHub MCP server, or its CLI, to read and move the ticket; without one, paste the

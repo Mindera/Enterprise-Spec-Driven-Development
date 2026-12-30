@@ -17,7 +17,7 @@ Both ways end on the same ticket. The ticket templates here apply to both.
 | `rovo/` | Two Rovo Agent definitions: Feature Definition, which also writes bug reports, and UI Design. Name, description, starters and the full instructions to paste. | Rovo admins, then PMs and Designers |
 | `m365-copilot/` | The same two agents for Microsoft 365 Copilot agent builder. | M365 admins, then PMs and Designers |
 | `prompts/` | Copy-paste prompts for any AI chat (Gemini, ChatGPT, Claude, or Rovo and M365 Copilot when creating an agent is not possible): define a feature or report a bug, add the UI design or build a prototype, review a definition or a bug report. Also the analytics follow-up, which has no agent: it writes the ticket for the Analytics team and, with their answer, the Analytics section. | PMs, Designers, analysts, reviewers |
-| `ticket-templates/` | The feature definition and the bug report, each as a Jira description template and as a GitHub issue template, plus the ticket workflow. Azure Boards uses the Jira blocks, with its own state mapping. The analytics follow-up ticket, for any of the three. | PMs, Jira and GitHub admins |
+| `ticket-templates/` | The feature definition and the bug report, each as a Jira description template and as a GitHub issue template, plus the ticket workflow. Azure Boards uses the Jira blocks, with its own state mapping. The epic ([epic.md](ticket-templates/epic.md)) and the analytics follow-up ticket, each one template for any of the three. | PMs, Jira, GitHub and Azure Boards admins |
 
 ## The one rule
 
@@ -38,8 +38,26 @@ you state a solution they ask you to rephrase it as an outcome, and if you insis
    says `tickets.move: disabled`), the board's own names for Draft, Waiting for analytics and Ready
    for tech proposal (`tickets.columns.feature-definition`), and the project analytics tickets are
    created in (`analytics.project`).
-5. Add the ticket templates to Jira or GitHub so every feature and every bug starts with the same
-   structure.
+5. Add the ticket templates from `ticket-templates/` to Jira or Azure Boards so every feature, bug
+   and epic starts with the same structure. A GitHub repository needs nothing: `espec init` copies
+   the issue templates to `.github/ISSUE_TEMPLATE/`. `espec update` does not refresh them (it
+   reports the ones that differ from the toolkit), so engineering copies them again by hand when
+   they change.
+
+### Length limits
+
+The Instructions field of Microsoft 365 Copilot agent builder takes 8,000 characters, which is why
+that agent keeps the success metrics format, the edge case sweep, the epic rules and the review
+procedure in knowledge files. The paste blocks today (the docs check keeps these numbers true):
+
+| Paste block | Characters |
+|-------------|------------|
+| Rovo, Feature Definition instructions | 16,270 |
+| M365 Copilot, Feature Definition instructions | 7,995 |
+| `prompts/feature-definition.prompt.md` | 14,235 |
+
+A tool whose instructions field is smaller than a block takes the M365 layout: the short
+instructions, with the knowledge files uploaded next to them.
 
 ### Gemini, ChatGPT and Claude
 
@@ -69,16 +87,18 @@ cannot read that file, so the team keeps to it.
    Screens and no designs yet: say "Prototype this feature" to the same agent. It builds a page you
    open in a browser. Walk every use case in it with at least one person who will use or support the
    feature, tell the agent who validated it and what must change, and attach the page to the ticket.
-3. When the readiness check is all ✅, paste the result into the ticket and set the status line to
-   **Ready for tech proposal**. The Rovo agent, when it writes the ticket for you, moves it to that
-   column on the board as well; from M365 Copilot or a pasted prompt, you move it. When your project has the analytics follow-up on, the agent says
+3. When the readiness check is all ✅, paste the result into the ticket and set its status to
+   **Ready for tech proposal**: the status line in a GitHub issue, the status of the ticket in Jira
+   or Azure Boards, where the description has no header line. The Rovo agent, when it writes the
+   ticket for you, moves it to that column on the board as well; from M365 Copilot or a pasted prompt, you move it. When your project has the analytics follow-up on, the agent says
    **Waiting for analytics** instead: run the
    [analytics follow-up prompt](prompts/analytics-follow-up.prompt.md), send its ticket to the
    Analytics team, and run it again with their answer. The feature goes to engineering after that,
    unless you mark it "Not needed" or "In parallel" with who decided and why.
-4. From here the ticket moves on its own: each engineering command moves it to the next column of
-   the board when it runs, so the board shows where your feature is without anyone remembering to
-   drag it.
+4. From here the ticket moves on its own, once engineering has turned ticket moves on
+   (`tickets.move: enabled`): each engineering command moves it to the next column of the board
+   when it runs, so the board shows where your feature is without anyone remembering to drag it.
+   Until then each command says which move to make.
    A developer checks the ticket with `/espec:inspect-feature-definition`, then assesses it against
    the code with `/espec:assess` and posts the result as a
    ticket comment: what exists today, what depends on other teams, alternatives with their

@@ -4,7 +4,7 @@ What the developer on call opened on 2026-11-19, two hours after the emergency w
 `.github/PULL_REQUEST_TEMPLATE/espec-urgent-fix.md`. The fix ships first and the paper follows: the record
 written four days later is in
 [changes/bill-180-fix-export-timeout/](changes/bill-180-fix-export-timeout/tech-proposal.md). Rules:
-[AGENTS.md, Lanes](../template/espec/AGENTS.md#lanes).
+[espec/rules/lanes.md, Lanes](../template/espec/rules/lanes.md#lanes).
 
 The pull request carried the fix and one espec file, `espec/changes/bill-180-fix-export-timeout/.espec.yaml`,
 as `espec new` wrote it. Nothing else existed in the change folder that day.

@@ -15,15 +15,17 @@ ai:
 
 tickets:
   system: jira                  # jira | github | azure-devops
-  # The board the espec flow is mapped on (espec/AGENTS.md, "Ticket status"): its name or its URL.
+  # The board the espec flow is mapped on (espec/rules/ticket-status.md, "Ticket status"): its name or its URL.
   # A Jira board, a GitHub project or an Azure Boards team board.
   board: ""
   # enabled | disabled
+  # disabled: no command moves a ticket. Each one prints the move for a person to make. A new
+  # project starts here: nothing writes to your board before you have chosen it.
   # enabled: each espec command moves the ticket to its column on that board, on its own, through
   # the tool that reaches the ticket system (the Atlassian MCP server for Jira). Where no tool
-  # reaches the ticket, the command prints the move for a person to make.
-  # disabled: no command moves a ticket. Each one prints the move instead.
-  move: enabled
+  # reaches the ticket, the command prints the move. Turn it on once the columns below carry the
+  # names of your board.
+  move: disabled
   # The column each espec status sits in on your board, per command. Keep the keys, change the
   # names. Two statuses can share a column: give both the same name. Where a Jira column holds
   # several workflow statuses, write the status the ticket is moved to. A key left out keeps the
@@ -48,7 +50,8 @@ tickets:
   jira:
     base_url: https://your-company.atlassian.net
     project_key: PROJ
-    feature_issue_type: Story   # Issue type that carries feature definitions (Story, Epic, Feature)
+    feature_issue_type: Story   # Issue type that carries feature definitions (Story or Feature, never Epic:
+                                # an Epic is not a change)
   github:
     repo: your-org/your-repo
     label: feature-definition   # Label applied to issues that carry feature definitions
@@ -64,6 +67,8 @@ review:
   # /espec:review launches the tour. With none, /espec:implementation prints no review commands
   # and /espec:review points to the manual review instead.
   tool: diffcompass
+  version: ""                   # The DiffCompass release /espec:review installs when it is missing,
+                                # such as v2.8.1. Empty: the latest. Pin one to install what you reviewed
   base: origin/main             # Branch the tour compares against before the pull request exists
 
 security:
@@ -76,6 +81,8 @@ security:
   # request as an alert, with the report. With none, no security validation runs.
   tool: mobile-security-assessment
   repo: Mindera/AI-Mobile-Security-Assessment
+  ref: ""                       # The tag or commit of that repository the step runs. Empty: its default
+                                # branch. Pin one so the rules that judge your code change when you decide
   platforms: []                 # android | ios | kmp. Empty: detected from the repository
   # Checks /espec:implementation runs on any repository before it writes pull-request.md, in order:
   # the dependency audit, static analysis or secret scan the project already trusts. A finding in a
@@ -87,7 +94,7 @@ security:
   #    run: gitleaks detect --no-banner
 
 analytics:
-  # Analytics follow-up after the feature definition (espec/AGENTS.md, "Analytics follow-up").
+  # Analytics follow-up after the feature definition (espec/rules/analytics.md, "Analytics follow-up").
   # enabled | disabled
   # enabled: a finished feature definition opens a ticket for the Analytics team and waits for its
   # answer before the readiness check (/espec:inspect-feature-definition). One ticket can say
@@ -105,7 +112,7 @@ analytics:
   template: espec/templates/analytics-ticket.md
 
 feature_flags:
-  # The ticket that removes a feature flag (espec/AGENTS.md, "Removing a feature flag").
+  # The ticket that removes a feature flag (espec/rules/release.md, "Removing a feature flag").
   # enabled | disabled
   # enabled: when /espec:archive archives a change that created a feature flag, it creates a ticket
   # for deleting that flag later and records it in .espec.yaml. Where no tool reaches the ticket
@@ -122,9 +129,10 @@ feature_flags:
 
 lanes:
   # A pull request that changes code and travels with no change under espec/changes/
-  # (espec/AGENTS.md, "Lanes"). warn | require | off
+  # (espec/rules/lanes.md, "Lanes"). warn | require | off
   # warn annotates the pull request. require fails the check until the pull request touches a change
   # folder or its description has a line that starts with "espec: no behaviour change".
+  # CI reads it with `espec/bin/espec pr-check`, and `espec/bin/espec doctor` shows what it read.
   untracked_changes: warn
 
 usage:
@@ -137,7 +145,7 @@ usage:
 # Spec hub (optional). Leave empty when the specs live next to the code, which is the recommended setup.
 # In a spec hub this repository holds the specs only and the code lives in the repositories listed here.
 # `espec/bin/espec repos` clones them side by side under repos/ (add /repos/ to .gitignore), and the
-# commands read, change and review the code there. See "Spec hub" in espec/AGENTS.md.
+# commands read, change and review the code there. See "Spec hub" in espec/rules/repositories.md.
 repos: []
 #  - name: web-app                # Folder under repos/, used in task group prefixes such as [web-app]
 #    url: https://github.com/your-org/web-app.git
@@ -148,7 +156,7 @@ repos: []
 # /espec:feature-definition reads them, with this repository's own code, to learn how the product
 # behaves today, and writes what it learns in product language only. /espec:assess and
 # /espec:tech-proposal read them for the dependencies a change has on them. `espec/bin/espec repos`
-# clones them under repos/ too. See "Related repositories" in espec/AGENTS.md.
+# clones them under repos/ too. See "Related repositories" in espec/rules/repositories.md.
 related_repos: []
 #  - name: payments-api           # Folder under repos/
 #    url: https://github.com/your-org/payments-api.git

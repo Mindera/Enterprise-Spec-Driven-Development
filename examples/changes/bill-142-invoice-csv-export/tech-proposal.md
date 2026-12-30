@@ -1,6 +1,6 @@
 # Tech Proposal: Export invoices as CSV
 
-**Feature:** [feature.md](feature.md) · **Ticket:** BILL-142 · **Author:** Priya Raghavan · **Status:** Approved
+**Feature:** [feature.md](feature.md) · **Ticket:** BILL-142 · **Author:** Priya Raghavan · **Status:** Approved by Kofi Mensah, 2026-10-22
 
 ## Context
 

@@ -4,7 +4,7 @@ For projects that turn the analytics follow-up on (`analytics.follow_up: enabled
 `espec/config.yaml`), and for any single feature that asks for it. After the feature definition
 passes its readiness check, a ticket goes to the Analytics team, and the feature waits for the answer
 before engineering picks it up. The rules:
-[AGENTS.md, Analytics follow-up](../../template/espec/AGENTS.md#analytics-follow-up).
+[espec/rules/analytics.md, Analytics follow-up](../../template/espec/rules/analytics.md#analytics-follow-up).
 
 The [analytics follow-up prompt](../prompts/analytics-follow-up.prompt.md) writes this ticket from
 the feature definition. In a coding assistant, `/espec:feature-definition` prints it from the file named
@@ -78,5 +78,5 @@ With the follow-up off for the project, a feature that carries the section follo
 | Ticket system | While it waits |
 |---------------|----------------|
 | Jira | A status **Waiting for analytics** between Draft and Ready for tech proposal, or the column the project names under `tickets.columns.feature-definition.waiting_for_analytics`. The command or the Rovo agent that wrote the ticket moves it there. Link the analytics work item with "is blocked by" |
-| GitHub Issues | The label `waiting-for-analytics` on the feature's issue, and a link to the analytics issue in the Analytics section |
-| Azure Boards | New, with the tag `waiting-for-analytics`, and a Predecessor link to the analytics work item |
+| GitHub Issues | The Status **Waiting for analytics** of the project in `tickets.board`, or without a project the label `Waiting for analytics`, on the feature's issue, and a link to the analytics issue in the Analytics section |
+| Azure Boards | New, with the tag `Waiting for analytics` (the name under `tickets.columns` is a tag when it is not a State of the work item type), and a Predecessor link to the analytics work item |

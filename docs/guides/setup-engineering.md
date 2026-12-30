@@ -14,13 +14,15 @@ their machines.
 
 | Path | What it is | Who maintains it |
 |---|---|---|
-| `espec/AGENTS.md` | The conventions every prompt reads first | The toolkit. `espec update` overwrites it. |
+| `espec/AGENTS.md` | The rules every prompt reads first, and the index of the topic files | The toolkit. `espec update` overwrites it. |
+| `espec/rules/` | One file per topic: the formats, lanes, ticket status, archive and reports. A command reads the ones its prompt names | The toolkit. `espec update` overwrites them. |
 | `espec/project.md` | Your product, stack, teams and traps | You. Never overwritten. |
 | `espec/config.yaml` | Ticket system, review tool, rules per phase | You. Never overwritten. |
 | `espec/specs/` | The system as it is today, one folder per capability | The archive step only |
 | `espec/changes/` | Work in flight, one folder per change | The commands |
 | `espec/templates/` | Blank files the commands start from | The toolkit |
 | `espec/bin/` | The validator and helpers, no toolkit needed | The toolkit |
+| `espec/.gitattributes` | Keeps the bash CLI on LF line endings on every platform, so bash can run it | The toolkit |
 | `espec/LICENSE.md` | The toolkit's licence, which must travel with its files | The toolkit. `espec update` refreshes it. |
 | `espec/.toolkit-version` | The toolkit version the repository runs; `espec/bin/espec version` prints it | The toolkit. `espec update` refreshes it. |
 | `.github/prompts/espec-*.prompt.md` | The espec commands, one prompt file each. Copilot Chat loads them; any other assistant is told to follow one | The toolkit |
@@ -31,8 +33,10 @@ their machines.
 | `.github/workflows/espec-validate.yml` | CI: validation on every pull request, `config.yaml` syntax, and main specs changed only by archive | The toolkit |
 | `.github/ISSUE_TEMPLATE/feature-definition.md` | New issue skeleton for GitHub Issues projects | You |
 | `.github/ISSUE_TEMPLATE/bug-report.md` | New issue skeleton for bug reports in GitHub Issues projects | You |
+| `.github/PULL_REQUEST_TEMPLATE/espec-spec-change.md` | Pull request body for a tech proposal, an archive, an archive-clean or a baseline | You |
 | `.github/PULL_REQUEST_TEMPLATE/espec-urgent-fix.md` | Pull request body for an urgent fix: who declared it, what is broken, how to roll back | You |
 | `.diffcompass.json` | Code review tour settings for DiffCompass | You, after init |
+| `.markdownlint-cli2.yaml` | A markdownlint starting point that leaves the espec managed files out | You, after init. Never overwritten. |
 
 ## Step 1: clone the toolkit and run init
 
@@ -51,7 +55,8 @@ On Windows:
 ```
 
 `init` copies [template/](../../template/) into the repository and never overwrites a file that
-exists. It prints what it created and what it skipped. Run it from a branch, not from `main`.
+exists. It prints what it created and what it skipped, and commits nothing: the new files go on a
+branch in [step 4](#step-4-commit-and-open-a-pull-request).
 
 ## Step 2: fill in project.md
 
@@ -61,7 +66,8 @@ anything. Keep it factual and short. The sections that change the quality of tec
 - **Stack and conventions: Tests.** Where tests live, how to run them, what counts as enough. The
   implementation step checks tasks only after running the verification they name, so it must know
   the commands.
-- **Ticketing.** Jira Story or GitHub Issue, and where tech proposals are reviewed. Write the
+- **Ticketing.** The ticket system and the type that carries a feature (a Jira Story, a GitHub
+  issue, an Azure Boards User Story), and where tech proposals are reviewed. Write the
   pull request rhythm you chose (see [the guides index](README.md#pull-requests-along-the-way)).
 - **Feature flags.** Where flags live, how one is turned on and by whom. Every feature definition
   says whether it ships behind a flag, and the assessment checks that answer against the code: it
@@ -69,7 +75,7 @@ anything. Keep it factual and short. The sections that change the quality of tec
 - **Things engineers always get wrong here.** Legacy corners, naming oddities, modules that look
   reusable and are not. Every line here saves a Question for Product or a wrong decision later.
 
-Ask Copilot to draft it: "Read the repository and draft `espec/project.md` following its section
+Ask your coding assistant to draft it: "Read the repository and draft `espec/project.md` following its section
 headings. Cite paths." Then correct it. A wrong `project.md` is worse than an empty one.
 
 ## Step 3: fill in config.yaml
@@ -84,12 +90,14 @@ headings. Cite paths." Then correct it. A wrong `project.md` is worse than an em
 | `tickets.github.*` | `owner/repo` and the label the issue template applies |
 | `tickets.azure_devops.*` | The organisation URL, the project, and the work item type that carries feature definitions. See [Azure DevOps](#azure-devops) |
 | `tickets.board` | The board the flow is mapped on: its name or its URL. A Jira board, a GitHub project or an Azure Boards team board. |
-| `tickets.move` | `enabled`, the default: every command moves the ticket to its column, on its own, through the connection of [step 7](#step-7-let-the-assistant-reach-the-ticket-system-optional-recommended). `disabled`: the commands print each move and a person makes it. |
+| `tickets.move` | `disabled`, what a new project starts with: the commands print each move and a person makes it. `enabled`: every command moves the ticket to its column, on its own, through the connection of [step 7](#step-7-let-the-assistant-reach-the-ticket-system-optional-recommended). Turn it on once `tickets.columns` carries the names of your board. |
 | `tickets.columns` | The name each espec status has on that board, per command. Leave the defaults when the board uses the espec names. Two statuses can share a column, an empty name skips that move, and a key left out keeps the espec name. |
 | `review.tool` | `diffcompass`, the default, once the team has [DiffCompass](https://mindera.github.io/diffcompass/) installed; the implementation step then prints the review commands. `none` until then, or to turn that off. |
+| `review.version` | The DiffCompass release the team runs, such as `v2.8.1`. `/espec:review` installs that release and no other. Empty: it installs the latest, and says which. |
 | `review.base` | The branch DiffCompass compares against before a pull request exists, usually `origin/main`. The security validation uses it too, to tell the files the change touches from the rest. |
 | `security.tool` | `mobile-security-assessment`, the default: the implementation step runs [AI Mobile Security Assessment](https://github.com/Mindera/AI-Mobile-Security-Assessment) on Android, iOS and Kotlin Multiplatform repositories, when the signed-in GitHub user can read its private repository. `none` to turn it off. A non-mobile repository is skipped on its own. |
 | `security.repo` | The tool's repository, `Mindera/AI-Mobile-Security-Assessment`. Change it only for a fork. |
+| `security.ref` | The tag or commit of that repository the assessment runs from. Empty: its default branch. Either way the pull request records the commit that ran. Pin it once the team trusts a release: the step follows that repository's instructions to run the assessment, and only for that. |
 | `security.platforms` | `[android]`, `[ios]`, `[kmp]` or several. Empty: detected from the repository. |
 | `security.commands` | The security checks the project already trusts, each with a `name` and a `run` line: a dependency audit, a static analysis, a secret scan. The implementation step runs them on any repository before the pull request description, fixes what the change caused and reports the rest. Empty: none. |
 | `analytics.follow_up` | `disabled`, the default: nothing changes. `enabled`: after the feature definition, a ticket goes to the Analytics team, and the definition waits for the answer before the readiness check returns Ready. One ticket can skip it or go on without it. Decide it with product, and tell them: their agent has a matching `Analytics follow-up: ON` line. See [Analytics follow-up](../workflow.md#analytics-follow-up). |
@@ -115,14 +123,14 @@ git add espec .github .claude .diffcompass.json .markdownlint-cli2.yaml AGENTS.m
 git commit -m "Add espec"
 ```
 
-The pull request touches `espec/`, so `espec-validate` runs. With no changes and no main specs yet it
+The `espec validate` workflow runs on it, as on every pull request. With no changes and no main specs yet it
 reports "Main specs: none yet" and passes. Merge it. Prompt files are read from the repository, so
 everyone gets the commands on their next pull.
 
 ## Step 5: protect approval and the main specs
 
-The status line **Approved** in `tech-proposal.md` is what the implementation command checks, and
-anyone can type it. Two GitHub settings make it mean what it says. Ask a repository admin.
+The status line `**Status:** Approved by <name>, YYYY-MM-DD` in `tech-proposal.md` is what the
+implementation command checks, and anyone can type it, with any name. Two GitHub settings make it mean what it says. Ask a repository admin.
 
 1. **CODEOWNERS.** Add these lines to the repository's CODEOWNERS file, with your teams. GitHub reads
    the first of `.github/CODEOWNERS`, `CODEOWNERS` and `docs/CODEOWNERS` it finds, so extend the one
@@ -133,14 +141,16 @@ anyone can type it. Two GitHub settings make it mean what it says. Ask a reposit
 /espec/changes/**/tech-proposal.md   @your-org/tech-leads
 /espec/specs/                        @your-org/tech-leads
 /espec/AGENTS.md                     @your-org/tech-leads
+/espec/rules/                        @your-org/tech-leads
 /.github/prompts/espec-*.prompt.md   @your-org/tech-leads
 ```
 
 2. **Branch protection** (or a ruleset) on the default branch: require a pull request, require review
-   from Code Owners, and require the `espec validate` check. Without "Require review from Code Owners"
-   the CODEOWNERS file only suggests reviewers.
+   from Code Owners, and require the status check `Validate espec changes and specs`. That is the job
+   of the `espec validate` workflow, and GitHub lists a required check by its job name. Without
+   "Require review from Code Owners" the CODEOWNERS file only suggests reviewers.
 
-The `espec validate` check also fails a pull request that changes `espec/specs/` without archiving a
+That check also fails a pull request that changes `espec/specs/` without archiving a
 change in it, so a hand edit to the main specs cannot pass review unnoticed.
 
 Write the approvers' names in `espec/project.md` under Ticketing too, so the commands can name them.
@@ -186,9 +196,10 @@ one, `/espec-tech-proposal BILL-142` fetches it, and the inspect commands compar
 - **GitHub Issues:** the GitHub MCP server, or the `gh` CLI signed in on the machine. The prompts
   accept either.
 
-The same connection moves the ticket. With `tickets.move: enabled`, the default, each command moves
-the ticket to its column when it changes where the work stands, and says so on its last line. For
-that to work:
+The same connection moves the ticket, once you set `tickets.move: enabled`: each command then moves
+the ticket to its column when it changes where the work stands, and says so on its last line. A new
+project starts with `disabled`, so nothing writes to your board before you decide. For the moves to
+work:
 
 - The server offers the tools that list and make transitions (in the Atlassian server,
   `getTransitionsForJiraIssue` and `transitionJiraIssue`), and the signed-in developer may
@@ -199,13 +210,13 @@ that to work:
   status, under the command that moves the ticket there. `espec doctor` warns on a key it does not
   know. Where the workflow has no transition between two columns, the command says which ones the
   ticket offers and leaves it: add the transition, or move that one by hand.
-- To keep the moves with people, set `tickets.move: disabled`. Every command then prints the move
+- To keep the moves with people, leave `tickets.move: disabled`. Every command then prints the move
   it would have made.
 
 - **Figma** (for the design step of `/espec-feature-definition`, which `/espec-design-context` also
   runs on its own): the Figma MCP server. The remote server needs a Figma
   seat with Dev Mode access; the desktop app's local server is an alternative when the remote one is
-  not allowed.
+  not allowed. The tech proposal may read the same linked frames for components and tokens.
 
 An example `.github/mcp.json` for VS Code and the Copilot CLI:
 
@@ -282,12 +293,12 @@ is not installed is recorded as skipped, never as passed.
 ## Step 11: tell product
 
 Send the product and design leads to [the product setup guide](setup-product.md). Their agents and
-your repository share one format; neither side needs the other's tool. Three settings are kept in both
-places by hand, because their agents cannot read `config.yaml`: when `analytics.follow_up` is
-`enabled` here, their Feature Definition agent says `Analytics follow-up: ON`; when `tickets.move`
-is `disabled` here, it says `Ticket status: OFF`; and the names under
-`tickets.columns.feature-definition` and the project of `analytics.board` are written in its Jira
-section.
+your repository share one format; neither side needs the other's tool. Four settings are kept in both
+places by hand, because their agents cannot read `config.yaml`. One in Rovo and in M365 Copilot: when
+`analytics.follow_up` is `enabled` here, their Feature Definition agent says
+`Analytics follow-up: ON`. Three more in Rovo, in the last lines of its instructions: when
+`tickets.move` is `disabled` here, it says `Ticket status: OFF`, and the names under
+`tickets.columns.feature-definition` and the project in `analytics.project` are written there.
 
 ## Azure DevOps
 
@@ -300,33 +311,9 @@ your organisation allows one; otherwise paste the description. Write the ticket 
 
 **Code in Azure Repos.** The prompt files stay in `.github/prompts/`: GitHub Copilot reads them from
 the repository whatever hosts it. The pull request templates move to `.azuredevops/`. The validate
-workflow is a GitHub Actions file, so run the same checks in Azure Pipelines as a build validation
-policy on the default branch. A starting point:
-
-```yaml
-trigger: none
-pool:
-  vmImage: ubuntu-latest
-steps:
-  - checkout: self
-    fetchDepth: 0
-  - script: bash espec/bin/espec validate
-    displayName: espec validate
-  - script: |
-      base="origin/${SYSTEM_PULLREQUEST_TARGETBRANCH#refs/heads/}"
-      if git diff --name-only "$base"...HEAD | grep -q '^espec/specs/' &&
-         ! git diff --name-only --no-renames --diff-filter=AD "$base"...HEAD | grep -q '^espec/changes/archive/'; then
-        echo "##vso[task.logissue type=error]espec/specs/ changed, but no change was archived in this pull request."
-        exit 1
-      fi
-    displayName: Main specs change only through archive, archive-clean or baseline
-    condition: eq(variables['Build.Reason'], 'PullRequest')
-```
-
-The toolkit's own CI runs on GitHub and does not exercise this pipeline: run it on a test pull
-request before you make it a required policy. The check for code that travels with no change reads
-the pull request description, which a pipeline does not receive; it is not part of this starting
-point.
+workflow is a GitHub Actions file, so run the same two commands, `espec validate` and
+`espec pr-check`, in Azure Pipelines as a build validation policy on the default branch. The
+pipeline, and the ones for GitLab and Bitbucket, are in [Code on GitLab, Bitbucket or Azure Repos](other-code-hosts.md).
 
 ## AI use
 
@@ -344,7 +331,7 @@ test, and a claim an assistant makes is checked before it is relied on.
 
 ## Updating later
 
-New toolkit releases change the prompts, `AGENTS.md`, the templates and the validator. Every version
+New toolkit releases change the prompts, the rules (`AGENTS.md` and `rules/`), the templates and the CLI. Every version
 is tagged `vX.Y.Z` and described in the [changelog](../../CHANGELOG.md); entries marked **Action**
 need something done in your repository. Check which version you run, then move to a tagged one:
 
@@ -353,7 +340,7 @@ espec/bin/espec version
 ```
 
 ```bash
-git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.9
+git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.54
 ```
 
 ```bash
@@ -369,7 +356,7 @@ the result as its own pull request, with the version in the title, so the team c
 changed. Pin a tag rather than following `main`, so every repository you support runs a version you
 can name.
 
-Customisations do not go into `AGENTS.md` or the prompt files, because `update` overwrites them. They
+Customisations do not go into `AGENTS.md`, `rules/` or the prompt files, because `update` overwrites them. They
 go into `config.yaml` (rules and context), `project.md`, `copilot-instructions.md`, and the root
 `AGENTS.md`, `CLAUDE.md` and `GEMINI.md` outside the espec block. A team that
 does change a toolkit file must mark it as modified, as the [licence](../../LICENSE.md) requires, and
@@ -379,9 +366,11 @@ A file the toolkit renamed or dropped stays in your repository. `update` reports
 `orphaned` and never deletes it: remove it yourself, unless it is a prompt or a template your team
 added.
 
-`update` also never brings new lines into the files that are yours after init. After an update,
-compare `config.yaml` and `copilot-instructions.md` with the same files in `~/espec/template/` and copy
-in what is new by hand; the changelog's **Action** entries say when.
+`update` also never brings new lines into the files that are yours after init. It reports as
+`differs` each issue and pull request template under `.github/` that is no longer the toolkit's.
+After an update, compare `config.yaml`, `copilot-instructions.md` and those templates with the same
+files in `~/espec/template/` and copy in what is new by hand; the changelog's **Action** entries say
+when.
 
 ## Rolling it out to a team
 
@@ -411,7 +400,8 @@ espec/bin/espec validate
 - Prints "Main specs: none yet" (or your specs) and `0 failures`.
 - `/espec-` shows eleven commands in Copilot Chat in agent mode, and in Claude Code or Copilot CLI.
 - The root `AGENTS.md`, `CLAUDE.md` and `GEMINI.md` each hold the espec block.
-- The `espec-validate` workflow ran on the init pull request.
+- The `espec validate` workflow ran on the init pull request and its check,
+  `Validate espec changes and specs`, passed.
 - `espec/project.md` has no placeholder text left and the Tests line names a command that works.
 - `espec/bin/espec version` prints the toolkit version you installed.
 - CODEOWNERS covers `tech-proposal.md` and `espec/specs/`, and the default branch requires code owner
@@ -432,7 +422,7 @@ espec/bin/espec validate
 | `espec validate` fails on a fresh change | Template placeholders are still in `feature.md` | Expected. Fill the definition in, or keep the draft on a branch |
 | The coding agent implemented an issue directly | `copilot-instructions.md` was replaced, or the issue body lacks the marker | Restore the rule; use the issue template so the marker is the first line |
 | A command ends with `Ticket: move BILL-142 to ...` and the ticket did not move | Moves are off, no tool reaches the ticket, or the ticket offers no transition to that column | Check `tickets.move` and the connection (step 7). When the board calls the column something else, write its name under `tickets.columns`. When the workflow has no such transition, add it or move the ticket by hand |
-| A command moved a ticket nobody wanted moved | Moves are on by default | Set `tickets.move: disabled`. To skip one column only, give it an empty name under `tickets.columns` |
+| A command moved a ticket nobody wanted moved | Moves are on (`tickets.move: enabled`) | Set `tickets.move: disabled`. To skip one column only, give it an empty name under `tickets.columns` |
 | An MCP server does not start, or its tools never appear | Organisation policy blocks MCP servers, or the folder is not trusted | Ask an admin to allow the server; trust the workspace folder; restart the IDE |
 | The design step reads the whole Figma file or the wrong screen | The Figma link has no `node-id` | Ask the designer for a link to the frame (right click, Copy link to selection) |
 | Figma calls fail or are rate limited | No Dev Mode seat, or a large page read in one call | Get a seat with Dev Mode, or use the desktop server; read one frame at a time |

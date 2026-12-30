@@ -7,4 +7,4 @@ owners:
   product: Mariana Costa
   engineering: Priya Raghavan
   qa: Daniel Okafor
-skip_specs: false                # true only when the main specs need no change (see AGENTS.md)
+skip_specs: false                # true only when the main specs need no change (see rules/specs.md)

@@ -12,7 +12,7 @@ comment on the ticket, and the team aligns on scope in refinement before anyone 
 | Input | The ticket (Ready for tech proposal, or as far as product could take it), UI designs and research, the main specs, the code |
 | Output | An assessment comment on the ticket. The ticket description updated by product after scope decisions. An outcome: **Ready for tech proposal** or **Further discovery required**. |
 | Time | Minutes for the command, one to four hours checking its evidence and talking to owners, a thirty-minute refinement |
-| Rules | [AGENTS.md, Technical assessment report](../../template/espec/AGENTS.md#technical-assessment-report) |
+| Rules | [espec/rules/assessment.md, Technical assessment report](../../template/espec/rules/assessment.md#technical-assessment-report) |
 
 This step is where product and engineering meet. Product is not expected to have established
 feasibility or found every dependency. Engineering is not expected to design yet. The hand-off to
@@ -92,7 +92,7 @@ is the tech proposal, and it is written against the agreed scope, which you do n
 
 Paste the **Comment for the ticket** as a comment from you. Alternatives and recommendations are
 information for product; they do not become requirements unless product accepts them and updates the
-description. The command moved the ticket to **In technical assessment** when it started and to the
+description. With ticket moves on, the command moved the ticket to **In technical assessment** when it started and to the
 status of its outcome when it ended (see [Product setup](setup-product.md) for the statuses). With
 `tickets.move: disabled`, or when Copilot cannot reach the ticket, it prints both moves and you make
 them.

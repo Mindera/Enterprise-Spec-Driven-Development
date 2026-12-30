@@ -7,11 +7,126 @@ bumps to (see [AGENTS.md](AGENTS.md)). When a version is merged to `main`, the r
 To move a project to a version, check it out in the toolkit clone and run `espec update`:
 
 ```bash
-git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.53
+git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.54
 ~/espec/bin/espec update /path/to/your/repo
 ```
 
 Entries marked **Action** need something done in projects that update.
+
+## v1.0.54 (2026-12-30)
+
+The fixes and changes that came out of an end-to-end review of the toolkit. Nothing here changes a
+change folder that already exists, and the new conventions warn, they do not fail. One fix can fail
+a delta that passed before: `espec validate` now reads a code block as text and refuses a delta that
+applies nothing (see Fixed).
+
+- **The rules are on a budget.** `espec/AGENTS.md` was 129 KB, which every command read in full
+  before it did anything. It is now 29 KB: what every command needs, plus an index. The rest moved,
+  word for word, into 21 topic files under `espec/rules/` (feature definition, tech proposal, specs,
+  lanes, ticket status, archive and so on), and each prompt names the ones it reads. The largest
+  command now loads about half of what it did. `espec doctor` checks that every file the index names
+  is there.
+  **Action:** run `espec update`: it creates `espec/rules/`, replaces `espec/AGENTS.md` and updates
+  the espec block in the root `AGENTS.md`, `CLAUDE.md` and `GEMINI.md`, which now sends an assistant
+  to the index. Add `/espec/rules/` to CODEOWNERS next to `/espec/AGENTS.md`. A link of your own to
+  a section of `espec/AGENTS.md` may need the file the index now gives. One such line is in
+  `.github/copilot-instructions.md`, which is yours: the coverage report is now defined in
+  `espec/rules/coverage.md`.
+- **The CLI does the mechanical work.** Four new commands, in bash and PowerShell, so a script does
+  what an assistant used to do by reading:
+  - `espec sync <change> [--dry-run]` applies the delta specs to the main specs at the archive. It
+    checks every conflict first, writes nothing when there is one, leaves every line the delta does
+    not touch as it was, and records `synced` in `.espec.yaml`. `/espec:archive` shows the dry run
+    as its plan and runs the sync on a yes.
+  - `espec ticket-diff <change> <file> [--record]` compares a ticket description with `feature.md`,
+    ignoring what a ticket system changes on the way (wrapping, list markers, table padding, escapes,
+    entities, curly quotes). With a recorded hash it says which side changed. The commands that compared the
+    two by eye now run it.
+  - `espec health [--since DATE]` prints the Process health table of the archive-clean report.
+  - `espec pr-check --base <ref> [--body-file <file>]` runs the pull request checks in any CI system:
+    main specs change only through an archive, an archive-clean or a baseline, and code travels with
+    a change. The validate workflow now calls it.
+  `/espec:tech-proposal` and `/espec:implementation` end by running `espec validate` on what they
+  wrote.
+  **Action:** `espec update` replaces `.github/workflows/espec-validate.yml` with the one that calls
+  `pr-check`. A pipeline of your own on another host can run the same two lines: see
+  [Code on GitLab, Bitbucket or Azure Repos](docs/guides/other-code-hosts.md), which is new.
+- **Fixed.**
+  - `espec update` deleted a project's own text in the root `AGENTS.md`, `CLAUDE.md` or `GEMINI.md`
+    when an `espec:end` marker sat above `espec:start`. It now skips such a file and says to fix the
+    markers.
+  - `lanes.untracked_changes: require` stayed `warn` when the value was quoted, capitalised or
+    indented differently. The value is now read like every other setting, and `doctor` prints it.
+  - `espec init` on a project that was already set up recorded the new toolkit version without
+    updating anything. It now adds what is missing, keeps the recorded version and says to run
+    `update`.
+  - The "specs change only through archive" check passed when a file was moved with `git mv` or added
+    by hand under `changes/archive/`. It now wants a change that was archived, a reverted archive,
+    a baseline or a clean-up report.
+  - A `config.yaml` saved with Windows line endings lost keys. Both CLIs now read it either way, and
+    `espec/.gitattributes` keeps the bash CLI on LF so it runs after a Windows checkout.
+  - `espec validate` reported ids as missing from the Traceability table of a large tech proposal
+    (above about 64 KB).
+  - `espec validate` and `espec stamp` cut a requirement short at a line starting with `#` inside a
+    code block, and reported a requirement whose name holds a backslash or a `|` as missing from
+    the main spec. A code block is now text, and a name is matched as written. `validate` also
+    fails on a delta that applies nothing: a requirement under no ADDED, MODIFIED or REMOVED
+    section, or a RENAMED section with no `- FROM:` and `- TO:` pair.
+  - `espec metrics csv-export` could print another archived change whose name ended the same way. It
+    now matches the whole name.
+  - `espec update` never managed the GitHub issue and pull request templates, though v1.0.53 said to
+    run it for them. It now reports one that differs from the toolkit's and still never writes it.
+  - The release workflow could tag a commit that was not on `main` when started by hand from a
+    branch. It now runs on `main` only and runs the checks on the commit it tags.
+  **Action:** if you want the new text of `.github/ISSUE_TEMPLATE/feature-definition.md` or
+  `.github/PULL_REQUEST_TEMPLATE/espec-spec-change.md`, copy it by hand: `update` names the ones
+  that differ. When `validate` now says that a MODIFIED or REMOVED requirement holding a code block
+  changed in the main spec, its stamp was taken from the text cut short: check the delta against
+  the main spec and run `espec stamp <change-name> --rebase`.
+- **Ticket moves start off.** A new project's `config.yaml` says `tickets.move: disabled`: the
+  commands print each move and a person makes it, until the team has put its column names under
+  `tickets.columns` and sets `enabled`. A `config.yaml` you already have is not touched, and one
+  with no `move:` line keeps its moves on, so nothing changes for an existing project.
+- **Who approved, who verified, and when.** The status line of a tech proposal reads
+  `**Status:** Approved by <name>, YYYY-MM-DD`, a checked `Q.n` line ends with
+  `(verified by <name>, YYYY-MM-DD, <environment>)`, and the acceptance request shows who verified
+  each one. The assistant leaves `Q.n` lines for QA unless the person running it is QA or asks.
+  `.espec.yaml` gains the dates `defined`, `proposed`, `approved` and `implemented`, written by the
+  step that reaches them, and `espec health` reports the median days to each.
+  **Action:** none for what is already archived. On an active change, `espec validate` warns on an
+  Approved line with no name and on a checked `Q.n` line with no verifier: add them when you next
+  touch the file.
+- **Tools that run on a developer's machine are pinned and never piped into a shell.** New keys in
+  `config.yaml`: `review.version` (the DiffCompass release `/espec:review` installs) and
+  `security.ref` (the tag or commit of the security assessment tool). The install script is saved to
+  a file and run from it after a yes. The security step checks that the repository is a mobile app
+  before it asks for access to the tool, records the commit it ran, and follows that repository's
+  instructions only to run the assessment.
+  **Action:** optional. `update` never writes `config.yaml`: add `version: ""` under `review:` and
+  `ref: ""` under `security:` and fill them once the team trusts a release.
+- **Archive asks first whether the change shipped**, so a cancelled or reverted change is recorded as
+  that before anything is synced.
+- **Stricter and clearer product rules.** A definition is ready only when every step of every use
+  case has its answer for slow, failing, interrupted and repeated. An Epic is never a change: the
+  four commands that can be handed one say so and stop. The thirty places where the docs, the
+  examples, the product agents, the ticket templates and the site disagreed with the rules now agree
+  with them. New in the product pack: an [epic ticket template](product-ai/ticket-templates/epic.md)
+  and an M365 Copilot knowledge file for the review,
+  [`espec-review.md`](product-ai/m365-copilot/knowledge/espec-review.md). On GitHub Issues and Azure
+  Boards the label or tag of a status is now the status name itself.
+  **Action:** product admins paste the Instructions of the Rovo and M365 Copilot agents again and, in
+  M365 Copilot, upload `espec-review.md`. Teams using the prompts as a Gem, custom GPT or Claude
+  Project paste them again. Jira and Azure Boards admins who saved a description template save it
+  again, and may add the epic one. Rename labels or tags such as `ready-for-tech-proposal` to the
+  status name, `Ready for tech proposal`.
+- **For contributors to the toolkit.** `check-docs.py` now also checks the size of the rules and of
+  what each prompt loads, that every section a prompt cites exists in a file it reads, heading
+  anchors in links, the files `README.md` and the site point at, that both CLIs and
+  `docs/commands.md` list the same commands, and the sizes the product pack states.
+  `check-version.py` also checks every `checkout vX.Y.Z` line and the date of the changelog entry.
+  [`scripts/ci/parity.sh`](scripts/ci/parity.sh) runs both CLIs through the same steps and compares
+  output, exit code and files, as a new CI job. [`scripts/evals/`](scripts/evals/README.md) runs a
+  prompt on a real assistant in a throwaway project and checks what it wrote, on demand.
 
 ## v1.0.53 (2026-12-21)
 
@@ -24,7 +139,9 @@ Entries marked **Action** need something done in projects that update.
   the Rovo and M365 Copilot agents, the M365 epic knowledge file, the copy-paste and review prompts,
   `/espec:feature-definition`, `/espec:inspect-feature-definition`, the docs and the examples.
   `espec validate` does not require it, so existing changes stay valid.
-  **Action:** run `espec update`. Product admins paste the new Instructions into the Rovo and M365
+  **Action:** run `espec update`. It does not touch the GitHub issue templates, which a project owns:
+  copy the new heading into `.github/ISSUE_TEMPLATE/feature-definition.md` and `bug-report.md` by
+  hand (corrected in v1.0.54, which also makes `update` say when they differ). Product admins paste the new Instructions into the Rovo and M365
   Copilot Feature Definition agents and, in M365 Copilot, upload the new
   [`espec-epics.md`](product-ai/m365-copilot/knowledge/espec-epics.md). Jira admins who saved a
   description template add the new heading. Teams using the prompts as a Gem, custom GPT or Claude

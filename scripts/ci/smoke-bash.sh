@@ -1,9 +1,14 @@
 #!/usr/bin/env bash
-# Smoke test for the bash CLI: init, new, validate, list, update, and the worked example.
+# Smoke test for the bash CLI: every command, the worked examples, and the pull request step of the
+# validate workflow.
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 WORK=$(mktemp -d)
-trap 'rm -rf "$WORK"' EXIT
+EXTRA=$(mktemp -d)
+trap 'rm -rf "$WORK" "$EXTRA"' EXIT
+# newproj NAME: a fresh project under $EXTRA, and the working directory moves there.
+newproj() { P="$EXTRA/$1"; "$ROOT/bin/espec" init "$P" >/dev/null; cd "$P"; }
+no() { echo "$*"; exit 1; }
 
 bash -n "$ROOT/template/espec/bin/espec"
 
@@ -30,7 +35,9 @@ cd "$WORK"
 # doctor passes on a fresh project, says what is still to fill in, and fails on a missing file.
 ./espec/bin/espec doctor | grep 'project.md still holds the template text' >/dev/null
 ./espec/bin/espec doctor | grep 'tickets.system is jira' >/dev/null
-./espec/bin/espec doctor | grep 'tickets.move is enabled' >/dev/null
+# A new project moves no ticket until the team turns the moves on.
+./espec/bin/espec doctor | grep 'tickets.move is disabled' >/dev/null \
+  || { echo "expected a new project to start with tickets.move: disabled"; exit 1; }
 ./espec/bin/espec doctor | grep 'feature_flags.removal_ticket is enabled' >/dev/null
 ./espec/bin/espec doctor | grep 'analytics.follow_up is disabled' >/dev/null
 ./espec/bin/espec doctor | grep 'ai.allowed is empty: any assistant the organisation approved' >/dev/null
@@ -186,15 +193,19 @@ printf '%s\n' "$out" | grep -F "analytics.follow_up is enabled and there is no '
   || { echo "expected a warning for a missing Analytics section when the follow-up is on"; exit 1; }
 ./espec/bin/espec doctor | grep 'analytics.follow_up is enabled' >/dev/null
 ./espec/bin/espec doctor | grep 'analytics.template is espec/templates/analytics-ticket.md' >/dev/null
-# Ticket moves are on unless the project turns them off. A key under tickets.columns that espec does
-# not know is a warning: its name would never be used. So is an analytics template that is not there.
-sed -e 's/^  move: enabled/  move: disabled/' -e 's/^      further_discovery:/      further_discovry:/' \
+# A project turns ticket moves on, and a config from before the setting existed (no tickets.move
+# line) still means enabled. A key under tickets.columns that espec does not know is a warning: its
+# name would never be used. So is an analytics template that is not there.
+grep -v '^  move: disabled' config.bak > espec/config.yaml
+./espec/bin/espec doctor | grep -F 'tickets.move is enabled' >/dev/null \
+  || { echo "expected a config with no tickets.move line to mean enabled"; exit 1; }
+sed -e 's/^  move: disabled/  move: enabled/' -e 's/^      further_discovery:/      further_discovry:/' \
     -e 's/^    archive:/    arhive:/' -e 's/^  follow_up: disabled/  follow_up: enabled/' \
     -e 's|^  template: espec/templates/analytics-ticket.md|  template: docs/analytics.md|' \
     -e 's|^  template: espec/templates/flag-removal-ticket.md|  template: docs/flag.md|' config.bak > espec/config.yaml
 out=$(./espec/bin/espec doctor)
-printf '%s\n' "$out" | grep -F 'tickets.move is disabled' >/dev/null \
-  || { echo "doctor did not read tickets.move: disabled"; exit 1; }
+printf '%s\n' "$out" | grep -F 'tickets.move is enabled' >/dev/null \
+  || { echo "doctor did not read tickets.move: enabled"; exit 1; }
 printf '%s\n' "$out" | grep -F "has 'assess.further_discovry'" >/dev/null \
   || { echo "expected a warning for an unknown key under tickets.columns"; exit 1; }
 printf '%s\n' "$out" | grep -F "has 'arhive'" >/dev/null \
@@ -325,6 +336,9 @@ rm -rf repos "$SRC"
 if ./espec/bin/espec update . >/dev/null 2>&1; then
   echo "expected update from inside a project to refuse"; exit 1
 fi
+if ./espec/bin/espec init . >/dev/null 2>&1; then
+  echo "expected init from inside a project to refuse"; exit 1
+fi
 
 # update from the toolkit is idempotent right after init, and restores a missing command wrapper.
 rm .claude/commands/espec-assess.md
@@ -352,12 +366,775 @@ grep -q 'say so and stop' AGENTS.md && ! grep -q 'carry on' AGENTS.md || { echo 
 [ "$(head -1 AGENTS.md)" = '# Team rules' ] && [ "$(tail -1 AGENTS.md)" = 'More team rules.' ] \
   || { echo "expected update to keep the text around the espec block"; exit 1; }
 [ "$(head -2 CLAUDE.md | tr '\n' '|')" = '@AGENTS.md||' ] || { echo "expected the block after the existing CLAUDE.md text"; exit 1; }
-"$ROOT/bin/espec" update . | grep -E '(updated|appended) +(AGENTS|CLAUDE|GEMINI)' >/dev/null \
-  && { echo "expected a second update to leave the root files unchanged"; exit 1; }
+out=$("$ROOT/bin/espec" update .)
+if printf '%s\n' "$out" | grep -E '(updated|appended) +(AGENTS|CLAUDE|GEMINI)' >/dev/null; then
+  echo "expected a second update to leave the root files unchanged"; exit 1
+fi
 # A file with a start marker and no end marker is left alone.
 grep -v '^<!-- espec:end' GEMINI.md > gemini.new; mv gemini.new GEMINI.md; cp GEMINI.md gemini.before
 "$ROOT/bin/espec" update . | grep 'skipped    GEMINI.md' >/dev/null || { echo "expected update to skip GEMINI.md without an end marker"; exit 1; }
 cmp -s GEMINI.md gemini.before || { echo "expected update to leave a broken GEMINI.md alone"; exit 1; }
 rm gemini.before
+
+# ------------------------------------------------------------------------------------------------
+# Regressions, and the commands that took mechanical work out of the prompts: sync, health,
+# ticket-diff and pr-check. Each block starts from a project of its own under $EXTRA.
+
+# === update leaves a root file alone when no end marker follows the start marker
+newproj markers
+START=$(head -n 1 espec/templates/agent-entry.md)
+printf '<!-- espec:end -->\n# Team\n%s\nOur own rules. Deploy on Fridays.\n' "$START" > AGENTS.md
+cp AGENTS.md "$EXTRA/agents.before"
+"$ROOT/bin/espec" update . | grep 'skipped    AGENTS.md' >/dev/null \
+  || no "expected update to skip an AGENTS.md whose end marker sits above the start marker"
+cmp -s AGENTS.md "$EXTRA/agents.before" || no "expected update to keep the text after an unclosed start marker"
+
+# === init on an existing project keeps the recorded version and says to run update
+newproj reinit
+echo 0.0.1 > espec/.toolkit-version
+out=$("$ROOT/bin/espec" init .)
+[ "$(cat espec/.toolkit-version)" = 0.0.1 ] || no "expected init to keep the toolkit version an existing project recorded"
+printf '%s\n' "$out" | grep -F 'kept       espec/.toolkit-version' >/dev/null \
+  || no "expected init to say it kept the recorded version"
+printf '%s\n' "$out" | grep -F 'espec update' >/dev/null || no "expected init on an existing project to point at espec update"
+./espec/bin/espec version | grep -F 'v0.0.1' >/dev/null || no "expected the version of an existing project to stay"
+
+# === update reports a project-owned template that differs from the toolkit, and leaves it
+newproj owned
+test -f espec/.gitattributes || no "expected init to create espec/.gitattributes"
+grep -q '^bin/espec text eol=lf$' espec/.gitattributes || no "expected espec/.gitattributes to keep the bash CLI on LF"
+rm espec/.gitattributes
+echo "our own label" >> .github/ISSUE_TEMPLATE/feature-definition.md
+cp .github/ISSUE_TEMPLATE/feature-definition.md "$EXTRA/it.before"
+out=$("$ROOT/bin/espec" update .)
+printf '%s\n' "$out" | grep -F 'differs    .github/ISSUE_TEMPLATE/feature-definition.md' >/dev/null \
+  || no "expected update to report an issue template that differs from the toolkit"
+cmp -s .github/ISSUE_TEMPLATE/feature-definition.md "$EXTRA/it.before" || no "expected update to leave a project-owned template alone"
+if printf '%s\n' "$out" | grep -F 'differs    .github/ISSUE_TEMPLATE/bug-report.md' >/dev/null; then
+  no "a project-owned template that matches the toolkit is not reported"
+fi
+printf '%s\n' "$out" | grep -F 'created    espec/.gitattributes' >/dev/null || no "expected update to restore espec/.gitattributes"
+
+# === config.yaml with CRLF line endings and blank lines reads the same
+newproj crlf
+SRC="$EXTRA/src"
+git init -q -b main "$SRC"
+git -C "$SRC" -c user.name=smoke -c user.email=smoke@example.com commit -q --allow-empty -m init
+awk -v b="repos:\n  - name: one\n    url: '$SRC'\n\n  - name: two\n    url: '$SRC'" \
+  '/^repos: \[\]/ { print b; next } { print } /^analytics:/ { print "" }' espec/config.yaml \
+  | sed 's/^  follow_up: disabled/  follow_up: enabled/' | awk '{ printf "%s\r\n", $0 }' > "$EXTRA/config.crlf"
+mv "$EXTRA/config.crlf" espec/config.yaml
+out=$(./espec/bin/espec doctor)
+printf '%s\n' "$out" | grep -F 'analytics.follow_up is enabled' >/dev/null \
+  || no "expected doctor to read a key after a blank line in a CRLF config.yaml"
+printf '%s\n' "$out" | grep -F 'tickets.system is jira' >/dev/null || no "expected doctor to read tickets.system from a CRLF config.yaml"
+./espec/bin/espec repos >/dev/null
+[ -d repos/one/.git ] && [ -d repos/two/.git ] || no "expected repos to read both entries of a CRLF config.yaml"
+
+# === validate reads a section larger than a pipe buffer
+newproj big
+cp -R "$ROOT/examples/changes/bill-142-invoice-csv-export" espec/changes/
+cp -R "$ROOT/examples/specs-before/." espec/specs/
+TP=espec/changes/bill-142-invoice-csv-export/tech-proposal.md
+awk '/^## / { if (tr) for (i = 1; i <= 3000; i++) print "Note " i ": the mapping above was read against the feature definition, line by line."
+              tr = ($0 ~ /^## Traceability/) } { print }' "$TP" > "$EXTRA/tp.new"
+mv "$EXTRA/tp.new" "$TP"
+./espec/bin/espec validate bill-142-invoice-csv-export >/dev/null \
+  || no "expected validate to find the ids in a Traceability section of 200 KB"
+
+# === metrics finds an archived change by its name, not by the end of another name
+newproj metrics
+mkdir -p espec/changes/archive
+cp -R "$ROOT/examples/changes/bill-142-invoice-csv-export" espec/changes/archive/2026-12-01-other-csv-export
+if ./espec/bin/espec metrics csv-export >/dev/null 2>&1; then
+  no "expected espec metrics to refuse a name that is only the end of another change's name"
+fi
+./espec/bin/espec metrics other-csv-export | grep -F '"change": "2026-12-01-other-csv-export"' >/dev/null \
+  || no "expected espec metrics to find an archived change by its name"
+
+# === pr-check: main specs change only through an archive, and code travels with a change
+newproj prcheck
+cp -R "$ROOT/examples/specs/." espec/specs/
+g() { git -c user.name=smoke -c user.email=smoke@example.com "$@"; }
+g init -q -b main .
+g add -A
+g commit -q -m base
+BASE=$(git rev-parse HEAD)
+fresh() { g checkout -q -B work "$BASE"; }
+prc() { ./espec/bin/espec pr-check --base "$BASE" "$@"; }
+fresh
+prc >/dev/null || no "expected pr-check to pass on a pull request that changes nothing"
+# A main spec moved out by hand.
+fresh
+mkdir -p docs
+g mv espec/specs/invoice-list/spec.md docs/invoice-list.md
+g commit -q -m "move a spec"
+if prc >/dev/null; then no "expected pr-check to fail when a main spec is moved out by hand"; fi
+# A main spec edited by hand, next to an unrelated file under changes/archive/.
+fresh
+echo "A hand edit." >> espec/specs/invoice-list/spec.md
+echo x > espec/changes/archive/notes.txt
+g add -A
+g commit -q -m "hand edit"
+if out=$(prc); then no "expected pr-check to fail on a hand edit that adds any file under changes/archive/"; fi
+printf '%s\n' "$out" | grep -F 'espec/specs/ changed, but no change was archived' >/dev/null \
+  || no "expected pr-check to say that no change was archived"
+# An archive: the spec changes and a change folder lands under changes/archive/.
+fresh
+echo "An archived edit." >> espec/specs/invoice-list/spec.md
+mkdir -p espec/changes/archive/2026-12-01-proj-1-x
+echo 'status: archived' > espec/changes/archive/2026-12-01-proj-1-x/.espec.yaml
+g add -A
+g commit -q -m archive
+prc >/dev/null || no "expected pr-check to pass on an archive"
+# Only documentation and repository settings changed: not code.
+fresh
+echo notes > docs.md
+echo node_modules > .gitignore
+g add -A
+g commit -q -m docs
+prc | grep -F 'no code changed' >/dev/null || no "expected pr-check to see that no code changed"
+# Code with no change: a warning by default, a failure with require, however the value is written.
+fresh
+mkdir -p src
+echo 'code' > src/app.js
+g add -A
+g commit -q -m code
+out=$(prc) || no "expected pr-check to pass with a warning: warn is the default"
+printf '%s\n' "$out" | grep -F 'touches no change under espec/changes/' >/dev/null \
+  || no "expected pr-check to warn about code that travels with no change"
+cp espec/config.yaml "$EXTRA/config.base"
+setmode() { sed "s/^  untracked_changes: .*/$1/" "$EXTRA/config.base" > espec/config.yaml; }
+for v in '  untracked_changes: require' '  untracked_changes: "require"   # strict' '  untracked_changes: Require' '    untracked_changes: require'; do
+  setmode "$v"
+  if prc >/dev/null; then no "expected '$v' to fail a pull request with code and no change"; fi
+done
+./espec/bin/espec doctor | grep -F 'lanes.untracked_changes is require' >/dev/null \
+  || no "expected doctor to show lanes.untracked_changes"
+printf 'Renames only.\r\n  espec: No behavior change\r\n' > "$EXTRA/body.md"
+prc --body-file "$EXTRA/body.md" >/dev/null || no "expected a description that says no behaviour change to pass"
+setmode '  untracked_changes: off'
+prc | grep -F 'lanes.untracked_changes is off' >/dev/null || no "expected pr-check to skip the check when it is off"
+setmode '  untracked_changes: strict'
+if out=$(prc); then no "expected pr-check to fail on a value it does not know"; fi
+printf '%s\n' "$out" | grep -F "lanes.untracked_changes is 'strict'" >/dev/null || no "expected pr-check to name the unknown value"
+./espec/bin/espec doctor | grep -F "lanes.untracked_changes in espec/config.yaml is 'strict'" >/dev/null \
+  || no "expected doctor to warn about an unknown lanes.untracked_changes"
+# The pull request step of the validate workflow runs as written: code, no change, require.
+setmode '  untracked_changes: require'
+if python3 -c 'import yaml' 2>/dev/null; then
+  python3 - "$EXTRA/step.sh" <<'PY'
+import sys, yaml
+steps = yaml.safe_load(open(".github/workflows/espec-validate.yml"))["jobs"]["validate"]["steps"]
+runs = [s["run"] for s in steps if "pr-check" in s.get("run", "")]
+assert len(runs) == 1, "expected one workflow step that runs espec pr-check"
+open(sys.argv[1], "w").write(runs[0])
+PY
+  if BASE_SHA="$BASE" PR_BODY="" RUNNER_TEMP="$EXTRA" bash -e "$EXTRA/step.sh" >/dev/null; then
+    no "expected the workflow step to fail on code that travels with no change"
+  fi
+  PR_BODY="espec: no behaviour change" BASE_SHA="$BASE" RUNNER_TEMP="$EXTRA" bash -e "$EXTRA/step.sh" >/dev/null \
+    || no "expected the workflow step to pass the description to pr-check"
+fi
+# The same code travelling with a change passes.
+mkdir -p espec/changes/proj-9-x
+echo 'status: draft' > espec/changes/proj-9-x/.espec.yaml
+g add espec/changes
+g commit -q -m "the change"
+prc >/dev/null || no "expected code that travels with a change to pass"
+if ./espec/bin/espec pr-check >/dev/null 2>&1; then no "expected pr-check to need --base"; fi
+
+# === sync applies the deltas of a change to the main specs
+newproj sync
+cp -R "$ROOT/examples/changes/bill-142-invoice-csv-export" espec/changes/
+cp -R "$ROOT/examples/specs-before/." espec/specs/
+cp -R espec/specs "$EXTRA/specs.before"
+out=$(./espec/bin/espec sync bill-142-invoice-csv-export --dry-run)
+for want in 'new capability' 'modified  List actions' 'added     Export current filter' 'Dry run: nothing written'; do
+  printf '%s\n' "$out" | grep -F "$want" >/dev/null || no "the dry run of sync lacks: $want"
+done
+diff -r espec/specs "$EXTRA/specs.before" >/dev/null || no "expected a dry run to write nothing"
+./espec/bin/espec sync bill-142-invoice-csv-export >/dev/null
+for cap in invoice-list invoice-export; do
+  diff "espec/specs/$cap/spec.md" "$ROOT/examples/specs/$cap/spec.md" >/dev/null \
+    || no "expected sync to produce the main spec of the worked example: $cap"
+done
+grep -q '^synced: [0-9-]*$' espec/changes/bill-142-invoice-csv-export/.espec.yaml || no "expected sync to record the date in .espec.yaml"
+./espec/bin/espec validate >/dev/null || no "expected validate to pass after sync"
+./espec/bin/espec sync bill-142-invoice-csv-export | grep -F 'already synced' >/dev/null || no "expected a second sync to do nothing"
+# All four operations, in the order RENAMED, REMOVED, MODIFIED, ADDED.
+mkdir -p espec/changes/proj-7-ops/specs/invoice-list
+printf 'status: proposed\n' > espec/changes/proj-7-ops/.espec.yaml
+cat > espec/changes/proj-7-ops/specs/invoice-list/spec.md <<'DELTA'
+# invoice-list Delta Specification
+
+## ADDED Requirements
+
+### Requirement: Bulk selection
+The system SHALL let a user select several invoices at once.
+
+#### Scenario: Select all on the page
+- **WHEN** the user ticks the header checkbox
+- **THEN** every invoice on the page is selected
+
+## MODIFIED Requirements
+
+### Requirement: Stored views
+The system SHALL keep the views a user saves.
+
+#### Scenario: A view is kept
+- **WHEN** the user saves a view
+- **THEN** it is listed under Stored views
+
+## REMOVED Requirements
+
+### Requirement: List filters
+**Reason:** Filters moved to the search capability.
+**Migration:** See the search spec.
+
+## RENAMED Requirements
+
+- FROM: `### Requirement: Saved views`
+- TO: `### Requirement: Stored views`
+DELTA
+./espec/bin/espec stamp proj-7-ops >/dev/null
+out=$(./espec/bin/espec sync proj-7-ops)
+for want in 'renamed   Saved views -> Stored views' 'removed   List filters' 'modified  Stored views' 'added     Bulk selection'; do
+  printf '%s\n' "$out" | grep -F "$want" >/dev/null || no "sync lacks: $want"
+done
+S=espec/specs/invoice-list/spec.md
+[ "$(grep '^### Requirement' "$S" | tr '\n' '|')" = '### Requirement: List actions|### Requirement: Stored views|### Requirement: Bulk selection|' ] \
+  || no "expected sync to rename, remove, modify in place and add at the end"
+grep -q 'it is listed under Stored views' "$S" || no "expected the modified text in the main spec"
+if grep -Eq 'espec:base|^## (ADDED|MODIFIED|REMOVED|RENAMED)' "$S"; then no "expected no stamp and no delta heading in a main spec"; fi
+out=$(./espec/bin/espec validate proj-7-ops || true)
+printf '%s\n' "$out" | grep -F 'the deltas were applied to the main specs' >/dev/null \
+  || no "expected validate to say that a synced change is not compared again"
+if printf '%s\n' "$out" | grep -F 'is not in the main spec' >/dev/null; then
+  no "expected validate to accept a removal that sync applied"
+fi
+# A conflict writes nothing; a cancelled change is never applied.
+newproj sync2
+cp -R "$ROOT/examples/changes/bill-142-invoice-csv-export" espec/changes/
+cp -R "$ROOT/examples/specs-before/." espec/specs/
+L=espec/specs/invoice-list/spec.md
+sed 's/^- \*\*THEN\*\* the toolbar offers New invoice and Send reminders$/&, in that order/' "$L" > "$EXTRA/l.new"
+mv "$EXTRA/l.new" "$L"
+cp -R espec/specs "$EXTRA/specs.conflict"
+if out=$(./espec/bin/espec sync bill-142-invoice-csv-export); then no "expected sync to stop on a requirement that changed in the main spec"; fi
+printf '%s\n' "$out" | grep -F 'nothing written' >/dev/null || no "expected sync to say it wrote nothing"
+diff -r espec/specs "$EXTRA/specs.conflict" >/dev/null || no "expected a conflict to leave the main specs alone"
+sed 's/^status: .*/status: cancelled/' espec/changes/bill-142-invoice-csv-export/.espec.yaml > "$EXTRA/m.new"
+mv "$EXTRA/m.new" espec/changes/bill-142-invoice-csv-export/.espec.yaml
+if ./espec/bin/espec sync bill-142-invoice-csv-export >/dev/null 2>&1; then no "expected sync to refuse a cancelled change"; fi
+
+# === health counts the process from the .espec.yaml files
+newproj health
+mk() { mkdir -p "espec/changes/$1"; printf '%s\n' "$2" | tr '|' '\n' > "espec/changes/$1/.espec.yaml"; }
+mk archive/2026-11-10-proj-1-a 'status: archived|kind: feature|created: 2026-11-01|defined: 2026-11-02|proposed: 2026-11-04|approved: 2026-11-05|implemented: 2026-11-09|archived: 2026-11-10|accepted_by: Ana|rollout: live|metrics_review_due: 2026-12-01|metrics_reviewed: 2026-12-02|metrics_outcome: "SM-1 met (64%), SM-2 not met (9 a month), GM-1 held"'
+mk archive/2026-11-20-proj-2-b 'status: archived|kind: bug|lane: small|created: 2026-11-15|archived: 2026-11-20   # by Rui|archived_without_acceptance: "nobody answered"|archived_with_open_tasks: "a docs task is left"|rollout: partial|rollout_note: "staff only"|metrics_review_due: 2026-11-25'
+mk archive/2026-11-25-proj-3-c 'status: archived|kind: bug|lane: urgent|created: 2026-11-21|catch_up_by: 2026-11-23|archived: 2026-11-25|archived_without_sync: "applied by hand"|archived_without_acceptance: ""|rollout: live'
+mk archive/2026-11-26-proj-4-d 'status: cancelled|created: 2026-11-01|cancelled: 2026-11-26|cancelled_reason: "dropped"'
+mk archive/2026-10-01-proj-0-old 'status: archived|created: 2026-09-01|archived: 2026-10-01|rollout: live'
+mkdir -p espec/changes/archive/2026-11-05-archive-clean
+mk proj-5-active 'status: proposed|created: 2026-11-28'
+out=$(./espec/bin/espec health)
+for want in 'since 2026-11-05' \
+    '| Changes archived (features, bugs) | 3 (1, 2) |' \
+    '| By lane: standard, small, urgent | 1, 1, 1 |' \
+    '| Median days from created to archived | 5 |' \
+    '| Median days to each step: defined, proposed, approved, implemented, archived | 1, 2, 1, 4, 1 |' \
+    '| Urgent changes past their catch_up_by | 1 |' \
+    '| Archived without acceptance | 1 |' \
+    '| Archived with open tasks | 1 |' \
+    '| Archived without syncing their deltas | 1 |' \
+    '| Success metrics: met, partly met, not met, not measured | 1, 0, 1, 0 |' \
+    '| Metrics reviews overdue | 1 |' \
+    '| Changes not live for everyone yet (oldest) | 1 (2026-11-20-proj-2-b) |' \
+    '| Changes cancelled | 1 |' \
+    '| Active changes with no move in 30 days, by status | 0 |'; do
+  printf '%s\n' "$out" | grep -F "$want" >/dev/null || no "espec health lacks: $want"
+done
+./espec/bin/espec health --since 2026-09-01 | grep -F '| Changes archived (features, bugs) | 4 (2, 2) |' >/dev/null \
+  || no "expected --since to widen the window"
+# An active change whose folder last moved long ago is counted, by status.
+git init -q -b main .
+git add -A
+GIT_AUTHOR_DATE='2020-01-01T00:00:00Z' GIT_COMMITTER_DATE='2020-01-01T00:00:00Z' \
+  git -c user.name=smoke -c user.email=smoke@example.com commit -q -m old
+./espec/bin/espec health | grep -F '| Active changes with no move in 30 days, by status | 1 (proposed 1) |' >/dev/null \
+  || no "expected health to count an active change that has not moved"
+
+# === ticket-diff compares the ticket with feature.md, whatever the ticket system did to the layout
+newproj ticket
+./espec/bin/espec new proj-8-t >/dev/null
+cat > espec/changes/proj-8-t/feature.md <<'FD'
+<!-- espec:feature-definition v1 -->
+# Feature: Export invoices
+
+**Ticket:** PROJ-8 · **Product owner:** Ana · **UI design:** none · **Status:** Ready for tech proposal
+
+## Human aimed summary
+Finance exports the invoices on screen,
+so month end takes minutes.
+
+## Why
+<!-- A comment the ticket system drops. -->
+Closing the month takes two days,
+because invoices are copied by hand.
+
+## Use cases
+### UC-1: Export
+1. Open the list.
+2. Press Export.
+
+- First point
+- Second point, with `invoice_total`
+
+| Field | Meaning    |
+|-------|------------|
+| Total | Sum in EUR |
+FD
+cat > "$EXTRA/ticket.md" <<'TK'
+# Feature: Export invoices
+
+## Human aimed summary
+
+Finance exports the invoices on screen, so month end takes minutes.
+
+## Why
+
+Closing the month takes two days, because invoices are copied by hand.
+
+## Use cases
+
+### UC\-1: Export
+
+1) Open the list.
+2) Press Export.
+
+* First point
+* Second point, with `invoice_total`
+
+|Field|Meaning|
+|---|---|
+|Total|Sum in EUR|
+TK
+./espec/bin/espec ticket-diff proj-8-t "$EXTRA/ticket.md" | grep '^same' >/dev/null \
+  || no "expected ticket-diff to see the same text under a different layout"
+./espec/bin/espec ticket-diff proj-8-t "$EXTRA/ticket.md" --record >/dev/null
+grep -Eq '^ticket_hash: [0-9a-f]{12}$' espec/changes/proj-8-t/.espec.yaml || no "expected --record to store the hash in .espec.yaml"
+sed 's/two days/three days/' "$EXTRA/ticket.md" > "$EXTRA/ticket2.md"
+if out=$(./espec/bin/espec ticket-diff proj-8-t "$EXTRA/ticket2.md"); then no "expected ticket-diff to fail on a real difference"; fi
+printf '%s\n' "$out" | grep -F 'ticket> Closing the month takes three days, because invoices are copied by hand.' >/dev/null \
+  || no "expected ticket-diff to show the line of the ticket"
+printf '%s\n' "$out" | grep -F 'file>   Closing the month takes two days, because invoices are copied by hand.' >/dev/null \
+  || no "expected ticket-diff to show the line of feature.md"
+printf '%s\n' "$out" | grep -F 'the ticket changed, feature.md did not' >/dev/null \
+  || no "expected ticket-diff to say which side changed since the hash was recorded"
+if ./espec/bin/espec ticket-diff proj-8-t "$EXTRA/ticket2.md" --record >/dev/null 2>&1; then
+  no "expected --record to refuse two texts that differ"
+fi
+
+# === odd paths, the toolkit as a target and CDPATH
+TK="$EXTRA/tool [1] kit"
+mkdir -p "$TK"
+cp -R "$ROOT/template" "$ROOT/bin" "$ROOT/VERSION" "$ROOT/LICENSE.md" "$TK/"
+"$TK/bin/espec" init "$EXTRA/proj [2]" >/dev/null
+test -f "$EXTRA/proj [2]/espec/AGENTS.md" || no "expected init from a toolkit path with brackets to copy the template"
+cd "$EXTRA/proj [2]"
+cp -R "$ROOT/examples/changes/bill-142-invoice-csv-export" espec/changes/
+cp -R "$ROOT/examples/specs-before/." espec/specs/
+./espec/bin/espec validate >/dev/null || no "expected validate to work in a project path with brackets"
+if (cd "$TK" && bin/espec init >/dev/null 2>&1); then no "expected init to refuse the toolkit itself as the project"; fi
+[ ! -e "$TK/espec" ] || no "expected init to write nothing into the toolkit"
+cp -R "$EXTRA/proj [2]" "$EXTRA/template"
+if err=$("$EXTRA/template/espec/bin/espec" update "$EXTRA/template" 2>&1 >/dev/null); then
+  no "expected update to refuse a project folder that is only named template"
+fi
+printf '%s\n' "$err" | grep -F 'init and update run from the toolkit checkout' >/dev/null \
+  || no "expected a project folder named template to be told it is not the toolkit"
+(cd "$TK" && CDPATH="$TK" bash bin/espec version | grep '^espec v' >/dev/null) || no "expected the CLI to ignore CDPATH"
+
+# === an approval names its approver, and a checked QA line names who verified it
+newproj names
+cp -R "$ROOT/examples/changes/bill-142-invoice-csv-export" espec/changes/
+cp -R "$ROOT/examples/specs-before/." espec/specs/
+out=$(./espec/bin/espec validate)
+if printf '%s\n' "$out" | grep -E 'names nobody|without saying who verified' >/dev/null; then
+  no "expected the worked example to name its approver and who verified each QA line"
+fi
+TP=espec/changes/bill-142-invoice-csv-export/tech-proposal.md
+sed 's/\(\*\*Status:\*\* Approved\) by .*/\1/' "$TP" > "$EXTRA/tp.new"
+mv "$EXTRA/tp.new" "$TP"
+./espec/bin/espec validate | grep -F 'the Approved line names nobody' >/dev/null \
+  || no "expected a warning for an Approved line that names nobody"
+TK=espec/changes/bill-142-invoice-csv-export/tasks.md
+sed 's/ (verified by [^)]*)//' "$TK" > "$EXTRA/tk.new"
+mv "$EXTRA/tk.new" "$TK"
+./espec/bin/espec validate | grep -F 'Q.1, Q.2' | grep -F 'checked without saying who verified it' >/dev/null \
+  || no "expected a warning for checked QA lines that do not say who verified them"
+# A tasks.md saved with CRLF: the warning names the QA line without the carriage return.
+printf -- '- [x] 1.1 A task\r\n- [x] Q.9\r\n' > "$TK"
+out=$(./espec/bin/espec validate || true)
+printf '%s\n' "$out" | grep -F 'tasks.md: Q.9 checked without saying who verified it' >/dev/null \
+  || no "expected the warning to name the QA line of a CRLF tasks.md as it is written"
+
+# === the rules are espec/AGENTS.md and the topic files under espec/rules
+newproj rules
+[ -d espec/rules ] || no "expected init to copy espec/rules/"
+named=$(grep -o 'rules/[a-z-]*\.md' espec/AGENTS.md | sort -u)
+[ "$(printf '%s\n' "$named" | wc -l)" -ge 10 ] || no "expected the index of espec/AGENTS.md to name the topic files"
+for f in $named; do
+  [ -f "espec/$f" ] || no "espec/AGENTS.md names espec/$f, which init did not copy"
+done
+./espec/bin/espec doctor | grep -F 'espec/rules/ holds every file espec/AGENTS.md names' >/dev/null \
+  || no "expected doctor to check the rules files"
+rm espec/rules/lanes.md
+if out=$(./espec/bin/espec doctor); then no "expected doctor to fail on a missing rules file"; fi
+printf '%s\n' "$out" | grep -F 'espec/rules/lanes.md is missing' >/dev/null || no "expected doctor to name the missing rules file"
+echo "# mine" > espec/rules/old-topic.md
+out=$("$ROOT/bin/espec" update .)
+printf '%s\n' "$out" | grep -E 'created +espec/rules/lanes.md' >/dev/null || no "expected update to restore a rules file"
+printf '%s\n' "$out" | grep -E 'orphaned +espec/rules/old-topic.md' >/dev/null \
+  || no "expected update to report a rules file the toolkit does not ship"
+./espec/bin/espec doctor >/dev/null || no "expected doctor to pass once update restored the rules"
+
+# === sync treats a code fence as text, keeps what it does not touch byte for byte, and refuses what it cannot apply
+newproj hard
+mainspec() { mkdir -p "espec/specs/$1"; cat > "espec/specs/$1/spec.md"; }
+# These changes hold a delta and nothing else, so validate fails on the rest: read the line it prints for the delta.
+val() { ./espec/bin/espec validate "$@" || true; }
+delta() { mkdir -p "espec/changes/$1/specs/$2"; [ -f "espec/changes/$1/.espec.yaml" ] || printf 'status: proposed\n' > "espec/changes/$1/.espec.yaml"; cat > "espec/changes/$1/specs/$2/spec.md"; }
+# A line that looks like a heading inside a fence is text: in the delta, and in the main spec.
+mainspec fence <<'MS'
+# Fence Specification
+
+## Purpose
+P.
+
+## Requirements
+
+### Requirement: A
+The system SHALL a.
+
+#### Scenario: One
+- **WHEN** the user runs:
+```bash
+# old comment
+export --all
+```
+- **THEN** OLD TAIL
+
+### Requirement: Untouched
+The system SHALL stay.
+
+#### Scenario: Two
+- **WHEN** the file holds:
+```markdown
+### Requirement: not one
+# Feature: title
+```
+- **THEN** d
+MS
+delta c-fence fence <<'DS'
+# fence Delta Specification
+
+## ADDED Requirements
+
+### Requirement: N
+The system SHALL n.
+
+#### Scenario: N
+- **WHEN** x
+- **THEN** y
+
+## MODIFIED Requirements
+
+### Requirement: A
+The system SHALL a2.
+
+#### Scenario: One
+- **WHEN** the user runs:
+```bash
+# new comment
+export --everything
+```
+- **THEN** NEW TAIL
+DS
+cat > "$EXTRA/fence.want" <<'MS'
+# Fence Specification
+
+## Purpose
+P.
+
+## Requirements
+
+### Requirement: A
+The system SHALL a2.
+
+#### Scenario: One
+- **WHEN** the user runs:
+```bash
+# new comment
+export --everything
+```
+- **THEN** NEW TAIL
+
+### Requirement: Untouched
+The system SHALL stay.
+
+#### Scenario: Two
+- **WHEN** the file holds:
+```markdown
+### Requirement: not one
+# Feature: title
+```
+- **THEN** d
+
+### Requirement: N
+The system SHALL n.
+
+#### Scenario: N
+- **WHEN** x
+- **THEN** y
+MS
+./espec/bin/espec stamp c-fence >/dev/null
+val c-fence | grep -F 'specs/fence/spec.md: applies to the main spec as it is today' >/dev/null \
+  || no "expected validate to accept a delta whose requirements hold a code fence"
+./espec/bin/espec sync c-fence >/dev/null || no "expected sync to apply a delta whose requirements hold a code fence"
+diff espec/specs/fence/spec.md "$EXTRA/fence.want" >/dev/null \
+  || no "expected sync to read a heading-like line inside a code fence as text"
+
+# What a delta does not mention stays as it was, byte for byte: line endings, blank lines, trailing spaces.
+printf '# Keep Specification\r\n\r\n## Purpose\r\nP.  \r\n\r\n## Requirements\r\n\r\n\r\n### Requirement: A\r\nThe system SHALL a.   \r\n\r\n#### Scenario: One\r\n- **WHEN** a\r\n \r\n- **THEN** b\r\n\r\n\r\n### Requirement: B\r\nThe system SHALL b.\r\n\r\n#### Scenario: Two\r\n- **WHEN** c\r\n- **THEN** d\r\n' | mainspec keep
+cp espec/specs/keep/spec.md "$EXTRA/keep.before"
+delta c-keep keep <<'DS'
+# keep Delta Specification
+
+## ADDED Requirements
+
+### Requirement: N
+The system SHALL n.
+
+#### Scenario: N
+- **WHEN** x
+- **THEN** y
+DS
+./espec/bin/espec sync c-keep >/dev/null
+head -c "$(wc -c < "$EXTRA/keep.before" | tr -d ' ')" espec/specs/keep/spec.md | cmp -s - "$EXTRA/keep.before" \
+  || no "expected sync to leave the lines it does not touch byte for byte"
+awk '!/\r$/ { bad = 1 } END { exit bad }' espec/specs/keep/spec.md \
+  || no "expected sync to keep the line endings of a main spec saved with CRLF"
+grep -q '^### Requirement: N' espec/specs/keep/spec.md || no "expected sync to add the requirement to the CRLF spec"
+val | grep -F 'espec/specs/keep/spec.md: structure ok' >/dev/null || no "expected the synced CRLF spec to validate"
+
+# A change with no .espec.yaml is refused before anything is written.
+mainspec plain <<'MS'
+# Plain Specification
+
+## Purpose
+P.
+
+## Requirements
+
+### Requirement: A
+The system SHALL a.
+
+#### Scenario: One
+- **WHEN** a
+- **THEN** b
+MS
+cp espec/specs/plain/spec.md "$EXTRA/plain.before"
+delta c-noyaml plain <<'DS'
+# plain Delta Specification
+
+## ADDED Requirements
+
+### Requirement: N
+The system SHALL n.
+
+#### Scenario: N
+- **WHEN** x
+- **THEN** y
+DS
+rm espec/changes/c-noyaml/.espec.yaml
+if ./espec/bin/espec sync c-noyaml >/dev/null 2>&1; then no "expected sync to refuse a change with no .espec.yaml"; fi
+cmp -s espec/specs/plain/spec.md "$EXTRA/plain.before" || no "expected sync to write nothing for a change with no .espec.yaml"
+[ -z "$(find espec/changes/c-noyaml -name '*.espec-tmp')" ] || no "expected sync to leave no temporary file"
+rm -rf espec/changes/c-noyaml
+
+# A delta that names no operation is an error, not a sync of nothing.
+delta c-empty plain <<'DS'
+# plain Delta Specification
+
+### Requirement: N
+The system SHALL n.
+
+#### Scenario: N
+- **WHEN** x
+- **THEN** y
+DS
+val c-empty | grep -F 'requirement under no ADDED, MODIFIED or REMOVED section: N' >/dev/null \
+  || no "expected validate to name a requirement that is under no section"
+val c-empty | grep -F 'no ADDED, MODIFIED, REMOVED or RENAMED requirement to apply' >/dev/null \
+  || no "expected validate to fail on a delta that applies nothing"
+if out=$(./espec/bin/espec sync c-empty 2>&1); then no "expected sync to fail on a delta that applies nothing"; fi
+printf '%s\n' "$out" | grep -F 'nothing written' >/dev/null || no "expected sync to say it wrote nothing for an empty delta"
+! grep -q '^synced:' espec/changes/c-empty/.espec.yaml || no "expected an empty delta not to be recorded as synced"
+rm -rf espec/changes/c-empty
+
+# A rename written with another list marker, then a new requirement under the old name.
+delta c-readd plain <<'DS'
+# plain Delta Specification
+
+## ADDED Requirements
+
+### Requirement: A
+The system SHALL be a new A.
+
+#### Scenario: N
+- **WHEN** x
+- **THEN** y
+
+## RENAMED Requirements
+
+* FROM: `### Requirement: A`
+* TO: `### Requirement: C`
+DS
+val c-readd | grep -F 'specs/plain/spec.md: applies to the main spec as it is today' >/dev/null \
+  || no "expected validate to accept a rename followed by a new requirement under the old name"
+./espec/bin/espec sync c-readd >/dev/null || no "expected sync to apply a rename followed by a new requirement under the old name"
+grep -A1 '^### Requirement: C$' espec/specs/plain/spec.md | grep -qF 'The system SHALL a.' || no "expected the renamed requirement to keep its text"
+grep -A1 '^### Requirement: A$' espec/specs/plain/spec.md | grep -qF 'The system SHALL be a new A.' || no "expected the new requirement under the old name"
+
+# A backslash or a pipe in a requirement name.
+mainspec names <<'MS'
+# Names Specification
+
+## Purpose
+P.
+
+## Requirements
+
+### Requirement: Path C:\temp
+The system SHALL a.
+
+#### Scenario: One
+- **WHEN** a
+- **THEN** b
+
+### Requirement: Read | write
+The system SHALL b.
+
+#### Scenario: Two
+- **WHEN** c
+- **THEN** d
+MS
+delta c-names names <<'DS'
+# names Delta Specification
+
+## MODIFIED Requirements
+
+### Requirement: Path C:\temp
+The system SHALL a2.
+
+#### Scenario: One
+- **WHEN** a
+- **THEN** b
+
+### Requirement: Read | write
+The system SHALL b2.
+
+#### Scenario: Two
+- **WHEN** c
+- **THEN** d
+DS
+./espec/bin/espec stamp c-names >/dev/null || no "expected stamp to find a requirement whose name holds a backslash or a pipe"
+[ "$(grep -c 'espec:base' espec/changes/c-names/specs/names/spec.md)" -eq 2 ] || no "expected both requirements to be stamped"
+./espec/bin/espec sync c-names >/dev/null || no "expected sync to apply a requirement whose name holds a backslash or a pipe"
+grep -qF 'The system SHALL a2.' espec/specs/names/spec.md || no "expected the requirement with a backslash in its name to be modified"
+grep -qF 'The system SHALL b2.' espec/specs/names/spec.md || no "expected the requirement with a pipe in its name to be modified"
+
+# === ticket-diff: comments, quotes, escapes, order and odd file names
+newproj tdhard
+./espec/bin/espec new proj-9-c >/dev/null
+F=espec/changes/proj-9-c/feature.md
+td() { ./espec/bin/espec ticket-diff proj-9-c "$@"; }
+# An opening comment marker in inline code hides nothing.
+printf '# Feature: Comments\n\n## Why\nThe editor shows `<!--` as typed.\n\n## Acceptance criteria\n### AC-1: Shown\n- **THEN** the marker is shown\n' > "$F"
+printf '# Feature: Comments\n\n## Why\nThe editor shows `<!--` as typed.\n\n## Acceptance criteria\n### AC-1: Hidden\n- **THEN** the page is deleted\n' > "$EXTRA/t.md"
+if td "$EXTRA/t.md" >/dev/null; then no "expected ticket-diff to see a difference below a comment marker in inline code"; fi
+# A comment inside a code fence is content.
+printf '# Feature: Fence\n\n## Why\n```html\n<!-- kept -->\n<p>x</p>\n```\n' > "$F"
+printf '# Feature: Fence\n\n## Why\n```html\n<p>x</p>\n```\n' > "$EXTRA/t.md"
+if td "$EXTRA/t.md" >/dev/null; then no "expected ticket-diff to read a comment inside a code fence as content"; fi
+# A block quote wrapped over two lines is one quote.
+printf '# Feature: Quote\n\n## Why\n> A quoted note that is long\n> and wrapped over two lines.\n\nAfter.\n' > "$F"
+printf '# Feature: Quote\n\n## Why\n\n> A quoted note that is long and wrapped over two lines.\n\nAfter.\n' > "$EXTRA/t.md"
+td "$EXTRA/t.md" >/dev/null || no "expected ticket-diff to read a wrapped block quote as one quote"
+# Entities, escapes before punctuation and a byte order mark are layout.
+printf '# Feature: Esc\n\n## Why\nSales & finance: 2 + 2 = 4, a < b.\n\n- one\n- two\n' > "$F"
+printf '\357\273\277# Feature: Esc\n\n## Why\nSales &amp; finance: 2 + 2 \\= 4, a &lt; b.\n\n- one\n- two\n' > "$EXTRA/t.md"
+td "$EXTRA/t.md" >/dev/null || no "expected ticket-diff to ignore entities, escapes and a byte order mark"
+# The same lines in another order differ, and the reply says so.
+printf '# Feature: Esc\n\n## Why\nSales & finance: 2 + 2 = 4, a < b.\n\n- two\n- one\n' > "$EXTRA/t.md"
+if out=$(td "$EXTRA/t.md"); then no "expected ticket-diff to fail on the same lines in another order"; fi
+printf '%s\n' "$out" | grep -F 'in a different order' >/dev/null || no "expected ticket-diff to say that only the order differs"
+# A file name that looks like an assignment to awk.
+cp "$F" "ticket=9.md"
+td "ticket=9.md" </dev/null >/dev/null || no "expected ticket-diff to read a file whose name holds an equals sign"
+
+# === health: a date that is no date, and an archived change with no date
+newproj healthhard
+if ./espec/bin/espec health --since 2026-99-99 >/dev/null 2>&1; then no "expected health to refuse a date that is no date"; fi
+mkdir -p espec/changes/archive/proj-2-nodate
+printf 'status: archived\ncreated: 2026-11-01\n' > espec/changes/archive/proj-2-nodate/.espec.yaml
+./espec/bin/espec health | grep -F '| Median days from created to archived | - |' >/dev/null \
+  || no "expected health to leave an archived change with no date out of the medians"
+./espec/bin/espec health | grep -F '| Changes archived (features, bugs) | 1 (1, 0) |' >/dev/null \
+  || no "expected health to count an archived change with no date"
+
+# === pr-check: names git quotes, a stray file under changes/, a phrase inside a comment
+newproj prhard
+mkdir -p 'espec/specs/faturação' espec/specs/invoice-list
+cp "$EXTRA/plain.before" 'espec/specs/faturação/spec.md'
+cp "$EXTRA/plain.before" espec/specs/invoice-list/spec.md
+sed 's/^  untracked_changes: .*/  untracked_changes: require/' espec/config.yaml > "$EXTRA/c.new" && mv "$EXTRA/c.new" espec/config.yaml
+g init -q -b main .
+g add -A
+g commit -q -m base
+BASE=$(git rev-parse HEAD)
+fresh
+echo 'A hand edit.' >> 'espec/specs/faturação/spec.md'
+g commit -q -a -m hand
+if out=$(prc); then no "expected pr-check to fail on a hand edit of a spec whose folder name is not ASCII"; fi
+printf '%s\n' "$out" | grep -F 'espec/specs/ changed, but no change was archived' >/dev/null \
+  || no "expected pr-check to see the hand edit of a spec whose folder name is not ASCII"
+fresh
+mkdir -p docs
+echo x > 'docs/guia-rápido.md'
+g add -A
+g commit -q -m docs
+prc >/dev/null || no "expected a Markdown file with a name that is not ASCII not to count as code"
+fresh
+echo 'An archived edit.' >> espec/specs/invoice-list/spec.md
+mkdir -p 'espec/changes/archive/2026-12-01-proj-1-faturação'
+echo 'status: archived' > 'espec/changes/archive/2026-12-01-proj-1-faturação/.espec.yaml'
+g add -A
+g commit -q -m archive
+prc >/dev/null || no "expected pr-check to recognise an archive whose name is not ASCII"
+# A file dropped under espec/changes/ is not a change, and a phrase inside a comment is not a statement.
+fresh
+mkdir -p src
+echo code > src/app.js
+echo x > espec/changes/NOTES.txt
+g add -A
+g commit -q -m code
+if prc >/dev/null; then no "expected a stray file under espec/changes/ not to count as a change"; fi
+printf '<!--\nWhen nothing changes for users, write:\nespec: no behaviour change\n-->\nNew pricing logic.\n' > "$EXTRA/body.md"
+if prc --body-file "$EXTRA/body.md" >/dev/null; then no "expected the phrase inside a comment of the description not to count"; fi
+printf '<!-- say why -->\nespec: no behaviour change, a rename\n' > "$EXTRA/body.md"
+prc --body-file "$EXTRA/body.md" >/dev/null || no "expected the phrase on its own line to count next to a comment"
 
 echo "bash CLI smoke test passed"

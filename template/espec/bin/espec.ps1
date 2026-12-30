@@ -36,17 +36,17 @@ $script:Fails = 0
 # The assistant names ai.allowed in config.yaml accepts (espec/AGENTS.md, "Allowed AI assistants").
 $AiNames = @('github-copilot', 'copilot-cli', 'claude-code', 'codex', 'cursor', 'gemini-cli', 'windsurf', 'rovo', 'm365-copilot', 'gemini', 'chatgpt', 'claude')
 
-function Show-Usage {
-  Write-Output @'
+$UsageText = @'
 espec: spec-driven development helper (Enterprise Spec Driven Development)
 
 Usage: espec.ps1 <command> [arguments]
 
   init [dir]                 Copy the espec template into a repository (never overwrites existing files)
   update [dir]               Refresh the managed files: prompts, command wrappers, instructions, workflow, AGENTS.md,
-                             templates, espec/bin, espec/LICENSE.md, espec/.toolkit-version and the espec block in
+                             espec/rules, templates, espec/bin, espec/LICENSE.md, espec/.toolkit-version and the espec block in
                              the root AGENTS.md, CLAUDE.md and GEMINI.md. Reports managed
-                             files the toolkit no longer ships; never deletes them
+                             files the toolkit no longer ships, and never deletes them. Reports the issue
+                             and pull request templates that differ from the toolkit, and never writes them
                              (init and update run from the toolkit checkout; the other commands work from espec/bin in a project)
   new <name> [options] [dir] Start a change under espec/changes/<name>
                              (options: --ticket KEY, --title "Title", --kind feature|bug,
@@ -61,6 +61,19 @@ Usage: espec.ps1 <command> [arguments]
   stamp <name> [--rebase] [dir]
                              Record in each MODIFIED and REMOVED requirement of a change the version of the main
                              spec it was written against. --rebase re-records requirements whose main spec changed.
+  sync <name> [--dry-run] [dir]
+                             Apply the delta specs of a change to the main specs, as the archive does: RENAMED,
+                             REMOVED, MODIFIED, ADDED. Stops on a conflict and writes nothing. --dry-run shows the plan
+  health [--since DATE] [dir]
+                             Print the Process health table, counted from the .espec.yaml files, since the previous
+                             archive-clean report or since DATE (YYYY-MM-DD)
+  ticket-diff <name> <file> [--record] [dir]
+                             Compare the ticket text saved in <file> with feature.md, ignoring what a ticket system
+                             changes in the layout; exits 1 when they differ. --record stores the hash of the text
+                             both hold in .espec.yaml, so a later run says which side changed
+  pr-check --base <ref> [--body-file <file>] [dir]
+                             Check a pull request against <ref>: main specs change only through an archive, an
+                             archive-clean or a baseline, and code travels with a change (lanes.untracked_changes)
   repos [--no-pull] [dir]    Clone the repositories listed under repos: (spec hub) and related_repos: in
                              espec/config.yaml into repos/, or fetch and fast-forward the clones already there
   version [dir]              Show the toolkit version a project was set up or last updated with
@@ -68,22 +81,61 @@ Usage: espec.ps1 <command> [arguments]
 
 [dir] defaults to the current directory. An espec/ folder marks an initialised project.
 '@
-}
+function Show-Usage { Write-Output $UsageText }
 
 function Fail([string]$Message) { [Console]::Error.WriteLine("error: $Message"); exit 1 }
-function Require-Template([string]$Command) {
-  $isToolkit = ((Split-Path -Leaf $TemplateDir) -eq 'template') -and (Test-Path -LiteralPath (Join-Path $TemplateDir 'espec/AGENTS.md') -PathType Leaf)
-  if (-not $isToolkit) { Fail "init and update run from the toolkit checkout: <toolkit>\bin\espec.ps1 $Command <dir>" }
+# The toolkit checkout: this script under template/, with VERSION and bin/espec next to that folder.
+# A project folder that is only named template is not one.
+function Test-Toolkit {
+  return (((Split-Path -Leaf $TemplateDir) -ceq 'template') -and
+    (Test-Path -LiteralPath (Join-Path $TemplateDir 'espec/AGENTS.md') -PathType Leaf) -and
+    (Test-Path -LiteralPath (Join-Path $ToolkitRoot 'VERSION') -PathType Leaf) -and
+    (Test-Path -LiteralPath (Join-Path $ToolkitRoot 'bin/espec') -PathType Leaf))
+}
+# True when two folders that exist are the same one. The paths are compared as text once both are
+# absolute, without case on Windows: links and Windows short names are not followed.
+function Test-SameFolder([string]$A, [string]$B) {
+  $x = (Resolve-Path -LiteralPath $A).Path.TrimEnd('\', '/')
+  $y = (Resolve-Path -LiteralPath $B).Path.TrimEnd('\', '/')
+  $how = [System.StringComparison]::Ordinal
+  if ([System.IO.Path]::DirectorySeparatorChar -eq [char]'\') { $how = [System.StringComparison]::OrdinalIgnoreCase }
+  return [string]::Equals($x, $y, $how)
+}
+# init and update copy from the toolkit, into a project that is not the toolkit.
+function Require-Template([string]$Command, [string]$Dir) {
+  if (-not (Test-Toolkit)) { Fail "init and update run from the toolkit checkout: <toolkit>\bin\espec.ps1 $Command <dir>" }
+  if ((Test-Path -LiteralPath $Dir -PathType Container) -and (Test-SameFolder $Dir $ToolkitRoot)) {
+    Fail "$Command needs the project folder, not the toolkit itself: <toolkit>\bin\espec.ps1 $Command <dir>"
+  }
 }
 function Require-Project([string]$Dir) {
   if (-not (Test-Path -LiteralPath (Join-Path $Dir 'espec') -PathType Container)) {
     Fail "$Dir is not a espec project (no espec/ folder). Run: espec.ps1 init $Dir"
   }
 }
+# The full path of a file or folder that may not exist yet, read as it is written: no wildcards.
+function Get-FullPath([string]$Path) { return $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path) }
+function New-Folder([string]$Path) { [System.IO.Directory]::CreateDirectory((Get-FullPath $Path)) | Out-Null }
 function Get-Lines([string]$File) {
   $raw = [System.IO.File]::ReadAllText((Resolve-Path -LiteralPath $File).Path)
   return @(($raw -replace "`r", '') -split "`n")
 }
+# The lines of a text as awk reads them: split at each newline, no empty last line after a final
+# newline, and one carriage return dropped from the end of each line.
+function Split-TextLines([string]$Text) {
+  if ($Text -eq '') { return @() }
+  $parts = $Text.Split([char]10)
+  $n = $parts.Length
+  if ($Text[$Text.Length - 1] -eq [char]10) { $n-- }
+  $out = New-Object 'System.Collections.Generic.List[string]'
+  for ($i = 0; $i -lt $n; $i++) {
+    $l = $parts[$i]
+    if ($l.Length -gt 0 -and $l[$l.Length - 1] -eq [char]13) { $l = $l.Substring(0, $l.Length - 1) }
+    $out.Add($l)
+  }
+  return $out.ToArray()
+}
+function Get-TextLines([string]$File) { return @(Split-TextLines ([System.IO.File]::ReadAllText((Resolve-Path -LiteralPath $File).Path))) }
 function Get-RelativePath([string]$Base, [string]$Path) {
   $b = $Base.TrimEnd('\', '/')
   if ($Path.Length -gt $b.Length -and $Path.StartsWith($b, [System.StringComparison]::OrdinalIgnoreCase)) {
@@ -92,10 +144,29 @@ function Get-RelativePath([string]$Base, [string]$Path) {
   return $Path.Replace('\', '/')
 }
 function Get-FirstOrDot([string[]]$Arguments) { if ($Arguments.Count -gt 0) { $Arguments[0] } else { '.' } }
+# Sorted by code unit, which is how bash sorts and lists under the C locale, so both CLIs name files
+# and changes in one order. Property names the text to sort objects by; without it the items are texts.
+function Sort-Ordinal([object[]]$Items, [string]$Property = '') {
+  $sorted = New-Object 'System.Collections.Generic.List[object]'
+  $keys = New-Object 'System.Collections.Generic.List[string]'
+  foreach ($item in $Items) {
+    if ($Property) { $key = [string]$item.$Property } else { $key = [string]$item }
+    $at = $keys.Count
+    while ($at -gt 0 -and [string]::CompareOrdinal($keys[$at - 1], $key) -gt 0) { $at-- }
+    $keys.Insert($at, $key); $sorted.Insert($at, $item)
+  }
+  return $sorted.ToArray()
+}
+# The spec.md files under a folder, sorted by their path written with forward slashes.
+function Get-SpecFiles([string]$Root) {
+  if (-not (Test-Path -LiteralPath $Root)) { return @() }
+  $paths = @(Get-ChildItem -LiteralPath $Root -Recurse -File -Filter 'spec.md' | ForEach-Object { $_.FullName.Replace('\', '/') })
+  return @(Sort-Ordinal $paths | ForEach-Object { Get-Item -LiteralPath $_ })
+}
 function Get-ChangeDirs([string]$Dir) {
   $root = Join-Path $Dir 'espec/changes'
   if (-not (Test-Path -LiteralPath $root)) { return @() }
-  return @(Get-ChildItem -LiteralPath $root -Directory | Where-Object { $_.Name -ne 'archive' } | Sort-Object Name)
+  return @(Sort-Ordinal @(Get-ChildItem -LiteralPath $root -Directory | Where-Object { $_.Name -cne 'archive' }) 'Name')
 }
 function Get-YamlValue([string]$File, [string]$Key) {
   if (-not (Test-Path -LiteralPath $File)) { return '' }
@@ -107,15 +178,16 @@ function Get-YamlValue([string]$File, [string]$Key) {
   return ''
 }
 
-# A scalar one level under a top-level section of config.yaml, without its trailing comment or quotes.
-# Empty when absent.
+# A scalar one level under a top-level section of config.yaml, without its trailing comment or the
+# one pair of quotes around it. Empty when absent.
 function Get-ConfigValue([string]$File, [string]$Section, [string]$Key) {
   if (-not (Test-Path -LiteralPath $File -PathType Leaf)) { return '' }
   $on = $false
   foreach ($l in @(Get-Lines $File)) {
     if ($l -cmatch '^[^ \t#]') { $on = $l.StartsWith($Section + ':', [System.StringComparison]::Ordinal); continue }
     if ($on -and $l -cmatch ('^[ \t]+' + [regex]::Escape($Key) + ':[ \t]*(.*)$')) {
-      return (($Matches[1] -replace '[ \t]+#.*$', '') -replace '"', '').Trim()
+      $v = ($Matches[1] -replace '[ \t]+#.*$', '').TrimEnd(' ', "`t")
+      return ($v -replace '^["'']|["'']$', '')
     }
   }
   return ''
@@ -176,23 +248,30 @@ function Get-UnknownColumns([string]$File) {
 # ---------------------------------------------------------------- init / update
 
 function Invoke-Init([string]$Dir) {
-  Require-Template 'init'
-  New-Item -ItemType Directory -Force -Path $Dir | Out-Null
+  Require-Template 'init' $Dir
+  $existing = Test-Path -LiteralPath (Join-Path $Dir 'espec') -PathType Container
+  New-Folder $Dir
   $base = (Resolve-Path -LiteralPath $TemplateDir).Path
   Write-Output "Initialising espec in $Dir"
-  foreach ($file in @(Get-ChildItem -LiteralPath $base -Recurse -File -Force | Sort-Object FullName)) {
-    $rel = Get-RelativePath $base $file.FullName
+  $rels = @(Get-ChildItem -LiteralPath $base -Recurse -File -Force | ForEach-Object { Get-RelativePath $base $_.FullName })
+  foreach ($rel in @(Sort-Ordinal $rels)) {
     $dest = Join-Path $Dir $rel
     if (Test-Path -LiteralPath $dest) {
       Write-Output "  skipped (exists)  $rel"
     } else {
-      New-Item -ItemType Directory -Force -Path (Split-Path -Parent $dest) | Out-Null
-      Copy-Item -LiteralPath $file.FullName -Destination $dest
+      New-Folder (Split-Path -Parent $dest)
+      Copy-Item -LiteralPath (Join-Path $base $rel) -Destination $dest
       Write-Output "  created           $rel"
     }
   }
-  Write-ToolkitRecord $Dir
+  Write-ToolkitRecord $Dir $true
   Write-AgentEntries $Dir
+  if ($existing) {
+    Write-Output ''
+    Write-Output "$Dir was already set up: init added what was missing and overwrote nothing."
+    Write-Output "To refresh the prompts, rules, templates and the CLI, run: $(Join-Path (Join-Path $ToolkitRoot 'bin') 'espec.ps1') update $Dir"
+    return
+  }
   Write-Output @"
 
 Next steps:
@@ -209,13 +288,16 @@ Next steps:
 }
 
 # Copy the toolkit licence and version into <Dir>/espec. The licence travels with every copy of the
-# toolkit's files; the version tells the team which prompts they are running.
-function Write-ToolkitRecord([string]$Dir) {
+# toolkit's files; the version tells the team which prompts they are running. With Keep (init), a
+# file that exists stays as it is: init refreshes no managed file, so the version an existing project
+# recorded is still the version of its prompts.
+function Write-ToolkitRecord([string]$Dir, [bool]$Keep = $false) {
   foreach ($pair in @(@('LICENSE.md', 'espec/LICENSE.md'), @('VERSION', 'espec/.toolkit-version'))) {
     $src = Join-Path $ToolkitRoot $pair[0]
     $dest = Join-Path $Dir $pair[1]
     if (-not (Test-Path -LiteralPath $dest)) { Copy-Item -LiteralPath $src -Destination $dest; Write-Output "  created    $($pair[1])" }
     elseif ((Get-FileHash -LiteralPath $src).Hash -eq (Get-FileHash -LiteralPath $dest).Hash) { Write-Output "  unchanged  $($pair[1])" }
+    elseif ($Keep) { Write-Output "  kept       $($pair[1]) (run espec update to refresh the managed files)" }
     else { Copy-Item -LiteralPath $src -Destination $dest -Force; Write-Output "  updated    $($pair[1])" }
   }
 }
@@ -242,10 +324,10 @@ function Write-AgentEntries([string]$Dir) {
       $what = 'updated '
       $new = $text.Substring(0, $start.Index) + $block + $text.Substring($start.Index + $end.Index + $end.Length)
     } elseif ($start.Success) {
-      Write-Output "  skipped    $f (it has <!-- espec:start but no <!-- espec:end: fix the markers)"; continue
+      Write-Output "  skipped    $f (it has <!-- espec:start but no <!-- espec:end after it: fix the markers)"; continue
     } else {
       $what = 'appended'
-      $sep = if ($text -eq '' -or $text.EndsWith("`n")) { "`n" } else { "`n`n" }
+      $sep = if ($text -eq '' -or $text.EndsWith("`n", [System.StringComparison]::Ordinal)) { "`n" } else { "`n`n" }
       $new = $text + $sep + $block
     }
     if ($new -ceq $text) { Write-Output "  unchanged  $f" }
@@ -262,13 +344,30 @@ function Get-ManagedFiles {
   $files += @(Get-ChildItem -LiteralPath (Join-Path $base '.github/instructions') -File -Filter 'espec.instructions.md')
   $files += @(Get-ChildItem -LiteralPath (Join-Path $base '.github/workflows') -File -Filter 'espec-*.yml')
   $files += @(Get-Item -LiteralPath (Join-Path $base 'espec/AGENTS.md'))
+  $rules = Join-Path $base 'espec/rules'
+  if (Test-Path -LiteralPath $rules -PathType Container) { $files += @(Get-ChildItem -LiteralPath $rules -File -Recurse -Force) }
   $files += @(Get-ChildItem -LiteralPath (Join-Path $base 'espec/templates') -File)
   $files += @(Get-ChildItem -LiteralPath (Join-Path $base 'espec/bin') -File)
-  return @($files | ForEach-Object { Get-RelativePath $base $_.FullName } | Sort-Object)
+  $rels = @($files | ForEach-Object { Get-RelativePath $base $_.FullName })
+  # A dot file is hidden on Linux and macOS, so it is named here and not listed.
+  $rels += 'espec/.gitattributes'
+  return @(Sort-Ordinal $rels)
+}
+
+# Files init copies once and the project then owns: update never writes them, and says when one
+# differs from the toolkit, so a team that wants the new text copies it again.
+function Get-OwnedFiles {
+  $base = (Resolve-Path -LiteralPath $TemplateDir).Path
+  $files = @()
+  foreach ($folder in '.github/ISSUE_TEMPLATE', '.github/PULL_REQUEST_TEMPLATE') {
+    $path = Join-Path $base $folder
+    if (Test-Path -LiteralPath $path -PathType Container) { $files += @(Get-ChildItem -LiteralPath $path -File -Recurse -Force) }
+  }
+  return @(Sort-Ordinal @($files | ForEach-Object { Get-RelativePath $base $_.FullName }))
 }
 
 function Invoke-Update([string]$Dir) {
-  Require-Template 'update'
+  Require-Template 'update' $Dir
   Require-Project $Dir
   $recorded = Join-Path $Dir 'espec/.toolkit-version'
   $from = if (Test-Path -LiteralPath $recorded) { 'v' + (Get-VersionText $recorded) } else { 'unknown' }
@@ -277,7 +376,7 @@ function Invoke-Update([string]$Dir) {
     $src = Join-Path $TemplateDir $rel
     $dest = Join-Path $Dir $rel
     if (-not (Test-Path -LiteralPath $dest)) {
-      New-Item -ItemType Directory -Force -Path (Split-Path -Parent $dest) | Out-Null
+      New-Folder (Split-Path -Parent $dest)
       Copy-Item -LiteralPath $src -Destination $dest
       Write-Output "  created    $rel"
     } elseif ((Get-FileHash -LiteralPath $src).Hash -eq (Get-FileHash -LiteralPath $dest).Hash) {
@@ -287,33 +386,41 @@ function Invoke-Update([string]$Dir) {
       Write-Output "  updated    $rel"
     }
   }
+  foreach ($rel in @(Get-OwnedFiles)) {
+    $src = Join-Path $TemplateDir $rel
+    $dest = Join-Path $Dir $rel
+    if ((Test-Path -LiteralPath $dest) -and (Get-FileHash -LiteralPath $src).Hash -ne (Get-FileHash -LiteralPath $dest).Hash) {
+      Write-Output "  differs    $rel (yours: update never writes it. For the new text, compare it with $src)"
+    }
+  }
   # A managed file the toolkit no longer ships stays in the project: say so, never delete it.
   foreach ($rel in @(Get-Orphans $Dir)) {
     Write-Output "  orphaned   $rel (not in the toolkit any more: delete it unless the project added it)"
   }
   Write-ToolkitRecord $Dir
   Write-AgentEntries $Dir
-  Write-Output 'Done. copilot-instructions.md, CODEOWNERS, project.md, config.yaml, specs/ and changes/ were not touched,'
+  Write-Output 'Done. copilot-instructions.md, the issue and pull request templates, CODEOWNERS, project.md, config.yaml,'
+  Write-Output 'specs/ and changes/ were not touched,'
   Write-Output 'nor anything outside the espec block in AGENTS.md, CLAUDE.md and GEMINI.md.'
 }
 
-# Files in Dir that match the managed patterns and that the toolkit does not ship.
+# Files in Dir that match the managed patterns and that the toolkit does not ship, folder by folder.
 function Get-Orphans([string]$Dir) {
   $base = (Resolve-Path -LiteralPath $Dir).Path
   $found = @()
-  foreach ($spec in @(@('.github/prompts', 'espec-*.prompt.md'), @('.claude/commands', 'espec-*.md'), @('.github/workflows', 'espec-*.yml'), @('espec/templates', '*'), @('espec/bin', '*'))) {
+  foreach ($spec in @(@('.github/prompts', 'espec-*.prompt.md'), @('.claude/commands', 'espec-*.md'), @('.github/workflows', 'espec-*.yml'), @('espec/rules', '*'), @('espec/templates', '*'), @('espec/bin', '*'))) {
     $folder = Join-Path $base $spec[0]
     if (-not (Test-Path -LiteralPath $folder -PathType Container)) { continue }
-    $found += @(Get-ChildItem -LiteralPath $folder -File -Filter $spec[1])
+    $found += @(Sort-Ordinal @(Get-ChildItem -LiteralPath $folder -File -Filter $spec[1]) 'Name')
   }
-  return @($found | ForEach-Object { Get-RelativePath $base $_.FullName } | Where-Object { -not (Test-Path -LiteralPath (Join-Path $TemplateDir $_) -PathType Leaf) } | Sort-Object)
+  return @($found | ForEach-Object { Get-RelativePath $base $_.FullName } | Where-Object { -not (Test-Path -LiteralPath (Join-Path $TemplateDir $_) -PathType Leaf) })
 }
 
 function Invoke-Version([string]$Dir) {
   $recorded = Join-Path $Dir 'espec/.toolkit-version'
   $toolkitVersion = Join-Path $ToolkitRoot 'VERSION'
   if (Test-Path -LiteralPath $recorded) { Write-Output "espec v$(Get-VersionText $recorded) ($Dir)" }
-  elseif ((Split-Path -Leaf $TemplateDir) -eq 'template' -and (Test-Path -LiteralPath $toolkitVersion)) {
+  elseif (Test-Toolkit) {
     Write-Output "espec v$(Get-VersionText $toolkitVersion) (toolkit at $ToolkitRoot)"
   } else {
     Write-Output "espec: version not recorded in $Dir. Run espec.ps1 update from the toolkit to record it."
@@ -326,13 +433,20 @@ function Invoke-New([string[]]$Arguments) {
   $name = ''; $dir = '.'; $ticket = $Ticket; $title = $Title; $kind = $Kind; $lane = ''; $declared = ''; $i = 0
   while ($i -lt $Arguments.Count) {
     $a = $Arguments[$i]
-    if ($a -eq '--ticket' -and ($i + 1) -lt $Arguments.Count) { $ticket = $Arguments[$i + 1]; $i += 2 }
-    elseif ($a -eq '--title' -and ($i + 1) -lt $Arguments.Count) { $title = $Arguments[$i + 1]; $i += 2 }
-    elseif ($a -eq '--kind' -and ($i + 1) -lt $Arguments.Count) { $kind = $Arguments[$i + 1]; $i += 2 }
+    if (@('--ticket', '--title', '--kind', '--lane', '--declared-by') -contains $a) {
+      if (($i + 1) -ge $Arguments.Count) { Fail "$a needs a value" }
+      $v = $Arguments[$i + 1]
+      switch ($a) {
+        '--ticket' { $ticket = $v }
+        '--title' { $title = $v }
+        '--kind' { $kind = $v }
+        '--lane' { $lane = $v }
+        '--declared-by' { $declared = $v }
+      }
+      $i += 2
+    }
     elseif ($a -like '--kind=*') { $kind = $a -replace '^--kind=', ''; $i++ }
-    elseif ($a -eq '--lane' -and ($i + 1) -lt $Arguments.Count) { $lane = $Arguments[$i + 1]; $i += 2 }
     elseif ($a -like '--lane=*') { $lane = $a -replace '^--lane=', ''; $i++ }
-    elseif ($a -eq '--declared-by' -and ($i + 1) -lt $Arguments.Count) { $declared = $Arguments[$i + 1]; $i += 2 }
     elseif ($a -like '--declared-by=*') { $declared = $a -replace '^--declared-by=', ''; $i++ }
     elseif ($a -like '--ticket=*') { $ticket = $a -replace '^--ticket=', ''; $i++ }
     elseif ($a -like '--title=*') { $title = $a -replace '^--title=', ''; $i++ }
@@ -355,15 +469,15 @@ function Invoke-New([string[]]$Arguments) {
   $change = Join-Path $dir "espec/changes/$name"
   if (Test-Path -LiteralPath $change) { Fail "$change already exists" }
 
-  $today = Get-Date -Format 'yyyy-MM-dd'
+  $today = (Get-Date).ToString('yyyy-MM-dd', [System.Globalization.CultureInfo]::InvariantCulture)
   # The urgent lane fixes first: the folder holds only .espec.yaml until the paper is written,
   # and the paper is due one week after the change was declared.
   $due = ''
   if ($lane -ceq 'urgent') {
     $due = (Get-Date).AddDays(7).ToString('yyyy-MM-dd', [System.Globalization.CultureInfo]::InvariantCulture)
-    New-Item -ItemType Directory -Force -Path $change | Out-Null
+    New-Folder $change
   } else {
-    New-Item -ItemType Directory -Force -Path (Join-Path $change 'specs') | Out-Null
+    New-Folder (Join-Path $change 'specs')
     foreach ($f in 'feature.md', 'tech-proposal.md', 'tasks.md') {
       Copy-Item -LiteralPath (Join-Path $tpl $f) -Destination (Join-Path $change $f)
     }
@@ -445,7 +559,7 @@ function Invoke-List([string]$Dir) {
   # Merged is not live: name the archived changes that are still rolling out, or were turned off.
   $first = $true
   if (Test-Path -LiteralPath $archiveDir) {
-    foreach ($a in @(Get-ChildItem -LiteralPath $archiveDir -Directory | Sort-Object Name)) {
+    foreach ($a in @(Sort-Ordinal @(Get-ChildItem -LiteralPath $archiveDir -Directory) 'Name')) {
       $ameta = Join-Path $a.FullName '.espec.yaml'
       $r = Get-YamlValue $ameta 'rollout'
       if (@('pending', 'partial', 'withdrawn') -cnotcontains $r) { continue }
@@ -467,13 +581,25 @@ function Invoke-Doctor([string]$Dir) {
     if (Test-Path -LiteralPath (Join-Path $Dir $f) -PathType Leaf) { Add-Pass $f }
     else { Add-Fail "$f is missing. Run espec update from the toolkit" }
   }
+  # The rules are espec/AGENTS.md and the topic files its index names.
+  $agents = Join-Path $Dir 'espec/AGENTS.md'
+  if (Test-Path -LiteralPath $agents -PathType Leaf) {
+    $text = [System.IO.File]::ReadAllText((Resolve-Path -LiteralPath $agents).Path)
+    $named = @(Sort-Ordinal @([regex]::Matches($text, 'rules/[a-z-]*\.md') | ForEach-Object { $_.Value } | Select-Object -Unique))
+    $gone = 0
+    foreach ($r in $named) {
+      if (-not (Test-Path -LiteralPath (Join-Path $Dir "espec/$r") -PathType Leaf)) { Add-Fail "espec/$r is missing. Run espec update from the toolkit"; $gone++ }
+    }
+    if ($named.Count -eq 0) { Add-Fail 'espec/AGENTS.md names no file under espec/rules/. Run espec update from the toolkit' }
+    elseif ($gone -eq 0) { Add-Pass 'espec/rules/ holds every file espec/AGENTS.md names' }
+  }
   $recorded = Join-Path $Dir 'espec/.toolkit-version'
   if (Test-Path -LiteralPath $recorded) { Add-Pass "toolkit version v$(Get-VersionText $recorded)" }
   else { Add-Warning 'espec/.toolkit-version is missing: run espec update from the toolkit to record the version' }
   $promptDir = Join-Path $Dir '.github/prompts'
   $prompts = @()
   if (Test-Path -LiteralPath $promptDir -PathType Container) {
-    $prompts = @(Get-ChildItem -LiteralPath $promptDir -File -Filter 'espec-*.prompt.md' | Sort-Object Name)
+    $prompts = @(Sort-Ordinal @(Get-ChildItem -LiteralPath $promptDir -File -Filter 'espec-*.prompt.md') 'Name')
   }
   foreach ($p in $prompts) {
     $cmdName = $p.Name -replace '\.prompt\.md$', ''
@@ -495,12 +621,7 @@ function Invoke-Doctor([string]$Dir) {
     if (($lines -join "`n") -cmatch 'your-company|your-org/your-repo|Describe the product in two sentences') {
       Add-Warning 'espec/config.yaml still holds template values: set the ticket system and the context'
     }
-    $sys = ''; $inTickets = $false
-    foreach ($l in $lines) {
-      if ($l -cmatch '^tickets:') { $inTickets = $true; continue }
-      if ($inTickets -and $l -cmatch '^[^ \t#]') { $inTickets = $false }
-      if ($inTickets -and $l -cmatch '^[ \t]+system:[ \t]*(.*)$') { $sys = ($Matches[1] -replace '[ \t]+#.*$', '').Trim(); break }
-    }
+    $sys = Get-ConfigValue $config 'tickets' 'system'
     if (@('jira', 'github', 'azure-devops') -ccontains $sys) { Add-Pass "tickets.system is $sys" }
     else { Add-Warning "tickets.system in espec/config.yaml is '$sys': use jira, github or azure-devops" }
     # Absent means enabled: every command moves the ticket unless the project says otherwise.
@@ -544,6 +665,32 @@ function Invoke-Doctor([string]$Dir) {
     }
     elseif ($removal -ceq 'disabled') { Add-Pass 'feature_flags.removal_ticket is disabled' }
     else { Add-Warning "feature_flags.removal_ticket in espec/config.yaml is '$removal': use enabled or disabled" }
+    # Absent means warn. CI reads it with espec pr-check.
+    $untracked = (Get-ConfigValue $config 'lanes' 'untracked_changes').ToLowerInvariant()
+    if ($untracked -eq '') { Add-Pass 'lanes.untracked_changes is warn' }
+    elseif (@('warn', 'require', 'off') -ccontains $untracked) { Add-Pass "lanes.untracked_changes is $untracked" }
+    else { Add-Warning "lanes.untracked_changes in espec/config.yaml is '$untracked': use warn, require or off" }
+    $report = Get-ConfigValue $config 'usage' 'report'
+    if ($report -eq '') { Add-Pass 'usage.report is always' }
+    elseif (@('always', 'when-available', 'none') -ccontains $report) { Add-Pass "usage.report is $report" }
+    else { Add-Warning "usage.report in espec/config.yaml is '$report': use always, when-available or none" }
+    # The tools the commands fetch from outside the repository, and whether a version is pinned.
+    $tool = Get-ConfigValue $config 'review' 'tool'
+    $pin = Get-ConfigValue $config 'review' 'version'
+    if ($tool -eq '' -or $tool -ceq 'diffcompass') {
+      if ($pin -ne '') { Add-Pass "review.tool is diffcompass, pinned to $pin" }
+      else { Add-Pass 'review.tool is diffcompass, the latest release (review.version pins one)' }
+    }
+    elseif ($tool -ceq 'none') { Add-Pass 'review.tool is none' }
+    else { Add-Warning "review.tool in espec/config.yaml is '$tool': use diffcompass or none" }
+    $tool = Get-ConfigValue $config 'security' 'tool'
+    $pin = Get-ConfigValue $config 'security' 'ref'
+    if ($tool -eq '' -or $tool -ceq 'mobile-security-assessment') {
+      if ($pin -ne '') { Add-Pass "security.tool is mobile-security-assessment, pinned to $pin" }
+      else { Add-Pass 'security.tool is mobile-security-assessment, its default branch (security.ref pins a tag or commit)' }
+    }
+    elseif ($tool -ceq 'none') { Add-Pass 'security.tool is none' }
+    else { Add-Warning "security.tool in espec/config.yaml is '$tool': use mobile-security-assessment or none" }
   }
   $owners = ''
   foreach ($candidate in 'CODEOWNERS', '.github/CODEOWNERS', 'docs/CODEOWNERS') {
@@ -664,7 +811,7 @@ function Test-Feature([string]$Change, [string]$Dir) {
   if (-not (Test-Path -LiteralPath $f)) { Add-Fail 'feature.md missing'; return }
   $lines = @(Get-Lines $f)
   $full = $false
-  Assert-Check ($lines[0].TrimEnd() -ceq $Marker) "feature.md: starts with the marker $Marker"
+  Assert-Check ($lines[0] -ceq $Marker) "feature.md: starts with the marker $Marker"
   # A bug carries steps to reproduce instead of use cases and edge cases.
   if ((Get-YamlValue (Join-Path $Change '.espec.yaml') 'kind') -ceq 'bug') {
     $headings = @('## Why', '## What', '## Steps to reproduce', '## Out of scope', '## Acceptance criteria'); $prefixes = @('AC')
@@ -686,13 +833,13 @@ function Test-Feature([string]$Change, [string]$Dir) {
     Assert-Check (@($lines | Where-Object { $_ -cmatch ('^### ' + $p + '-[0-9]') }).Count -gt 0) "feature.md: at least one ### $p-n"
   }
   $ac = @(Get-Section $lines '## Acceptance criteria') -join "`n"
-  $ids = @($lines | ForEach-Object { if ($_ -cmatch '^### ([UE]C-[0-9]+)') { $Matches[1] } } | Sort-Object -Unique)
+  $ids = @(Sort-Ordinal @($lines | ForEach-Object { if ($_ -cmatch '^### ([UE]C-[0-9]+)') { $Matches[1] } } | Select-Object -Unique))
   foreach ($id in $ids) {
     if ($ac -cnotmatch ('(^|[^A-Za-z0-9])' + $id + '([^0-9]|$)')) { Add-Warning "feature.md: $id is not referenced in the Acceptance criteria section" }
   }
   if (@($lines | Where-Object { $_ -cmatch '^## Forced technical notes' }).Count -gt 0) {
     $forced = @(Get-Section $lines '## Forced technical notes') -join "`n"
-    Assert-Check ($forced.Contains($WarnSign)) 'feature.md: Forced technical notes carry the warning marker'
+    Assert-Check ($forced.Contains($WarnSign)) "feature.md: Forced technical notes carry the $WarnSign$([char]0xFE0F) marker"
   }
   if ($full) { Test-FlagAndAnalytics $lines $Dir; Test-Metrics $lines }
   $left = @(Get-Placeholders $lines)
@@ -722,13 +869,16 @@ function Test-TechProposal([string]$Change) {
     if (@($lines | Where-Object { $_.TrimEnd() -ceq $h }).Count -eq 0) { $missing += $h }
   }
   if ($missing.Count -eq 0) { Add-Pass 'tech-proposal.md: all sections present' }
-  else { Add-Fail ('tech-proposal.md: missing section(s): ' + ($missing -join ', ')) }
+  else { Add-Fail ('tech-proposal.md: missing section(s):' + (-join ($missing | ForEach-Object { " '$_'" }))) }
   $st = Get-ProposalStatus $lines
   if ($st) { Add-Pass "tech-proposal.md: status line is '$st'" }
   else { Add-Fail 'tech-proposal.md: status line must be one of Draft, In review, Approved' }
   if (@('in-progress', 'implemented', 'archived') -ccontains $status) {
     if ($st -ceq 'Approved') { Add-Pass 'tech-proposal.md: Approved before implementation' }
     else { Add-Fail "tech-proposal.md: status line must be Approved once .espec.yaml status is $status" }
+  }
+  if ($st -ceq 'Approved' -and @($lines | Where-Object { $_ -cmatch '\*\*Status:\*\* *Approved by [^ ,.]' }).Count -eq 0) {
+    Add-Warning "tech-proposal.md: the Approved line names nobody: write '**Status:** Approved by <name>, YYYY-MM-DD'"
   }
   $feature = Join-Path $Change 'feature.md'
   if (Test-Path -LiteralPath $feature) {
@@ -752,44 +902,87 @@ function Test-TechProposal([string]$Change) {
   else { foreach ($p in $left) { Add-Fail "tech-proposal.md: placeholder: $p" } }
 }
 
-# Structural checks shared by delta specs (Mode delta) and main specs (Mode main).
-function Test-Spec([string]$File, [string]$Mode, [string]$Label) {
-  $lines = @(Get-Lines $File)
+# True when the line opens, closes or sits inside a fenced code block, where a line that looks like
+# a heading, a stamp or a placeholder is text. Called once per line, in order. Fence holds the state
+# between two lines: empty outside a fence (as a file starts), else the character that opened it.
+function Test-Fenced([string]$Line, [ref]$Fence) {
+  $mark = ''
+  if ($Line -cmatch '^[ \t]*```') { $mark = '`' } elseif ($Line -cmatch '^[ \t]*~~~') { $mark = '~' }
+  if ($Fence.Value -eq '') {
+    if ($mark -eq '') { return $false }
+    $Fence.Value = $mark
+    return $true
+  }
+  if ($mark -eq $Fence.Value) { $Fence.Value = '' }
+  return $true
+}
+
+# What a requirement lacks, said when the next heading or the end of the file closes it.
+function Get-RequirementGaps([string]$Name, [bool]$NeedScenario, [int]$Scenarios, [bool]$NeedReason, [bool]$Reason) {
+  $gaps = @()
+  if ($Name -ne '') {
+    if ($NeedScenario -and $Scenarios -eq 0) { $gaps += "requirement has no #### Scenario: $Name" }
+    if ($NeedReason -and -not $Reason) { $gaps += "REMOVED requirement has no **Reason:**: $Name" }
+  }
+  return $gaps
+}
+
+# Structural checks shared by delta specs (Mode delta) and main specs (Mode main): one problem per
+# item, in the order bin/espec prints them. Lines are the lines of the file without their line ending.
+function Get-SpecProblems([string[]]$Lines, [string]$Mode) {
   $allowed = @('## Purpose', '## ADDED Requirements', '## MODIFIED Requirements', '## REMOVED Requirements', '## RENAMED Requirements')
-  $problems = @(); $blocks = @(); $seen = @{}; $sec = ''; $cur = $null; $purpose = $false; $reqs = $false
-  for ($i = 0; $i -lt $lines.Count; $i++) {
-    $l = $lines[$i]
-    if ($l -cmatch '<[A-Za-z][A-Za-z0-9 -]*>' -and $l -cnotmatch '^\s*<!--') { $problems += "template placeholder left on line $($i + 1): $l" }
-    if ($Mode -eq 'main' -and $l.Contains('<!-- espec:base ')) { $problems += "delta base stamp left in a main spec on line $($i + 1) (archive drops it)" }
+  $operations = @('## ADDED Requirements', '## MODIFIED Requirements', '## REMOVED Requirements')
+  $noPair = "RENAMED section has no '- FROM:' and '- TO:' pair"
+  $problems = New-Object 'System.Collections.Generic.List[string]'
+  $seen = New-Object 'System.Collections.Generic.Dictionary[string,int]' ([System.StringComparer]::Ordinal)
+  $sec = ''; $cur = ''; $scenarios = 0; $reason = $false; $needScenario = $false; $needReason = $false
+  $purpose = $false; $reqs = $false; $pairs = 0; $fence = ''
+  for ($i = 0; $i -lt $Lines.Count; $i++) {
+    $l = $Lines[$i]
+    if (Test-Fenced $l ([ref]$fence)) { continue }
+    if ($l -cmatch '<[A-Za-z][A-Za-z0-9 -]*>' -and $l -cnotmatch '^[ \t]*<!--') { $problems.Add("template placeholder left on line $($i + 1): $l") }
+    if ($Mode -ceq 'main' -and $l.Contains('<!-- espec:base ')) { $problems.Add("delta base stamp left in a main spec on line $($i + 1) (archive drops it)") }
     if ($l -cmatch '^## ') {
-      $sec = $l.TrimEnd(); $cur = $null
-      if ($Mode -eq 'delta') { if ($allowed -cnotcontains $sec) { $problems += "heading not allowed in a delta spec: $sec" } }
+      foreach ($gap in @(Get-RequirementGaps $cur $needScenario $scenarios $needReason $reason)) { $problems.Add($gap) }
+      $cur = ''
+      # A RENAMED section that names no pair renames nothing.
+      if ($Mode -ceq 'delta' -and $sec -ceq '## RENAMED Requirements' -and $pairs -eq 0) { $problems.Add($noPair) }
+      $pairs = 0
+      $sec = $l.TrimEnd(' ', "`t")
+      if ($Mode -ceq 'delta') { if ($allowed -cnotcontains $sec) { $problems.Add("heading not allowed in a delta spec: $sec") } }
       elseif ($sec -ceq '## Purpose') { $purpose = $true }
       elseif ($sec -ceq '## Requirements') { $reqs = $true }
-      else { $problems += "heading not allowed in a main spec: $sec" }
-    } elseif ($l -cmatch '^### Requirement:(.*)$') {
-      $name = $Matches[1].Trim()
-      if ($seen.ContainsKey($name)) { $problems += "duplicate requirement name: $name" }
-      $seen[$name] = $true
-      $cur = [pscustomobject]@{ Name = $name; Section = $sec; Scenarios = 0; Reason = $false }
-      $blocks += $cur
-    } elseif ($l -cmatch '^### Scenario:' -or $l -cmatch '^##### Scenario:') {
-      $problems += "scenarios need exactly four #: $l"
-    } elseif ($l -cmatch '^### ') {
-      $cur = $null
-    } elseif ($l -cmatch '^#### Scenario:') {
-      if ($null -ne $cur) { $cur.Scenarios++ }
-    } elseif ($l.Contains('**Reason:**')) {
-      if ($null -ne $cur) { $cur.Reason = $true }
+      else { $problems.Add("heading not allowed in a main spec: $sec") }
+      continue
     }
+    if ($l -cmatch '^### Requirement:') {
+      foreach ($gap in @(Get-RequirementGaps $cur $needScenario $scenarios $needReason $reason)) { $problems.Add($gap) }
+      $name = ($l -creplace '^### Requirement:[ \t]*', '').TrimEnd(' ', "`t")
+      if ($seen.ContainsKey($name)) { $problems.Add("duplicate requirement name: $name") }
+      if ($Mode -ceq 'delta' -and $operations -cnotcontains $sec) { $problems.Add("requirement under no ADDED, MODIFIED or REMOVED section: $name") }
+      $seen[$name] = 1; $cur = $name; $scenarios = 0; $reason = $false
+      $needScenario = ($Mode -ceq 'main') -or ($sec -ceq '## ADDED Requirements') -or ($sec -ceq '## MODIFIED Requirements')
+      $needReason = ($sec -ceq '## REMOVED Requirements')
+      continue
+    }
+    if ($l -cmatch '^### Scenario:' -or $l -cmatch '^##### Scenario:') { $problems.Add("scenarios need exactly four #: $l"); continue }
+    if ($l -cmatch '^### ') {
+      foreach ($gap in @(Get-RequirementGaps $cur $needScenario $scenarios $needReason $reason)) { $problems.Add($gap) }
+      $cur = ''
+      continue
+    }
+    if ($l -cmatch '^#### Scenario:') { $scenarios++; continue }
+    if ($l.Contains('**Reason:**')) { $reason = $true }
+    if ($sec -ceq '## RENAMED Requirements' -and $l -cmatch '^[-*+] TO:') { $pairs++ }
   }
-  foreach ($b in $blocks) {
-    $needScenario = ($Mode -eq 'main') -or ($b.Section -ceq '## ADDED Requirements') -or ($b.Section -ceq '## MODIFIED Requirements')
-    if ($needScenario -and $b.Scenarios -eq 0) { $problems += "requirement has no #### Scenario: $($b.Name)" }
-    if ($b.Section -ceq '## REMOVED Requirements' -and -not $b.Reason) { $problems += "REMOVED requirement has no **Reason:**: $($b.Name)" }
-  }
-  if ($Mode -eq 'main' -and -not $purpose) { $problems += 'missing ## Purpose' }
-  if ($Mode -eq 'main' -and -not $reqs) { $problems += 'missing ## Requirements' }
+  foreach ($gap in @(Get-RequirementGaps $cur $needScenario $scenarios $needReason $reason)) { $problems.Add($gap) }
+  if ($Mode -ceq 'delta' -and $sec -ceq '## RENAMED Requirements' -and $pairs -eq 0) { $problems.Add($noPair) }
+  if ($Mode -ceq 'main' -and -not $purpose) { $problems.Add('missing ## Purpose') }
+  if ($Mode -ceq 'main' -and -not $reqs) { $problems.Add('missing ## Requirements') }
+  return $problems.ToArray()
+}
+function Test-Spec([string]$File, [string]$Mode, [string]$Label) {
+  $problems = @(Get-SpecProblems @(Get-TextLines $File) $Mode)
   if ($problems.Count -eq 0) { Add-Pass "${Label}: structure ok" } else { foreach ($p in $problems) { Add-Fail "${Label}: $p" } }
 }
 
@@ -805,6 +998,17 @@ function Test-Tasks([string]$Change) {
   }
   if ($badLines.Count -eq 0) { Add-Pass 'tasks.md: every checkbox is well formed' }
   else { foreach ($b in $badLines) { Add-Fail "tasks.md: use '- [ ] 1.2 ...' or '- [x] 1.2 ...': $b" } }
+  # A checked QA line says who verified it, when and where.
+  $unnamed = @()
+  foreach ($l in $lines) {
+    if ($l -cmatch '^[ \t]*- \[[xX]\] (Q\.[0-9]+)([ \t]|$)') {
+      $id = $Matches[1]
+      if ($l.ToLowerInvariant() -cnotmatch 'verified by [^ \t]') { $unnamed += $id }
+    }
+  }
+  if ($unnamed.Count -gt 0) {
+    Add-Warning "tasks.md: $($unnamed -join ', ') checked without saying who verified it: end the line with (verified by <name>, YYYY-MM-DD, <environment>)"
+  }
 }
 
 function Test-Meta([string]$Change) {
@@ -884,10 +1088,10 @@ function Test-PullRequest([string]$Change) {
     $text = Get-Content -LiteralPath $f -Raw
     $missing = @()
     foreach ($h in @('## Summary', '## Proposal versus implementation', '## Behaviour delivered', '## Deviations and deferred work', '## How to review', '## Verification', '## Security validation', '## Rollout', '## Release note')) {
-      if ($text -notmatch ('(?m)^' + [regex]::Escape($h))) { $missing += $h }
+      if ($text -cnotmatch ('(?m)^' + [regex]::Escape($h))) { $missing += $h }
     }
     if ($missing.Count -eq 0) { Add-Pass 'pull-request.md: all sections present' }
-    else { Add-Fail ('pull-request.md: missing section(s): ' + ($missing -join ', ')) }
+    else { Add-Fail ('pull-request.md: missing section(s):' + (-join ($missing | ForEach-Object { " '$_'" }))) }
   } elseif (@('implemented', 'archived') -ccontains $status) {
     if ((Get-ChangeLane $Change) -ceq 'urgent') {
       Write-Output "  - no pull-request.md (urgent lane: the proposal's Context names the merged fix)"
@@ -910,13 +1114,19 @@ $StampPattern = '^[ \t]*<!-- espec:base ([0-9a-f]+) -->$'
 # The requirement block, heading included, normalised: no trailing blanks, no stamp lines, no trailing
 # empty lines, joined with newlines. Empty when the requirement is absent.
 function Get-ReqBlock([string]$File, [string]$Name) {
-  if (-not (Test-Path -LiteralPath $File)) { return '' }
-  $buf = New-Object System.Collections.Generic.List[string]; $on = $false
-  foreach ($raw in @(Get-Lines $File)) {
+  if (-not (Test-Path -LiteralPath $File -PathType Leaf)) { return '' }
+  return (Get-ReqBlockFromLines @(Get-TextLines $File) $Name)
+}
+# The name is compared as it is written: a backslash or a pipe in it is a character like any other.
+# Inside a code fence no line is a heading or a stamp.
+function Get-ReqBlockFromLines([string[]]$Lines, [string]$Name) {
+  $buf = New-Object System.Collections.Generic.List[string]; $on = $false; $fence = ''
+  foreach ($raw in $Lines) {
     $l = $raw.TrimEnd(' ', "`t")
-    if ($l -cmatch '^(# |## |### )' -and $on) { break }
-    if ($l -cmatch '^### Requirement:(.*)$' -and $Matches[1].Trim(' ', "`t") -ceq $Name) { $on = $true }
-    if ($on -and $l -cnotmatch $StampPattern) { $buf.Add($l) }
+    $code = Test-Fenced $l ([ref]$fence)
+    if (-not $code -and $on -and $l -cmatch '^(# |## |### )') { break }
+    if (-not $code -and $l -cmatch '^### Requirement:' -and [string]::Equals(($l -creplace '^### Requirement:[ \t]*', ''), $Name)) { $on = $true }
+    if ($on -and ($code -or $l -cnotmatch $StampPattern)) { $buf.Add($l) }
   }
   while ($buf.Count -gt 0 -and $buf[$buf.Count - 1] -eq '') { $buf.RemoveAt($buf.Count - 1) }
   return ($buf.ToArray() -join "`n")
@@ -932,9 +1142,10 @@ function Get-BlockHash([string]$Block) {
 # One entry per ADDED, MODIFIED or REMOVED requirement of a delta (Section, Name, Stamp), and one per
 # rename (Section RENAMED, Name is FROM, Stamp is TO).
 function Get-DeltaEntries([string]$File) {
-  $out = @(); $sec = ''; $cur = ''; $stamp = ''; $from = ''
-  foreach ($raw in @(Get-Lines $File)) {
+  $out = @(); $sec = ''; $cur = ''; $stamp = ''; $from = ''; $fence = ''
+  foreach ($raw in @(Get-TextLines $File)) {
     $l = $raw.TrimEnd(' ', "`t")
+    if (Test-Fenced $l ([ref]$fence)) { continue }
     if ($l -cmatch '^(## |### )') {
       if ($cur -and @('ADDED', 'MODIFIED', 'REMOVED') -ccontains $sec) { $out += [pscustomobject]@{ Section = $sec; Name = $cur; Stamp = $stamp } }
       $cur = ''
@@ -943,9 +1154,14 @@ function Get-DeltaEntries([string]$File) {
       continue
     }
     if ($cur -and $l -cmatch $StampPattern) { $stamp = $Matches[1] }
-    if ($sec -ceq 'RENAMED' -and $l -cmatch '^- FROM:[ \t]*`?### Requirement:[ \t]*(.*?)[ \t]*`?$') { $from = $Matches[1] }
-    elseif ($sec -ceq 'RENAMED' -and $l -cmatch '^- TO:[ \t]*`?### Requirement:[ \t]*(.*?)[ \t]*`?$') {
-      if ($from) { $out += [pscustomobject]@{ Section = 'RENAMED'; Name = $from; Stamp = $Matches[1] } }
+    # A line that does not follow the form is kept whole, so the name it gives is found nowhere.
+    # The list marker is a dash, a star or a plus.
+    if ($sec -ceq 'RENAMED' -and $l -cmatch '^[-*+] FROM:') {
+      $from = ($l -creplace '^[-*+] FROM:[ \t]*`?### Requirement:[ \t]*', '') -creplace '[ \t]*`$', ''
+    }
+    elseif ($sec -ceq 'RENAMED' -and $l -cmatch '^[-*+] TO:') {
+      $to = ($l -creplace '^[-*+] TO:[ \t]*`?### Requirement:[ \t]*', '') -creplace '[ \t]*`$', ''
+      if ($from) { $out += [pscustomobject]@{ Section = 'RENAMED'; Name = $from; Stamp = $to } }
       $from = ''
     }
   }
@@ -958,9 +1174,21 @@ function Get-DeltaEntries([string]$File) {
 function Get-BaseTarget([string]$Main, [string]$Name, [object[]]$Entries) {
   if (Get-ReqBlock $Main $Name) { return $Name }
   foreach ($e in $Entries) {
-    if ($e.Section -ceq 'RENAMED' -and $e.Stamp -ceq $Name -and (Get-ReqBlock $Main $e.Name)) { return $e.Name }
+    if ($e.Section -ceq 'RENAMED' -and [string]::Equals($e.Stamp, $Name)) {
+      # The first rename to the name decides, as in bin/espec.
+      if (Get-ReqBlock $Main $e.Name) { return $e.Name }
+      return ''
+    }
   }
   return ''
+}
+# The delta renames the name to something else, so an ADDED requirement of that name is new:
+# RENAMED applies first.
+function Test-RenamedAway([object[]]$Entries, [string]$Name) {
+  foreach ($e in $Entries) {
+    if ($e.Section -ceq 'RENAMED' -and [string]::Equals($e.Name, $Name)) { return $true }
+  }
+  return $false
 }
 
 # The capability path of a delta spec file: <change>/specs/billing/tax/spec.md gives billing/tax.
@@ -977,12 +1205,15 @@ function Test-DeltaBase([string]$Change, [string]$Spec, [string]$Dir, [string]$L
   $cap = Get-Capability $Change $Spec
   $main = Join-Path $Dir "espec/specs/$cap/spec.md"
   $entries = @(Get-DeltaEntries $Spec)
-  if ($entries.Count -eq 0) { return }
+  if ($entries.Count -eq 0) {
+    Add-Fail "${Label}: no ADDED, MODIFIED, REMOVED or RENAMED requirement to apply. Check the section headings and the '- FROM:' and '- TO:' lines"
+    return
+  }
   $changeName = Split-Path -Leaf $Change
   $before = $script:Fails
   foreach ($e in $entries) {
     $name = $e.Name
-    if (-not (Test-Path -LiteralPath $main) -and $e.Section -cne 'ADDED') {
+    if (-not (Test-Path -LiteralPath $main -PathType Leaf) -and $e.Section -cne 'ADDED') {
       Add-Fail "${Label}: $($e.Section) '$name' but espec/specs/$cap/spec.md does not exist (conflict)"; continue
     }
     switch -CaseSensitive ($e.Section) {
@@ -991,7 +1222,9 @@ function Test-DeltaBase([string]$Change, [string]$Spec, [string]$Dir, [string]$L
       }
       'ADDED' {
         $mblock = Get-ReqBlock $main $name
-        if ($mblock -and $mblock -cne (Get-ReqBlock $Spec $name)) { Add-Fail "${Label}: ADDED '$name' already exists in the main spec with different content (conflict)" }
+        if ($mblock -and -not [string]::Equals($mblock, (Get-ReqBlock $Spec $name)) -and -not (Test-RenamedAway $entries $name)) {
+          Add-Fail "${Label}: ADDED '$name' already exists in the main spec with different content (conflict)"
+        }
       }
       default {
         $target = Get-BaseTarget $main $name $entries
@@ -1002,7 +1235,7 @@ function Test-DeltaBase([string]$Change, [string]$Spec, [string]$Dir, [string]$L
         }
         $mblock = Get-ReqBlock $main $target
         # Already applied: the main spec holds exactly the delta's text.
-        if ($e.Section -ceq 'MODIFIED' -and $target -ceq $name -and $mblock -ceq (Get-ReqBlock $Spec $name)) { continue }
+        if ($e.Section -ceq 'MODIFIED' -and [string]::Equals($target, $name) -and [string]::Equals($mblock, (Get-ReqBlock $Spec $name))) { continue }
         $h = Get-BlockHash $mblock
         if (-not $e.Stamp) { Add-Fail "${Label}: $($e.Section) '$name' has no base stamp. Run: espec/bin/espec.ps1 stamp $changeName" }
         elseif ($e.Stamp -cne $h) { Add-Fail "${Label}: $($e.Section) '$name' changed in the main spec since the delta was written (base $($e.Stamp), now $h). Merge the new text into the delta, then run: espec/bin/espec.ps1 stamp $changeName --rebase" }
@@ -1026,14 +1259,13 @@ function Invoke-Stamp([string[]]$Arguments) {
   if (-not (Test-Path -LiteralPath $change -PathType Container)) { Fail "change not found: $change" }
   $base = (Resolve-Path -LiteralPath $change).Path
   $specDir = Join-Path $change 'specs'
-  $specs = @()
-  if (Test-Path -LiteralPath $specDir) { $specs = @(Get-ChildItem -LiteralPath $specDir -Recurse -File -Filter 'spec.md' | Sort-Object FullName) }
+  $specs = @(Get-SpecFiles $specDir)
   foreach ($s in $specs) {
     $label = Get-RelativePath $base $s.FullName
     $cap = Get-Capability $change $s.FullName
     $main = Join-Path $dir "espec/specs/$cap/spec.md"
     $entries = @(Get-DeltaEntries $s.FullName)
-    $map = @{}
+    $map = New-Object 'System.Collections.Generic.Dictionary[string,string]' ([System.StringComparer]::Ordinal)
     foreach ($e in $entries) {
       if (@('MODIFIED', 'REMOVED') -cnotcontains $e.Section) { continue }
       $n = $e.Name
@@ -1051,20 +1283,32 @@ function Invoke-Stamp([string[]]$Arguments) {
       $map[$n] = $h
     }
     if ($map.Count -eq 0) { continue }
-    # Write each stamp right under its heading and drop any older stamp in the same block.
-    $out = New-Object System.Collections.Generic.List[string]; $sec = ''; $inBlock = $false
-    foreach ($line in @(Get-Lines $s.FullName)) {
-      $t = $line.TrimEnd(' ', "`t")
-      if ($t -cmatch '^## (.*)$') { $sec = $Matches[1] -creplace ' Requirements$', ''; $inBlock = $false }
-      if ($t -cmatch '^### ') { $inBlock = $false }
-      if ($inBlock -and $t -cmatch $StampPattern) { continue }
-      $out.Add($line)
-      if ($t -cmatch '^### Requirement:(.*)$' -and @('MODIFIED', 'REMOVED') -ccontains $sec) {
-        $n = $Matches[1].Trim(' ', "`t")
-        if ($map.ContainsKey($n)) { $out.Add("<!-- espec:base $($map[$n]) -->"); $inBlock = $true }
+    # Write each stamp right under its heading and drop any older stamp in the same block. Every
+    # other line stays as it is, its line ending too, and the file ends with a newline. Inside a
+    # code fence no line is a heading or a stamp. A byte order mark the file starts with is kept.
+    $text = [System.IO.File]::ReadAllText($s.FullName)
+    $head = [System.IO.File]::ReadAllBytes($s.FullName)
+    $mark = ($head.Length -ge 3 -and $head[0] -eq 0xEF -and $head[1] -eq 0xBB -and $head[2] -eq 0xBF)
+    $parts = $text.Split([char]10)
+    $count = $parts.Length
+    if ($text.Length -eq 0 -or $text[$text.Length - 1] -eq [char]10) { $count-- }
+    $out = New-Object System.Text.StringBuilder; $sec = ''; $inBlock = $false; $fence = ''
+    for ($k = 0; $k -lt $count; $k++) {
+      $line = $parts[$k]
+      $t = $line
+      if ($t.Length -gt 0 -and $t[$t.Length - 1] -eq [char]13) { $t = $t.Substring(0, $t.Length - 1) }
+      $t = $t.TrimEnd(' ', "`t")
+      $code = Test-Fenced $t ([ref]$fence)
+      if (-not $code -and $t -cmatch '^## (.*)$') { $sec = $Matches[1] -creplace ' Requirements$', ''; $inBlock = $false }
+      if (-not $code -and $t -cmatch '^### ') { $inBlock = $false }
+      if (-not $code -and $inBlock -and $t -cmatch $StampPattern) { continue }
+      [void]$out.Append($line).Append("`n")
+      if (-not $code -and $t -cmatch '^### Requirement:' -and @('MODIFIED', 'REMOVED') -ccontains $sec) {
+        $n = $t -creplace '^### Requirement:[ \t]*', ''
+        if ($map.ContainsKey($n)) { [void]$out.Append("<!-- espec:base $($map[$n]) -->`n"); $inBlock = $true }
       }
     }
-    [System.IO.File]::WriteAllText($s.FullName, ($out.ToArray() -join "`n"))
+    [System.IO.File]::WriteAllText($s.FullName, $out.ToString(), (New-Object System.Text.UTF8Encoding $mark))
   }
   if ($refused) { exit 1 }
 }
@@ -1085,13 +1329,16 @@ function Test-Change([string]$Change, [string]$Dir) {
   Test-TechProposal $Change
   $base = (Resolve-Path -LiteralPath $Change).Path
   $specDir = Join-Path $Change 'specs'
-  $specs = @()
-  if (Test-Path -LiteralPath $specDir) { $specs = @(Get-ChildItem -LiteralPath $specDir -Recurse -File -Filter 'spec.md' | Sort-Object FullName) }
+  $specs = @(Get-SpecFiles $specDir)
   if ($specs.Count -eq 0 -and (Get-YamlValue (Join-Path $Change '.espec.yaml') 'skip_specs') -ne 'true') {
     Write-Output '  - no delta specs yet (expected after the tech proposal)'
   }
   foreach ($s in $specs) { Test-Spec $s.FullName 'delta' (Get-RelativePath $base $s.FullName) }
-  if ((Get-YamlValue (Join-Path $Change '.espec.yaml') 'status') -cne 'cancelled') {
+  $synced = Get-YamlValue (Join-Path $Change '.espec.yaml') 'synced'
+  if ($synced) {
+    # espec sync applied the deltas: a removed requirement is expected to be gone from the main spec.
+    if ($specs.Count -gt 0) { Write-Output "  - the deltas were applied to the main specs on $synced (espec sync): not compared again" }
+  } elseif ((Get-YamlValue (Join-Path $Change '.espec.yaml') 'status') -cne 'cancelled') {
     foreach ($s in $specs) { Test-DeltaBase $Change $s.FullName $Dir (Get-RelativePath $base $s.FullName) }
   }
   Test-Tasks $Change
@@ -1102,9 +1349,7 @@ function Test-MainSpecs([string]$Dir) {
   $specs = @()
   if (Test-Path -LiteralPath $root) {
     $base = (Resolve-Path -LiteralPath $root).Path
-    $specs = @(Get-ChildItem -LiteralPath $base -Recurse -File -Filter 'spec.md' |
-      Where-Object { (Get-RelativePath $base $_.FullName).Split('/').Count -ge 2 } |
-      Sort-Object FullName)
+    $specs = @(Get-SpecFiles $base | Where-Object { (Get-RelativePath $base $_.FullName).Split('/').Count -ge 2 })
   }
   if ($specs.Count -eq 0) { Write-Output 'Main specs: none yet'; return }
   Write-Output 'Main specs:'
@@ -1134,7 +1379,7 @@ function Invoke-Validate([string[]]$Arguments) {
 
 # ---------------------------------------------------------------- success metrics
 
-# The Success metrics section of a feature.md, as AGENTS.md "Measuring success" defines it. Read-Metrics
+# The Success metrics section of a feature.md, as espec/rules/feature-definition.md "Measuring success" defines it. Read-Metrics
 # returns it as an object; Get-MetricsProblems names what an automation could not read, one problem a
 # line; Get-MetricsJson prints it as JSON. Same rules and messages as bin/espec.
 $MiddleDot = [string][char]0x00B7
@@ -1147,7 +1392,7 @@ function Get-TrimmedField([string]$Text) { return $Text.Trim([char[]]@(' ', "`t"
 
 function Read-Metrics([string[]]$Lines) {
   $m = [pscustomobject]@{ Objective = ''; Kpi = ''; HasGuardrailsNone = $false; GuardrailsNone = ''; Blocks = @() }
-  $otext = ''; $cont = ''; $on = $false; $inComment = $false; $block = $null; $lastKey = ''
+  $otext = ''; $cont = ''; $on = $false; $inComment = $false; $block = $null
   foreach ($l in $Lines) {
     if ($l -cmatch '^## ') { $on = ($l.TrimEnd() -ceq '## Success metrics'); continue }
     if (-not $on) { continue }
@@ -1156,7 +1401,8 @@ function Read-Metrics([string[]]$Lines) {
     if ($l -cmatch '^[ \t]*$') { $cont = ''; continue }
     if ($l -cmatch '^### ') {
       $cont = ''; $h = $l.Substring(4).TrimEnd()
-      $block = [pscustomobject]@{ Id = $h; Name = ''; Kind = '?'; Fields = [ordered]@{} }
+      # Fields keeps every line of the block in order, a key written twice included: the first one is read.
+      $block = [pscustomobject]@{ Id = $h; Name = ''; Kind = '?'; Fields = (New-Object 'System.Collections.Generic.List[object]') }
       if ($h -cmatch '^([SG]M-[0-9]+):[ \t]*(.*)$') { $block.Id = $Matches[1]; $block.Name = $Matches[2]; $block.Kind = $h.Substring(0, 2) }
       elseif ($h -ceq 'ROI') { $block.Kind = 'ROI' }
       elseif ($h -ceq 'Experiment') { $block.Kind = 'EX' }
@@ -1168,13 +1414,13 @@ function Read-Metrics([string[]]$Lines) {
       $m.GuardrailsNone = Get-TrimmedField $l.Substring(15); $m.HasGuardrailsNone = $true; $cont = 'g'; continue
     }
     if ($null -ne $block -and $l -cmatch '^[ \t]*- \*\*([^*]+):\*\*(.*)$') {
-      $lastKey = $Matches[1]
-      if (-not $block.Fields.Contains($lastKey)) { $block.Fields[$lastKey] = Get-TrimmedField $Matches[2] }
+      $fieldKey = $Matches[1]; $fieldValue = Get-TrimmedField $Matches[2]
+      $block.Fields.Add([pscustomobject]@{ Key = $fieldKey; Value = $fieldValue })
       $cont = 'kv'; continue
     }
     if ($l -cmatch '^[ \t]*- ') { $cont = ''; continue }
     # A wrapped line continues the field above it.
-    if ($cont -ceq 'kv') { $block.Fields[$lastKey] = $block.Fields[$lastKey] + ' ' + (Get-TrimmedField $l) }
+    if ($cont -ceq 'kv') { $field = $block.Fields[$block.Fields.Count - 1]; $field.Value = $field.Value + ' ' + (Get-TrimmedField $l) }
     elseif ($cont -ceq 'obj') { $otext = $otext + ' ' + (Get-TrimmedField $l) }
     elseif ($cont -ceq 'g') { $m.GuardrailsNone = $m.GuardrailsNone + ' ' + (Get-TrimmedField $l) }
   }
@@ -1187,7 +1433,10 @@ function Read-Metrics([string[]]$Lines) {
   return $m
 }
 
-function Get-MetricsField($Block, [string]$Key) { if ($Block.Fields.Contains($Key)) { return [string]$Block.Fields[$Key] }; return '' }
+function Get-MetricsField($Block, [string]$Key) {
+  foreach ($f in $Block.Fields) { if ($f.Key -ceq $Key) { return [string]$f.Value } }
+  return ''
+}
 function Get-MissingFields($Block, [string[]]$Keys, [string]$Label) {
   return @($Keys | Where-Object { -not (Get-MetricsField $Block $_) } | ForEach-Object { "${Label}: no **$($_):** line" })
 }
@@ -1249,7 +1498,7 @@ function ConvertTo-JsonText([string]$Text) { return '"' + $Text.Replace('\', '\\
 function Get-JsonKey([string]$Key) { return ($Key.ToLowerInvariant() -replace '[^a-z0-9]+', '_').Trim('_') }
 function ConvertTo-JsonBlock($Block, [string]$Pre) {
   $parts = @(); if ($Pre) { $parts += $Pre }
-  foreach ($k in $Block.Fields.Keys) { $parts += (ConvertTo-JsonText (Get-JsonKey $k)) + ': ' + (ConvertTo-JsonText ([string]$Block.Fields[$k])) }
+  foreach ($f in $Block.Fields) { $parts += (ConvertTo-JsonText (Get-JsonKey $f.Key)) + ': ' + (ConvertTo-JsonText ([string]$f.Value)) }
   return '{' + ($parts -join ', ') + '}'
 }
 function Get-MetricsJson($M, $Head) {
@@ -1276,9 +1525,9 @@ function Get-MetricsJson($M, $Head) {
 # automation reads. Free text, written before that format, is a warning; a broken format is a failure.
 function Test-Metrics([string[]]$Lines) {
   if (@($Lines | Where-Object { $_.TrimEnd() -ceq '## Success metrics' }).Count -eq 0) {
-    Add-Warning "feature.md: no '## Success metrics': nothing says how anyone will know it worked (AGENTS.md, Measuring success)"
+    Add-Warning "feature.md: no '## Success metrics': nothing says how anyone will know it worked (espec/rules/feature-definition.md, Measuring success)"
   } elseif (-not (Test-HasMetricIds $Lines)) {
-    Add-Warning "feature.md: '## Success metrics' has no '### SM-n' entries: an automation cannot read it after release (AGENTS.md, Measuring success)"
+    Add-Warning "feature.md: '## Success metrics' has no '### SM-n' entries: an automation cannot read it after release (espec/rules/feature-definition.md, Measuring success)"
   } else {
     $p = @(Get-MetricsProblems (Read-Metrics $Lines) (Get-FlagRequired $Lines))
     if ($p.Count -eq 0) { Add-Pass 'feature.md: Success metrics can be read by an automation' }
@@ -1289,12 +1538,14 @@ function Test-Metrics([string[]]$Lines) {
 # The folder of an active or archived change, empty when there is none.
 function Find-Change([string]$Dir, [string]$Name) {
   $active = Join-Path $Dir "espec/changes/$Name"
-  if ($Name -ne 'archive' -and (Test-Path -LiteralPath $active -PathType Container)) { return $active }
+  if ($Name -cne 'archive' -and (Test-Path -LiteralPath $active -PathType Container)) { return $active }
   $archive = Join-Path $Dir 'espec/changes/archive'
   if (Test-Path -LiteralPath (Join-Path $archive $Name) -PathType Container) { return (Join-Path $archive $Name) }
   if (Test-Path -LiteralPath $archive -PathType Container) {
-    $hit = @(Get-ChildItem -LiteralPath $archive -Directory | Where-Object { $_.Name.EndsWith('-' + $Name, [System.StringComparison]::Ordinal) } | Sort-Object Name | Select-Object -First 1)
-    if ($hit.Count) { return $hit[0].FullName }
+    # The folder is the date and the name, YYYY-MM-DD-<name>: the end of another name is not a match.
+    $pattern = '^[0-9]{4}-[0-9]{2}-[0-9]{2}-' + [regex]::Escape($Name) + '$'
+    $hit = @(Sort-Ordinal @(Get-ChildItem -LiteralPath $archive -Directory | Where-Object { $_.Name -cmatch $pattern }) 'Name')
+    if ($hit.Count -gt 0) { return (Join-Path $archive $hit[0].Name) }
   }
   return ''
 }
@@ -1313,8 +1564,7 @@ function Invoke-Metrics([string[]]$Arguments) {
   foreach ($pair in @(@('ticket', 'ticket'), @('title', 'title'), @('status', 'status'), @('released', 'released'),
       @('metrics_review_due', 'metrics_review_due'), @('metrics_reviewed', 'metrics_reviewed'), @('metrics_outcome', 'metrics_outcome'))) {
     $v = Get-YamlValue $meta $pair[0]
-    if ($v.Length -ge 2 -and $v.StartsWith('"') -and $v.EndsWith('"')) { $v = $v.Substring(1, $v.Length - 2) }
-    $head[$pair[1]] = $v
+    $head[$pair[1]] = ($v -creplace '^"', '') -creplace '"$', ''
   }
   $flag = Get-FlagRequired $lines
   $head['feature_flag_required'] = $flag
@@ -1358,10 +1608,23 @@ function Get-ConfigRepos([string]$File, [string]$Key = 'repos') {
 
 # Runs git and returns its exit status and output. Windows PowerShell 5.1 turns native stderr into
 # errors under ErrorActionPreference Stop, so the preference is relaxed for the call.
+# Git writes file names as UTF-8: where the console reads another encoding (Windows), it is set to
+# UTF-8 for the call, so a name that is not ASCII is read as it is.
 function Invoke-Git([string[]]$GitArgs) {
   $global:LASTEXITCODE = 0
   $saved = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
-  try { $out = & git @GitArgs 2>$null } finally { $ErrorActionPreference = $saved }
+  $encoding = $null
+  try {
+    if ([Console]::OutputEncoding.CodePage -ne 65001) {
+      $encoding = [Console]::OutputEncoding
+      [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
+    }
+  } catch { $encoding = $null }
+  try { $out = & git @GitArgs 2>$null }
+  finally {
+    $ErrorActionPreference = $saved
+    if ($null -ne $encoding) { try { [Console]::OutputEncoding = $encoding } catch { $encoding = $null } }
+  }
   return [pscustomobject]@{ Ok = ($LASTEXITCODE -eq 0); Out = (@($out) -join "`n").Trim() }
 }
 
@@ -1381,7 +1644,7 @@ function Invoke-Repos([string[]]$Arguments) {
   }
   $seen = @{}
   if (-not (Get-Command git -ErrorAction SilentlyContinue)) { Fail 'git is not installed' }
-  New-Item -ItemType Directory -Force -Path (Join-Path $dir 'repos') | Out-Null
+  New-Folder (Join-Path $dir 'repos')
   Write-Output "Code repositories in $(Join-Path $dir 'repos')"
   foreach ($r in $entries) {
     $name = $r.Name
@@ -1420,6 +1683,837 @@ function Invoke-Repos([string[]]$Arguments) {
   if ($failed) { exit 1 }
 }
 
+# ---------------------------------------------------------------- .espec.yaml writing
+
+# Set a top-level scalar, in the line that holds it or in a new last line. Every other line stays
+# as it is, and the file ends with one newline.
+function Set-YamlValue([string]$File, [string]$Key, [string]$Value) {
+  $path = (Resolve-Path -LiteralPath $File).Path
+  $text = [System.IO.File]::ReadAllText($path)
+  $lines = New-Object 'System.Collections.Generic.List[string]'
+  if ($text.Length -gt 0) {
+    $parts = $text.Split([char]10)
+    $n = $parts.Length
+    if ($text[$text.Length - 1] -eq [char]10) { $n-- }
+    for ($i = 0; $i -lt $n; $i++) { $lines.Add($parts[$i]) }
+  }
+  $done = $false
+  for ($i = 0; $i -lt $lines.Count; $i++) {
+    if (-not $done -and $lines[$i].StartsWith($Key + ':', [System.StringComparison]::Ordinal)) { $lines[$i] = "${Key}: $Value"; $done = $true }
+  }
+  if (-not $done) { $lines.Add("${Key}: $Value") }
+  [System.IO.File]::WriteAllText($path, (($lines.ToArray() -join "`n") + "`n"), (New-Object System.Text.UTF8Encoding $false))
+}
+
+# ---------------------------------------------------------------- sync (archive: apply the deltas)
+
+function Get-ReqName([string]$Line) { return ($Line -creplace '^### Requirement:[ \t]*', '').TrimEnd(' ', "`t") }
+function Test-Blank([string]$Line) { return ($Line -cnotmatch '[^ \t]') }
+# A part of a spec with its lines as they are: a segment of the main spec (Type raw or req) or a
+# requirement of the delta (Type is its section). Last counts the lines up to the last one that is
+# not blank: what follows it is the blank space before the next part.
+function New-SyncPart([string]$Type, [string]$Line, [string]$Name) {
+  $part = [pscustomobject]@{ Type = $Type; Name = $Name; Del = $false; Repl = $null; Last = 0; Lines = (New-Object 'System.Collections.Generic.List[string]') }
+  Add-SyncLine $part $Line
+  return $part
+}
+function Add-SyncLine($Part, [string]$Line) {
+  $Part.Lines.Add($Line)
+  if (-not (Test-Blank $Line)) { $Part.Last = $Part.Lines.Count }
+}
+# The text of a part without the blanks at the end of its lines: how two requirements are compared.
+function Get-SyncText($Part) {
+  $lines = New-Object 'System.Collections.Generic.List[string]'
+  for ($k = 0; $k -lt $Part.Last; $k++) { $lines.Add($Part.Lines[$k].TrimEnd(' ', "`t")) }
+  return ($lines.ToArray() -join "`n")
+}
+# The index of the requirement of that name that is still in the main spec, -1 when there is none.
+function Find-SyncSegment($Segments, [string]$Name) {
+  for ($i = 0; $i -lt $Segments.Count; $i++) {
+    $s = $Segments[$i]
+    if ($s.Type -ceq 'req' -and -not $s.Del -and [string]::Equals($s.Name, $Name)) { return $i }
+  }
+  return -1
+}
+function Format-SyncLine([string]$What, [string]$Text) { return ('    {0,-9} {1}' -f $What, $Text) }
+# The merged spec is written line by line. Blank lines are held back until a line follows them, so
+# that none trails what was removed.
+function Write-SyncHeld($Writer) {
+  foreach ($held in $Writer.Held) { [void]$Writer.Text.Append($held).Append($Writer.Eol) }
+  $Writer.Held.Clear()
+}
+function Write-SyncLine($Writer, [string]$Line) {
+  if (Test-Blank $Line) { $Writer.Held.Add($Line); return }
+  Write-SyncHeld $Writer
+  [void]$Writer.Text.Append($Line).Append($Writer.Eol)
+  $Writer.Printed = $true
+}
+function Add-SyncGap($Writer) { if ($Writer.Printed -and $Writer.Held.Count -eq 0) { $Writer.Held.Add('') } }
+function Write-SyncPart($Writer, $Part) { for ($k = 0; $k -lt $Part.Last; $k++) { Write-SyncLine $Writer ($Part.Lines[$k]) } }
+# The line ending a text is written with: CRLF when more than half of its lines end with it.
+function Get-LineEnding([string]$Text) {
+  if ($Text.Length -eq 0) { return "`n" }
+  $parts = $Text.Split([char]10)
+  $n = $parts.Length
+  if ($Text[$Text.Length - 1] -eq [char]10) { $n-- }
+  $crlf = 0
+  for ($i = 0; $i -lt $n; $i++) {
+    $l = $parts[$i]
+    if ($l.Length -gt 0 -and $l[$l.Length - 1] -eq [char]13) { $crlf++ }
+  }
+  if (($crlf * 2) -gt $n) { return "`r`n" }
+  return "`n"
+}
+
+# One delta applied to one main spec, as "Archive rules" in espec/rules/archive.md says: RENAMED,
+# REMOVED, MODIFIED, ADDED, requirements matched by exact heading text. Delta and Main are the lines
+# of the two files without their line endings, Main empty when the capability is new, and Eol is the
+# line ending the merged spec is written with. Inside a code fence no line is a heading, a stamp or
+# a FROM or TO line. Every line the delta does not touch goes out as it came in. Returns the merged
+# spec as Text (empty on a conflict), one Report line per requirement and the number of Conflicts.
+# The merged spec is the one bin/espec writes, byte for byte.
+function Get-SyncPlan([string[]]$Delta, [string[]]$Main, [bool]$HasMain, [string]$Cap, [string]$Eol) {
+  $sec = ''; $cur = $null; $inComment = $false; $from = ''; $fence = ''
+  $purpose = New-Object 'System.Collections.Generic.List[string]'
+  $reqs = New-Object 'System.Collections.Generic.List[object]'
+  $renames = New-Object 'System.Collections.Generic.List[object]'
+  foreach ($l in $Delta) {
+    $code = Test-Fenced $l ([ref]$fence)
+    if (-not $code -and $l -cmatch '^## ') {
+      $sec = ($l.TrimEnd(' ', "`t") -creplace '^## ', '') -creplace ' Requirements$', ''
+      $cur = $null; $inComment = $false; continue
+    }
+    if ($sec -ceq 'Purpose') {
+      if ($inComment) { if ($l.Contains('-->')) { $inComment = $false }; continue }
+      if (-not $code -and $l -cmatch '^[ \t]*<!--') { if (-not $l.Contains('-->')) { $inComment = $true }; continue }
+      $purpose.Add($l); continue
+    }
+    if (-not $code -and $l -cmatch '^### Requirement:' -and @('ADDED', 'MODIFIED', 'REMOVED') -ccontains $sec) {
+      $cur = New-SyncPart $sec ($l.TrimEnd(' ', "`t")) (Get-ReqName $l)
+      $reqs.Add($cur); continue
+    }
+    if (-not $code -and ($l -cmatch '^### ' -or $l -cmatch '^# ')) { $cur = $null; continue }
+    if ($sec -ceq 'RENAMED') {
+      if ($code) { continue }
+      if ($l -cmatch '^[-*+] FROM:') {
+        $from = (($l -creplace '^[-*+] FROM:[ \t]*`?### Requirement:[ \t]*', '') -creplace '[ \t]*`[ \t]*$', '').TrimEnd(' ', "`t")
+      }
+      if ($l -cmatch '^[-*+] TO:') {
+        $to = (($l -creplace '^[-*+] TO:[ \t]*`?### Requirement:[ \t]*', '') -creplace '[ \t]*`[ \t]*$', '').TrimEnd(' ', "`t")
+        if ($from.Length -gt 0) { $renames.Add([pscustomobject]@{ From = $from; To = $to }) }
+        $from = ''
+      }
+      continue
+    }
+    if ($null -ne $cur) {
+      if (-not $code -and $l -cmatch '^[ \t]*<!-- espec:base [0-9a-f]+ -->[ \t]*$') { continue }
+      Add-SyncLine $cur $l
+    }
+  }
+  $segs = New-Object 'System.Collections.Generic.List[object]'
+  if ($HasMain) {
+    $fence = ''
+    foreach ($l in $Main) {
+      $code = Test-Fenced $l ([ref]$fence)
+      $last = $null
+      if ($segs.Count -gt 0) { $last = $segs[$segs.Count - 1] }
+      if (-not $code -and $l -cmatch '^### Requirement:') { $segs.Add((New-SyncPart 'req' $l (Get-ReqName $l))); continue }
+      if (-not $code -and ($l -cmatch '^### ' -or $l -cmatch '^## ' -or $l -cmatch '^# ') -and $null -ne $last -and $last.Type -ceq 'req') {
+        $segs.Add((New-SyncPart 'raw' $l '')); continue
+      }
+      if ($null -eq $last) { $segs.Add((New-SyncPart 'raw' $l '')); continue }
+      Add-SyncLine $last $l
+    }
+  }
+  $report = New-Object 'System.Collections.Generic.List[string]'
+  $conflicts = 0
+  if (-not $HasMain) {
+    # A new capability: the title comes from its folder, the purpose from the delta.
+    $first = 0
+    while ($first -lt $purpose.Count -and (Test-Blank ($purpose[$first]))) { $first++ }
+    $lastLine = $purpose.Count - 1
+    while ($lastLine -ge $first -and (Test-Blank ($purpose[$lastLine]))) { $lastLine-- }
+    $words = @($Cap.Split([char]'-') | ForEach-Object { if ($_ -cmatch '^[a-z]') { $_.Substring(0, 1).ToUpperInvariant() + $_.Substring(1) } else { $_ } })
+    $title = $words -join ' '
+    $top = New-SyncPart 'raw' ('# ' + $title + ' Specification') ''
+    Add-SyncLine $top ''; Add-SyncLine $top '## Purpose'; Add-SyncLine $top ''
+    if ($lastLine -lt $first) {
+      Add-SyncLine $top 'TBD'
+      $report.Add((Format-SyncLine 'warning' 'the delta has no ## Purpose: the new spec says TBD'))
+    }
+    for ($i = $first; $i -le $lastLine; $i++) { Add-SyncLine $top ($purpose[$i]) }
+    Add-SyncLine $top ''; Add-SyncLine $top '## Requirements'
+    $segs.Clear()
+    $segs.Add($top)
+  }
+  # New requirements go after the last one the main spec holds today.
+  $lastReq = -1
+  for ($i = 0; $i -lt $segs.Count; $i++) { if ($segs[$i].Type -ceq 'req') { $lastReq = $i } }
+  if ($lastReq -lt 0) { $lastReq = $segs.Count - 1 }
+  foreach ($r in $renames) {
+    $i = Find-SyncSegment $segs $r.From
+    if ($i -ge 0) {
+      $s = $segs[$i]; $s.Name = $r.To
+      $s.Lines[0] = '### Requirement: ' + $r.To
+      $report.Add((Format-SyncLine 'renamed' ($r.From + ' -> ' + $r.To)))
+    }
+    elseif ((Find-SyncSegment $segs $r.To) -ge 0) { $report.Add((Format-SyncLine 'unchanged' ($r.To + ' (already renamed)'))) }
+    else { $report.Add((Format-SyncLine 'conflict' ("RENAMED FROM '" + $r.From + "' is not in the main spec"))); $conflicts++ }
+  }
+  foreach ($d in $reqs) {
+    if ($d.Type -cne 'REMOVED') { continue }
+    $i = Find-SyncSegment $segs $d.Name
+    if ($i -ge 0) { $segs[$i].Del = $true; $report.Add((Format-SyncLine 'removed' $d.Name)) }
+    else { $report.Add((Format-SyncLine 'conflict' ("REMOVED '" + $d.Name + "' is not in the main spec"))); $conflicts++ }
+  }
+  foreach ($d in $reqs) {
+    if ($d.Type -cne 'MODIFIED') { continue }
+    $i = Find-SyncSegment $segs $d.Name
+    if ($i -lt 0) { $report.Add((Format-SyncLine 'conflict' ("MODIFIED '" + $d.Name + "' is not in the main spec"))); $conflicts++; continue }
+    $s = $segs[$i]
+    if ([string]::Equals((Get-SyncText $s), (Get-SyncText $d))) { $report.Add((Format-SyncLine 'unchanged' $d.Name)) }
+    else { $s.Repl = $d; $report.Add((Format-SyncLine 'modified' $d.Name)) }
+  }
+  $added = New-Object 'System.Collections.Generic.List[object]'
+  foreach ($d in $reqs) {
+    if ($d.Type -cne 'ADDED') { continue }
+    $i = Find-SyncSegment $segs $d.Name
+    if ($i -lt 0) { $added.Add($d); $report.Add((Format-SyncLine 'added' $d.Name)); continue }
+    $s = $segs[$i]
+    if ([string]::Equals((Get-SyncText $s), (Get-SyncText $d))) { $report.Add((Format-SyncLine 'unchanged' ($d.Name + ' (already there)'))) }
+    else { $report.Add((Format-SyncLine 'conflict' ("ADDED '" + $d.Name + "' already exists in the main spec with different content"))); $conflicts++ }
+  }
+  $left = $added.Count
+  foreach ($s in $segs) { if ($s.Type -ceq 'req' -and -not $s.Del) { $left++ } }
+  if ($left -eq 0) { $report.Add((Format-SyncLine 'warning' 'no requirement is left: delete the folder of the capability when it is gone')) }
+  $text = ''
+  if ($conflicts -eq 0) {
+    # A blank line is put only where something was added, or where what stood there was removed.
+    $writer = [pscustomobject]@{ Text = (New-Object System.Text.StringBuilder); Held = (New-Object 'System.Collections.Generic.List[string]'); Printed = $false; Eol = $Eol }
+    $need = $false
+    for ($i = 0; $i -lt $segs.Count; $i++) {
+      $s = $segs[$i]
+      if ($s.Del) { $need = $true }
+      else {
+        if ($need) { Add-SyncGap $writer }
+        $need = $false
+        if ($null -ne $s.Repl) { Write-SyncPart $writer $s.Repl } else { Write-SyncPart $writer $s }
+      }
+      if ($i -eq $lastReq) {
+        foreach ($a in $added) { Add-SyncGap $writer; Write-SyncPart $writer $a; $need = $true }
+      }
+      if (-not $s.Del) { for ($k = $s.Last; $k -lt $s.Lines.Count; $k++) { Write-SyncLine $writer ($s.Lines[$k]) } }
+    }
+    if (-not $need) { Write-SyncHeld $writer }
+    $text = $writer.Text.ToString()
+  }
+  return [pscustomobject]@{ Text = $text; Report = $report.ToArray(); Conflicts = $conflicts }
+}
+
+function Invoke-Sync([string[]]$Arguments) {
+  $name = ''; $dir = '.'; $dry = $false
+  foreach ($a in $Arguments) {
+    if ($a -eq '--dry-run') { $dry = $true }
+    elseif ($a -like '-*') { Fail "unknown option: $a" }
+    elseif (-not $name) { $name = $a }
+    else { $dir = $a }
+  }
+  if (-not $name) { Fail 'usage: espec.ps1 sync <change-name> [--dry-run] [dir]' }
+  Require-Project $dir
+  $change = Join-Path $dir "espec/changes/$name"
+  if (-not (Test-Path -LiteralPath $change -PathType Container)) { Fail "change not found: $change" }
+  $meta = Join-Path $change '.espec.yaml'
+  if (-not (Test-Path -LiteralPath $meta -PathType Leaf)) { Fail "$name has no .espec.yaml, where sync records that it ran: nothing written" }
+  if ((Get-YamlValue $meta 'status') -ceq 'cancelled') { Fail "$name is cancelled: its deltas are never applied" }
+  $synced = Get-YamlValue $meta 'synced'
+  if ($synced) { Write-Output "$name was already synced on ${synced}: nothing to do."; return }
+  $base = (Resolve-Path -LiteralPath $change).Path
+  $specDir = Join-Path $change 'specs'
+  $specs = @(Get-SpecFiles $specDir)
+  if ($specs.Count -eq 0) { Write-Output "$name has no delta specs: nothing to sync."; return }
+  Write-Output "Sync: $name"
+  # The conflicts espec validate reports stop the sync before anything is planned.
+  foreach ($s in $specs) {
+    $label = Get-RelativePath $base $s.FullName
+    Test-Spec $s.FullName 'delta' $label
+    Test-DeltaBase $change $s.FullName $dir $label
+  }
+  $stop = 'Conflicts: nothing written. Fix them (espec/rules/archive.md, Archive rules), then run sync again.'
+  if ($script:Fails -gt 0) { Write-Output ''; Write-Output $stop; exit 1 }
+  # Plan every main spec in memory, check each one, and only then write.
+  $plans = @(); $said = @()
+  foreach ($s in $specs) {
+    $cap = Get-Capability $change $s.FullName
+    $label = "espec/specs/$cap/spec.md"
+    $main = Join-Path $dir $label
+    $hasMain = Test-Path -LiteralPath $main -PathType Leaf
+    if ($hasMain) { Write-Output "  $label" } else { Write-Output "  $label (new capability)" }
+    # A main spec saved with CRLF keeps it, for the lines the delta brings too, and one that starts
+    # with a byte order mark keeps that.
+    $mainLines = @(); $eol = "`n"; $mark = $false
+    if ($hasMain) {
+      $mainPath = (Resolve-Path -LiteralPath $main).Path
+      $mainText = [System.IO.File]::ReadAllText($mainPath)
+      $mainLines = @(Split-TextLines $mainText)
+      $eol = Get-LineEnding $mainText
+      $head = [System.IO.File]::ReadAllBytes($mainPath)
+      $mark = ($head.Length -ge 3 -and $head[0] -eq 0xEF -and $head[1] -eq 0xBB -and $head[2] -eq 0xBF)
+    }
+    $plan = Get-SyncPlan @(Get-TextLines $s.FullName) $mainLines $hasMain $cap $eol
+    if ($plan.Conflicts -gt 0) { $script:Fails++ }
+    foreach ($line in $plan.Report) { Write-Output $line; $said += $line }
+    $plans += [pscustomobject]@{ Cap = $cap; Text = $plan.Text; Mark = $mark }
+    if ($script:Fails -gt 0) { continue }
+    $merged = @(Split-TextLines $plan.Text)
+    foreach ($p in @(Get-SpecProblems $merged 'main')) { Add-Fail "$label after the sync: $p" }
+    # The result against the plan: what was added or modified is there as written, what was removed is gone.
+    foreach ($e in @(Get-DeltaEntries $s.FullName)) {
+      if ($e.Section -ceq 'REMOVED') {
+        if (Get-ReqBlockFromLines $merged $e.Name) { Add-Fail "$label after the sync: '$($e.Name)' is still there" }
+      } elseif ($e.Section -ceq 'RENAMED') {
+        if (-not (Get-ReqBlockFromLines $merged $e.Stamp)) { Add-Fail "$label after the sync: '$($e.Stamp)' is missing" }
+      } elseif (-not [string]::Equals((Get-ReqBlockFromLines $merged $e.Name), (Get-ReqBlock $s.FullName $e.Name))) {
+        Add-Fail "$label after the sync: '$($e.Name)' is not the text of the delta"
+      }
+    }
+  }
+  if ($script:Fails -gt 0) { Write-Output ''; Write-Output $stop; exit 1 }
+  $count = @{ added = 0; modified = 0; removed = 0; renamed = 0 }
+  foreach ($line in $said) {
+    $what = ($line.Trim() -split '[ \t]+')[0]
+    if ($count.ContainsKey($what)) { $count[$what] = $count[$what] + 1 }
+  }
+  Write-Output ''
+  Write-Output "$($specs.Count) spec(s): $($count['added']) added, $($count['modified']) modified, $($count['removed']) removed, $($count['renamed']) renamed."
+  if ($dry) { Write-Output 'Dry run: nothing written.'; return }
+  foreach ($p in $plans) {
+    $folder = Join-Path $dir "espec/specs/$($p.Cap)"
+    New-Folder $folder
+    [System.IO.File]::WriteAllText((Join-Path (Resolve-Path -LiteralPath $folder).Path 'spec.md'), $p.Text, (New-Object System.Text.UTF8Encoding $p.Mark))
+  }
+  Set-YamlValue $meta 'synced' ((Get-Date).ToString('yyyy-MM-dd', [System.Globalization.CultureInfo]::InvariantCulture))
+  Write-Output 'Written, and recorded as synced in .espec.yaml. Read the diff of espec/specs/ before you archive.'
+}
+
+# ---------------------------------------------------------------- health (process health counts)
+
+function Test-IsoDate([string]$Text) { return ($Text -cmatch '^[0-9]{4}-[0-9]{2}-[0-9]{2}$') }
+# The whole number a text starts with, 0 when it starts with none.
+function ConvertTo-Number([string]$Text) {
+  if ($Text -cmatch '^[ \t]*([+-]?[0-9]+)') { return [int]$Matches[1] }
+  return 0
+}
+function Get-TextPart([string]$Text, [int]$Start, [int]$Length) {
+  if ($Start -ge $Text.Length) { return '' }
+  return $Text.Substring($Start, [Math]::Min($Length, $Text.Length - $Start))
+}
+# A number without what follows its decimal point.
+function Get-Whole([double]$Number) { return [int][Math]::Truncate($Number) }
+# A day number for a YYYY-MM-DD date: two dates are subtracted to count the days between them.
+function Get-DayNumber([string]$Date) {
+  $y = ConvertTo-Number (Get-TextPart $Date 0 4)
+  $m = ConvertTo-Number (Get-TextPart $Date 5 2)
+  $d = ConvertTo-Number (Get-TextPart $Date 8 2)
+  $a = Get-Whole ((14 - $m) / 12)
+  $yy = $y + 4800 - $a
+  $mm = $m + 12 * $a - 3
+  return $d + (Get-Whole ((153 * $mm + 2) / 5)) + 365 * $yy + (Get-Whole ($yy / 4)) - (Get-Whole ($yy / 100)) + (Get-Whole ($yy / 400))
+}
+function Test-InWindow([string]$Date, [string]$Since) { return ($Since.Length -eq 0 -or [string]::CompareOrdinal($Date, $Since) -ge 0) }
+# The middle of a list of day counts, "-" when it is empty.
+function Get-Median($Values) {
+  $v = [int[]]@($Values)
+  $n = $v.Length
+  if ($n -eq 0) { return '-' }
+  [Array]::Sort($v)
+  if ($n % 2 -eq 1) { return [string]$v[($n - 1) / 2] }
+  $sum = $v[$n / 2 - 1] + $v[$n / 2]
+  if ($sum % 2 -eq 0) { return [string]($sum / 2) }
+  return ($sum / 2).ToString('0.0', [System.Globalization.CultureInfo]::InvariantCulture)
+}
+# A value of a .espec.yaml line without its trailing comment, the blanks around it or the quotes around it.
+function Get-CleanValue([string]$Value) {
+  $v = ($Value -replace '[ \t]+#.*$', '').TrimStart(' ', "`t").TrimEnd(' ', "`t", "`r")
+  return ($v -replace '^["'']|["'']$', '')
+}
+# The top-level keys of one .espec.yaml, the last value when a key is written twice. Nothing when
+# the file has no line.
+function Read-HealthFields([string]$File) {
+  $lines = @(Get-TextLines $File)
+  if ($lines.Count -eq 0) { return $null }
+  $fields = New-Object 'System.Collections.Generic.Dictionary[string,string]' ([System.StringComparer]::Ordinal)
+  foreach ($l in $lines) {
+    if ($l -cmatch '^([A-Za-z_]+):(.*)$') { $k = $Matches[1]; $v = Get-CleanValue $Matches[2]; $fields[$k] = $v }
+  }
+  return $fields
+}
+function Get-HealthField($Fields, [string]$Key) {
+  if ($Fields.ContainsKey($Key)) { return [string]$Fields[$Key] }
+  return ''
+}
+
+# The Process health table of "Measuring the process" in espec/rules/archive-clean.md, counted from
+# the .espec.yaml files, archived and active. The last commit that touched the folder of an active
+# change says when it last moved. Same table and same numbers as bin/espec.
+function Invoke-Health([string[]]$Arguments) {
+  $dir = '.'; $since = ''; $why = ''; $i = 0
+  while ($i -lt $Arguments.Count) {
+    $a = $Arguments[$i]
+    if ($a -eq '--since') {
+      if (($i + 1) -ge $Arguments.Count) { Fail '--since needs a date' }
+      $since = $Arguments[$i + 1]; $i += 2
+    }
+    elseif ($a -like '--since=*') { $since = $a -replace '^--since=', ''; $i++ }
+    elseif ($a -like '-*') { Fail "unknown option: $a" }
+    else { $dir = $a; $i++ }
+  }
+  Require-Project $dir
+  $today = (Get-Date).ToString('yyyy-MM-dd', [System.Globalization.CultureInfo]::InvariantCulture)
+  $archiveDir = Join-Path $dir 'espec/changes/archive'
+  $archived = @()
+  if (Test-Path -LiteralPath $archiveDir -PathType Container) { $archived = @(Sort-Ordinal @(Get-ChildItem -LiteralPath $archiveDir -Directory) 'Name') }
+  $active = @(Get-ChangeDirs $dir)
+  if ($since) {
+    if ($since -cnotmatch '^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$') { Fail "--since takes a date as YYYY-MM-DD: $since" }
+  } else {
+    # Since the previous archive-clean report: the latest one dated before today.
+    foreach ($d in $archived) {
+      if ($d.Name -cnotmatch '^[0-9]{4}-[0-9]{2}-[0-9]{2}-archive-clean') { continue }
+      $date = $d.Name.Substring(0, 10)
+      if ([string]::CompareOrdinal($date, $today) -lt 0 -and ($since.Length -eq 0 -or [string]::CompareOrdinal($date, $since) -gt 0)) { $since = $date }
+    }
+    if ($since) { $why = ' (the previous archive-clean report)' }
+  }
+  $moved = New-Object 'System.Collections.Generic.Dictionary[string,string]' ([System.StringComparer]::Ordinal)
+  if ((Get-Command git -ErrorAction SilentlyContinue) -and (Invoke-Git @('-C', $dir, 'rev-parse', '--is-inside-work-tree')).Ok) {
+    foreach ($c in $active) {
+      $last = (Invoke-Git @('-C', $dir, 'log', '-1', '--date=short', '--format=%cd', '--', "espec/changes/$($c.Name)")).Out
+      if ($last) { $moved[$c.Name] = $last }
+    }
+  }
+  if ($since) { Write-Output "Process health: $dir, since $since$why" } else { Write-Output "Process health: $dir, since the first change" }
+  Write-Output ''
+  $records = @()
+  foreach ($d in $archived) {
+    $file = Join-Path $d.FullName '.espec.yaml'
+    if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { continue }
+    $fields = Read-HealthFields $file
+    if ($null -ne $fields) { $records += [pscustomobject]@{ Name = $d.Name; Archived = $true; Fields = $fields } }
+  }
+  foreach ($d in $active) {
+    $file = Join-Path $d.FullName '.espec.yaml'
+    if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { continue }
+    $fields = Read-HealthFields $file
+    if ($null -ne $fields) { $records += [pscustomobject]@{ Name = $d.Name; Archived = $false; Fields = $fields } }
+  }
+  $archivedCount = 0; $features = 0; $bugs = 0; $standard = 0; $small = 0; $urgent = 0; $late = 0
+  $noAcceptance = 0; $openTasks = 0; $noSync = 0; $overdue = 0; $notLive = 0; $oldest = ''; $cancelled = 0; $stale = 0
+  $outcome = @{ 'met' = 0; 'partly met' = 0; 'not met' = 0; 'not measured' = 0 }
+  $staleBy = New-Object 'System.Collections.Generic.Dictionary[string,int]' ([System.StringComparer]::Ordinal)
+  $steps = @('defined', 'proposed', 'approved', 'implemented', 'archived')
+  $days = @{ 'lead' = (New-Object 'System.Collections.Generic.List[int]') }
+  foreach ($step in $steps) { $days[$step] = New-Object 'System.Collections.Generic.List[int]' }
+  foreach ($r in $records) {
+    $f = $r.Fields; $name = $r.Name
+    $st = Get-HealthField $f 'status'; $lane = Get-HealthField $f 'lane'; $due = Get-HealthField $f 'catch_up_by'
+    if (-not $r.Archived) {
+      if ($lane -ceq 'urgent' -and (Test-IsoDate $due) -and [string]::CompareOrdinal($today, $due) -gt 0) { $late++ }
+      $last = ''
+      if ($moved.ContainsKey($name)) { $last = $moved[$name] }
+      if ((Test-IsoDate $last) -and ((Get-DayNumber $today) - (Get-DayNumber $last)) -gt 30) {
+        $stale++
+        if ($staleBy.ContainsKey($st)) { $staleBy[$st] = $staleBy[$st] + 1 } else { $staleBy[$st] = 1 }
+      }
+      continue
+    }
+    # The day it was archived: the line in .espec.yaml, or the date the folder name starts with.
+    $when = Get-HealthField $f 'archived'
+    if (-not (Test-IsoDate $when)) { $when = Get-TextPart $name 0 10 }
+    if (-not (Test-IsoDate $when)) { $when = '' }
+    if ($st -ceq 'cancelled') {
+      $on = Get-HealthField $f 'cancelled'
+      if (-not (Test-IsoDate $on)) { $on = $when }
+      if (Test-InWindow $on $since) { $cancelled++ }
+      continue
+    }
+    if (@('pending', 'partial', 'withdrawn') -ccontains (Get-HealthField $f 'rollout')) {
+      $notLive++
+      if ($oldest.Length -eq 0 -or [string]::CompareOrdinal($name, $oldest) -lt 0) { $oldest = $name }
+    }
+    $reviewDue = Get-HealthField $f 'metrics_review_due'; $reviewed = Get-HealthField $f 'metrics_reviewed'
+    if ((Test-IsoDate $reviewDue) -and [string]::CompareOrdinal($reviewDue, $today) -lt 0 -and $reviewed.Length -eq 0) { $overdue++ }
+    if ((Test-IsoDate $reviewed) -and (Test-InWindow $reviewed $since)) {
+      foreach ($m in [regex]::Matches((Get-HealthField $f 'metrics_outcome'), 'SM-[0-9]+ (partly met|not met|not measured|met)')) {
+        $verdict = $m.Groups[1].Value
+        $outcome[$verdict] = $outcome[$verdict] + 1
+      }
+    }
+    if (-not (Test-InWindow $when $since)) { continue }
+    $archivedCount++
+    if ((Get-HealthField $f 'kind') -ceq 'bug') { $bugs++ } else { $features++ }
+    if ($lane -ceq 'small') { $small++ } elseif ($lane -ceq 'urgent') { $urgent++ } else { $standard++ }
+    $f['archived'] = $when
+    $created = Get-HealthField $f 'created'
+    if ((Test-IsoDate $when) -and (Test-IsoDate $created)) { $days['lead'].Add((Get-DayNumber $when) - (Get-DayNumber $created)) }
+    $prev = $created
+    foreach ($step in $steps) {
+      $at = Get-HealthField $f $step
+      if ((Test-IsoDate $prev) -and (Test-IsoDate $at)) { $days[$step].Add((Get-DayNumber $at) - (Get-DayNumber $prev)) }
+      $prev = $at
+    }
+    if ($lane -ceq 'urgent' -and (Test-IsoDate $due) -and (Test-IsoDate $when) -and [string]::CompareOrdinal($when, $due) -gt 0) { $late++ }
+    if ((Get-HealthField $f 'archived_without_acceptance').Length -gt 0) { $noAcceptance++ }
+    if ((Get-HealthField $f 'archived_with_open_tasks').Length -gt 0) { $openTasks++ }
+    if ((Get-HealthField $f 'archived_without_sync').Length -gt 0) { $noSync++ }
+  }
+  $medians = @($steps | ForEach-Object { Get-Median $days[$_] }) -join ', '
+  $live = "$notLive"
+  if ($notLive -gt 0) { $live = "$notLive ($oldest)" }
+  $byStatus = @()
+  foreach ($status in 'draft', 'defined', 'proposed', 'in-progress', 'implemented') {
+    if ($staleBy.ContainsKey($status)) { $byStatus += "$status $($staleBy[$status])" }
+  }
+  $still = "$stale"
+  if ($stale -gt 0) { $still = "$stale ($($byStatus -join ', '))" }
+  Write-Output '| Measure | This report |'
+  Write-Output '|---------|-------------|'
+  Write-Output "| Changes archived (features, bugs) | $archivedCount ($features, $bugs) |"
+  Write-Output "| By lane: standard, small, urgent | $standard, $small, $urgent |"
+  Write-Output "| Median days from created to archived | $(Get-Median $days['lead']) |"
+  Write-Output "| Median days to each step: defined, proposed, approved, implemented, archived | $medians |"
+  Write-Output "| Urgent changes past their catch_up_by | $late |"
+  Write-Output "| Archived without acceptance | $noAcceptance |"
+  Write-Output "| Archived with open tasks | $openTasks |"
+  Write-Output "| Archived without syncing their deltas | $noSync |"
+  Write-Output '| Archived with deferred work and no follow-up | read each pull-request.md |'
+  Write-Output "| Success metrics: met, partly met, not met, not measured | $($outcome['met']), $($outcome['partly met']), $($outcome['not met']), $($outcome['not measured']) |"
+  Write-Output "| Metrics reviews overdue | $overdue |"
+  Write-Output "| Changes not live for everyone yet (oldest) | $live |"
+  Write-Output "| Changes cancelled | $cancelled |"
+  Write-Output "| Active changes with no move in 30 days, by status | $still |"
+}
+
+# ---------------------------------------------------------------- ticket-diff (the ticket and feature.md)
+
+# A line without the backslash a ticket system puts before a punctuation mark.
+function Remove-MarkdownEscapes([string]$Text) {
+  if ($Text.IndexOf([char]'\') -lt 0) { return $Text }
+  $marks = '!"#$%&''()*+,-./:;<=>?@[\]^_`{|}~'
+  $kept = New-Object System.Text.StringBuilder
+  $n = $Text.Length
+  for ($i = 0; $i -lt $n; $i++) {
+    $c = $Text[$i]
+    if ($c -eq [char]'\' -and $i -lt ($n - 1) -and $marks.IndexOf($Text[$i + 1]) -ge 0) { continue }
+    [void]$kept.Append($c)
+  }
+  return $kept.ToString()
+}
+# A line with the entities a ticket system writes read back as characters, the ampersand last.
+function Convert-Entities([string]$Text) {
+  if ($Text.IndexOf([char]'&') -lt 0) { return $Text }
+  $t = $Text.Replace('&nbsp;', ' ').Replace('&lt;', '<').Replace('&gt;', '>').Replace('&quot;', '"')
+  return $t.Replace('&#39;', "'").Replace('&apos;', "'").Replace('&amp;', '&')
+}
+# A line without its comments, also a comment that runs over several lines: State.InComment says
+# whether one is open when the line ends. An opening marker inside inline code is text. What a
+# comment that never closes would hide is kept in State.Lost.
+function Remove-Comments([string]$Text, $State) {
+  $kept = New-Object System.Text.StringBuilder
+  $n = $Text.Length; $i = 0; $tick = $false
+  while ($i -lt $n) {
+    if ($State.InComment) {
+      $p = $Text.IndexOf('-->', $i, [System.StringComparison]::Ordinal)
+      if ($p -lt 0) { $State.Lost.Add($Text.Substring($i)); return $kept.ToString() }
+      $i = $p + 3; $State.InComment = $false; $State.Lost.Clear()
+      continue
+    }
+    $c = $Text[$i]
+    if ($c -eq [char]'`') { $tick = -not $tick }
+    elseif (-not $tick -and ($n - $i) -ge 4 -and [string]::CompareOrdinal($Text, $i, '<!--', 0, 4) -eq 0) {
+      $State.InComment = $true; $i += 4
+      continue
+    }
+    [void]$kept.Append($c)
+    $i++
+  }
+  return $kept.ToString()
+}
+# A line with plain spaces and straight quotes, no blanks around it and one space between words.
+function Get-TidyLine([string]$Text) {
+  $t = $Text.Replace([char]0x00A0, [char]' ').Replace([char]0x2018, [char]"'").Replace([char]0x2019, [char]"'")
+  $t = $t.Replace([char]0x201C, [char]'"').Replace([char]0x201D, [char]'"')
+  return [regex]::Replace($t.Trim(' ', "`t"), '[ \t]+', ' ')
+}
+
+# The comparison of "Feature definition format" in espec/rules/feature-definition.md: from the title
+# down, without the header line and without what a ticket system changes on the way in and out. A
+# paragraph becomes one line, a quote wrapped over several lines one quote, every list marker a
+# dash, every table row its cells, and comments, blank lines, escapes before punctuation, entities,
+# non-breaking spaces, curly quotes and a byte order mark go. A code fence is content as it stands.
+# Same lines as bin/espec, so both CLIs give the same hash.
+function Get-NormalisedLines([string]$File) {
+  $out = New-Object 'System.Collections.Generic.List[string]'
+  $state = [pscustomobject]@{ InComment = $false; Lost = (New-Object 'System.Collections.Generic.List[string]') }
+  $cur = ''; $started = $false; $fence = ''; $header = $false; $quote = $false
+  $ordinal = [System.StringComparison]::Ordinal
+  foreach ($raw in @(Get-TextLines $File)) {
+    if (-not $started) { if ($raw -cmatch '^# (Feature|Bug|Epic):') { $started = $true } else { continue } }
+    $line = Get-TidyLine $raw
+    if (-not $state.InComment -and ($line.StartsWith('```', $ordinal) -or $line.StartsWith('~~~', $ordinal))) {
+      $mark = $line.Substring(0, 1)
+      if ($fence.Length -eq 0) {
+        if ($cur.Length -gt 0) { $out.Add($cur) }
+        $cur = ''; $quote = $false
+        $fence = $mark; $out.Add($line); continue
+      }
+      if ([string]::Equals($mark, $fence)) { $fence = ''; $out.Add($line); continue }
+    }
+    if ($fence.Length -gt 0) { $out.Add($line); continue }
+    $line = Get-TidyLine (Remove-Comments $raw $state)
+    $line = Convert-Entities (Remove-MarkdownEscapes $line)
+    if ($line.Length -eq 0) {
+      if (-not $state.InComment) {
+        if ($cur.Length -gt 0) { $out.Add($cur) }
+        $cur = ''; $quote = $false
+      }
+      continue
+    }
+    if (-not $header -and $line.StartsWith('**Ticket:**', $ordinal)) { $header = $true; continue }
+    if ($line -cmatch '^#+ ') {
+      if ($cur.Length -gt 0) { $out.Add($cur) }
+      $cur = ''; $quote = $false
+      $out.Add(($line -creplace ' #+$', '')); continue
+    }
+    if ($line.StartsWith('|', $ordinal)) {
+      if ($cur.Length -gt 0) { $out.Add($cur) }
+      $cur = ''; $quote = $false
+      if ($line -cmatch '^[|: -]+$' -and $line.Contains('-')) { continue }
+      $cells = $line.Split([char]'|')
+      $row = '|'
+      for ($i = 1; $i -lt $cells.Length; $i++) {
+        $cell = $cells[$i].Trim(' ')
+        if ($i -lt ($cells.Length - 1) -or $cell.Length -gt 0) { $row = $row + ' ' + $cell + ' |' }
+      }
+      $out.Add($row); continue
+    }
+    if ($line -cmatch '^[*+-] ') {
+      if ($cur.Length -gt 0) { $out.Add($cur) }
+      $quote = $false
+      $cur = '- ' + $line.Substring(2); continue
+    }
+    if ($line -cmatch '^([0-9]+)[.)] ') {
+      if ($cur.Length -gt 0) { $out.Add($cur) }
+      $quote = $false
+      $number = $Matches[1]
+      $cur = $number + '. ' + $line.Substring($number.Length + 2); continue
+    }
+    if ($line.StartsWith('>', $ordinal)) {
+      # A quote wrapped over several lines is one quote.
+      $line = $line -creplace '^> ?', ''
+      if ($line.Length -eq 0) {
+        if ($cur.Length -gt 0) { $out.Add($cur) }
+        $cur = ''; $quote = $false
+        continue
+      }
+      if ($quote) { $cur = $cur + ' ' + $line }
+      else {
+        if ($cur.Length -gt 0) { $out.Add($cur) }
+        $cur = '> ' + $line; $quote = $true
+      }
+      continue
+    }
+    if ($cur.Length -eq 0) { $cur = $line } else { $cur = $cur + ' ' + $line }
+  }
+  if ($cur.Length -gt 0) { $out.Add($cur) }
+  # A comment that never closes hides nothing: what follows its marker is kept.
+  if ($state.InComment) {
+    foreach ($lost in $state.Lost) {
+      $line = Get-TidyLine $lost
+      if ($line.Length -gt 0) { $out.Add($line) }
+    }
+  }
+  while ($out.Count -gt 0 -and $out[$out.Count - 1].Length -eq 0) { $out.RemoveAt($out.Count - 1) }
+  return $out.ToArray()
+}
+
+# The lines First holds and Second does not, each as often as it is extra, in the order of First.
+function Get-OnlyIn([string[]]$First, [string[]]$Second) {
+  $seen = New-Object 'System.Collections.Generic.Dictionary[string,int]' ([System.StringComparer]::Ordinal)
+  foreach ($l in $Second) { if ($seen.ContainsKey($l)) { $seen[$l] = $seen[$l] + 1 } else { $seen[$l] = 1 } }
+  $only = New-Object 'System.Collections.Generic.List[string]'
+  foreach ($l in $First) { if ($seen.ContainsKey($l) -and $seen[$l] -gt 0) { $seen[$l] = $seen[$l] - 1 } else { $only.Add($l) } }
+  return $only.ToArray()
+}
+
+function Invoke-TicketDiff([string[]]$Arguments) {
+  $name = ''; $file = ''; $dir = '.'; $record = $false
+  foreach ($a in $Arguments) {
+    if ($a -eq '--record') { $record = $true }
+    elseif ($a -like '-*') { Fail "unknown option: $a" }
+    elseif (-not $name) { $name = $a }
+    elseif (-not $file) { $file = $a }
+    else { $dir = $a }
+  }
+  if (-not $name -or -not $file) { Fail 'usage: espec.ps1 ticket-diff <change-name> <file with the ticket text> [--record] [dir]' }
+  Require-Project $dir
+  $c = Find-Change $dir $name
+  if (-not $c) { Fail "change not found: $name (looked in espec/changes and espec/changes/archive)" }
+  $f = Join-Path $c 'feature.md'
+  if (-not (Test-Path -LiteralPath $f -PathType Leaf)) { Fail "$c has no feature.md" }
+  if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { Fail "no such file: $file" }
+  $inTicket = @(Get-NormalisedLines $file)
+  $inFile = @(Get-NormalisedLines $f)
+  $none = "holds no definition: no line starts with '# Feature:', '# Bug:' or '# Epic:'"
+  if ($inTicket.Count -eq 0) { Fail "$file $none" }
+  if ($inFile.Count -eq 0) { Fail "$f $none" }
+  $ha = Get-BlockHash ($inTicket -join "`n")
+  $hb = Get-BlockHash ($inFile -join "`n")
+  $meta = Join-Path $c '.espec.yaml'
+  $rec = Get-YamlValue $meta 'ticket_hash'
+  if ($ha -ceq $hb) {
+    if ($record) {
+      if (-not (Test-Path -LiteralPath $meta -PathType Leaf)) { Fail "$c has no .espec.yaml to record the hash in" }
+      Set-YamlValue $meta 'ticket_hash' $ha
+      Write-Output "same: the ticket and feature.md say the same. Recorded as ticket_hash: $ha"
+    } else {
+      Write-Output "same: the ticket and feature.md say the same ($ha)"
+    }
+    return
+  }
+  if ($record) { Fail 'the ticket and feature.md differ: nothing recorded. Make them the same first' }
+  # The lines one side holds and the other does not, in the order of the side that holds them.
+  $onlyTicket = @(Get-OnlyIn $inTicket $inFile)
+  $onlyFile = @(Get-OnlyIn $inFile $inTicket)
+  if ($onlyTicket.Count -eq 0 -and $onlyFile.Count -eq 0) {
+    Write-Output 'differs: the ticket and feature.md hold the same lines in a different order. The first line out of place:'
+    for ($i = 0; $i -lt $inTicket.Count; $i++) {
+      $other = ''
+      if ($i -lt $inFile.Count) { $other = $inFile[$i] }
+      if (-not [string]::Equals($inTicket[$i], $other)) {
+        Write-Output "  ticket> $($inTicket[$i])"
+        Write-Output "  file>   $other"
+        break
+      }
+    }
+  } else {
+    Write-Output "differs: $($onlyTicket.Count) line(s) only in the ticket, $($onlyFile.Count) only in feature.md"
+    foreach ($l in $onlyTicket) { Write-Output "  ticket> $l" }
+    foreach ($l in $onlyFile) { Write-Output "  file>   $l" }
+  }
+  if ($rec) {
+    if ($ha -cne $rec -and $hb -cne $rec) { $which = 'both changed' }
+    elseif ($ha -cne $rec) { $which = 'the ticket changed, feature.md did not' }
+    else { $which = 'feature.md changed, the ticket did not' }
+    Write-Output "since the hash was recorded ($rec): $which"
+  }
+  exit 1
+}
+
+# ---------------------------------------------------------------- pr-check (the pull request)
+
+# Some line matches the regular expression.
+function Test-AnyLine([string[]]$Lines, [string]$Pattern) { return (@($Lines | Where-Object { $_ -cmatch $Pattern }).Count -gt 0) }
+# Some file is inside a change folder, active or archived. A file dropped straight under
+# espec/changes/ or espec/changes/archive/ is not a change.
+function Test-TouchesChange([string[]]$Files) {
+  foreach ($f in $Files) {
+    $p = $f.Split([char]'/')
+    if ($p.Length -ge 4 -and $p[0] -ceq 'espec' -and $p[1] -ceq 'changes' -and ($p[2] -cne 'archive' -or $p.Length -ge 5)) { return $true }
+  }
+  return $false
+}
+# A line of the description starts with "espec: no behaviour change", in either spelling and any
+# case. A line inside an HTML comment, such as the hint of a pull request template, is not the
+# author saying so: comments go first, also those that run over several lines.
+function Test-NoBehaviourChange([string]$File) {
+  $options = [System.Text.RegularExpressions.RegexOptions]'IgnoreCase, CultureInvariant'
+  $ordinal = [System.StringComparison]::Ordinal
+  $inComment = $false
+  foreach ($raw in @(Get-Lines $File)) {
+    $line = $raw; $kept = ''
+    while ($true) {
+      if ($inComment) {
+        $p = $line.IndexOf('-->', $ordinal)
+        if ($p -lt 0) { $line = ''; break }
+        $line = $line.Substring($p + 3); $inComment = $false
+      }
+      $p = $line.IndexOf('<!--', $ordinal)
+      if ($p -lt 0) { break }
+      $kept = $kept + $line.Substring(0, $p); $line = $line.Substring($p + 4); $inComment = $true
+    }
+    if ([regex]::IsMatch(($kept + $line), '^[ \t\f\v]*espec:[ \t\f\v]*no behaviou?r change', $options)) { return $true }
+  }
+  return $false
+}
+
+# What CI checks on a pull request besides validate ("Archive rules" in espec/rules/archive.md and
+# espec/rules/lanes.md): the main specs change only through an archive, an archive-clean or a
+# baseline, and code travels with a change. It reads git and espec/config.yaml only, so any CI
+# system can run it.
+function Invoke-PrCheck([string[]]$Arguments) {
+  $base = ''; $body = ''; $dir = '.'; $i = 0
+  while ($i -lt $Arguments.Count) {
+    $a = $Arguments[$i]
+    if ($a -eq '--base' -or $a -eq '--body-file') {
+      if (($i + 1) -ge $Arguments.Count) { Fail "$a needs a value" }
+      if ($a -eq '--base') { $base = $Arguments[$i + 1] } else { $body = $Arguments[$i + 1] }
+      $i += 2
+    }
+    elseif ($a -like '--base=*') { $base = $a -replace '^--base=', ''; $i++ }
+    elseif ($a -like '--body-file=*') { $body = $a -replace '^--body-file=', ''; $i++ }
+    elseif ($a -like '-*') { Fail "unknown option: $a" }
+    else { $dir = $a; $i++ }
+  }
+  if (-not $base) { Fail 'usage: espec.ps1 pr-check --base <ref> [--body-file <file>] [dir]' }
+  Require-Project $dir
+  if ($body -and -not (Test-Path -LiteralPath $body -PathType Leaf)) { Fail "no such file: $body" }
+  if (-not (Get-Command git -ErrorAction SilentlyContinue)) { Fail 'git is not installed' }
+  $range = $base + '...HEAD'
+  # core.quotepath=false: git prints a name that is not ASCII as it is, not quoted and escaped.
+  $diff = Invoke-Git @('-C', $dir, '-c', 'core.quotepath=false', 'diff', '--name-only', '--no-renames', '--relative', $range)
+  if (-not $diff.Ok) { Fail "cannot compare HEAD with ${base}: fetch the base branch with its history first" }
+  $changed = @($diff.Out -split "`n")
+  $addedDeleted = @((Invoke-Git @('-C', $dir, '-c', 'core.quotepath=false', 'diff', '--name-only', '--no-renames', '--relative', '--diff-filter=AD', $range)).Out -split "`n")
+  $addedModified = @((Invoke-Git @('-C', $dir, '-c', 'core.quotepath=false', 'diff', '--name-only', '--no-renames', '--relative', '--diff-filter=AM', $range)).Out -split "`n")
+  Write-Output "espec pr-check: $dir (against $base)"
+  # An archive adds a change folder under changes/archive/ and its revert removes one; a baseline
+  # adds its report there; an archive-clean adds its report or appends to it. A rename is read as a
+  # removal and an addition, so a spec moved out of espec/specs/ counts as changed.
+  if (-not (Test-AnyLine $changed '^espec/specs/[^/]+/')) {
+    Add-Pass 'the main specs did not change'
+  } elseif ((Test-AnyLine $addedDeleted '^espec/changes/archive/[^/]+/(\.espec\.yaml|baseline\.md)$') -or
+            (Test-AnyLine $addedModified '^espec/changes/archive/[^/]+/cleanup\.md$')) {
+    Add-Pass 'the main specs changed with an archive, an archive-clean or a baseline'
+  } else {
+    $msg = 'espec/specs/ changed, but no change was archived, and no archive reverted, in this pull request. Main specs change only through /espec:archive, /espec:archive-clean and /espec:baseline: put behaviour changes in the delta specs under espec/changes/<change-name>/specs/'
+    if ($env:GITHUB_ACTIONS -ceq 'true') { Write-Output "::error::$msg" }
+    Add-Fail $msg
+  }
+  $mode = (Get-ConfigValue (Join-Path $dir 'espec/config.yaml') 'lanes' 'untracked_changes').ToLowerInvariant()
+  if ($mode.Length -eq 0) { $mode = 'warn' }
+  $code = @($changed | Where-Object { $_.Length -gt 0 -and $_ -cnotmatch '^(espec/|\.github/|\.claude/)|\.md$|(^|/)(\.gitignore|\.gitattributes|\.editorconfig|CODEOWNERS)$' })
+  $msg = 'this pull request changes code and touches no change under espec/changes/. A behaviour change needs one (espec/rules/lanes.md). When it changes no behaviour, add a line to the description that starts with: espec: no behaviour change'
+  if ($mode -ceq 'off') {
+    Add-Pass 'lanes.untracked_changes is off: code that travels with no change is not checked'
+  } elseif ($mode -ceq 'warn' -or $mode -ceq 'require') {
+    if ($code.Count -eq 0) { Add-Pass 'no code changed' }
+    elseif (Test-TouchesChange $changed) { Add-Pass 'the code travels with a change under espec/changes/' }
+    elseif ($body -and (Test-NoBehaviourChange $body)) { Add-Pass 'the description says this pull request changes no behaviour' }
+    elseif ($mode -ceq 'require') {
+      if ($env:GITHUB_ACTIONS -ceq 'true') { Write-Output "::error::$msg" }
+      Add-Fail $msg
+    } else {
+      if ($env:GITHUB_ACTIONS -ceq 'true') { Write-Output "::warning::$msg" }
+      Add-Warning $msg
+    }
+  } else {
+    Add-Fail "lanes.untracked_changes is '$mode' in espec/config.yaml: use warn, require or off"
+  }
+  Write-Output ''
+  Write-Output "$($script:Checks) checks, $($script:Fails) failures"
+  if ($script:Fails -gt 0) { exit 1 }
+}
+
 # ---------------------------------------------------------------- dispatch
 
 $arguments = @($Rest)
@@ -1433,12 +2527,16 @@ switch ($Command.ToLowerInvariant()) {
   'validate' { Invoke-Validate $arguments }
   'metrics'  { Invoke-Metrics $arguments }
   'stamp'    { Invoke-Stamp $arguments }
+  'sync'     { Invoke-Sync $arguments }
+  'health'   { Invoke-Health $arguments }
+  'ticket-diff' { Invoke-TicketDiff $arguments }
+  'pr-check' { Invoke-PrCheck $arguments }
   'repos'    { Invoke-Repos $arguments }
   'version'  { Invoke-Version (Get-FirstOrDot $arguments) }
   '--version' { Invoke-Version (Get-FirstOrDot $arguments) }
   'help'     { Show-Usage }
   '--help'   { Show-Usage }
-  default    { Show-Usage; Fail "unknown command: $Command" }
+  default    { [Console]::Error.WriteLine($UsageText); Fail "unknown command: $Command" }
 }
 # Every command that reaches this point succeeded. Set the exit code explicitly, because
 # $LASTEXITCODE otherwise keeps the value of the previous command or script.

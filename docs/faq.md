@@ -1,7 +1,8 @@
 # FAQ
 
 Short answers. The rules behind them are in
-[template/espec/AGENTS.md](../template/espec/AGENTS.md).
+[template/espec/AGENTS.md](../template/espec/AGENTS.md) and the topic files under
+[template/espec/rules/](../template/espec/rules/).
 
 ## Do Product Managers need GitHub Copilot?
 
@@ -90,8 +91,10 @@ See [On the ticket board](workflow.md#on-the-ticket-board).
 
 ## We do not want a command moving our tickets.
 
-Set `tickets.move: disabled` in `espec/config.yaml`. Every command then ends with the move it would
-have made, and a person makes it. When the moves are on, a command changes the status and nothing
+That is how a project starts: `tickets.move` is `disabled` in a new `espec/config.yaml`, so every
+command ends with the move it would have made, and a person makes it. Set it to `enabled` once the
+columns of your board are under `tickets.columns` and the team wants the commands to move tickets.
+When the moves are on, a command changes the status and nothing
 else, never picks a column the board does not have, and never pulls a ticket back past another
 command's work. A description or a comment still goes to a ticket only on a yes.
 
@@ -146,7 +149,7 @@ test. When the main specs already describe the correct behaviour, set `skip_spec
 scenario in the Traceability table; the code was wrong, not the spec. When they do not, the intended
 behaviour was never written down: write the delta like any change. Asking for behaviour the product
 never had is a feature, not a bug: the inspection says so when a main spec describes the current
-behaviour as the intended one. See [Bug fixes](../template/espec/AGENTS.md#bug-fixes).
+behaviour as the intended one. See [Bug fixes](../template/espec/rules/bugs.md#bug-fixes).
 
 ## Who says a change is done?
 
@@ -167,7 +170,7 @@ and post the result. Without one, `/espec:archive-clean` lists the change once i
 and asks for the numbers. Either way the outcome is recorded in the archived change, one result per
 id, and a comment goes to the ticket. A metric that was not met, or a guardrail that was breached, is
 product's call: nothing, a new ticket, or a rollback. See
-[AGENTS.md, Measuring success](../template/espec/AGENTS.md#measuring-success).
+[espec/rules/feature-definition.md, Measuring success](../template/espec/rules/feature-definition.md#measuring-success).
 
 ## The feature is merged but still behind a flag. Do the specs lie?
 
@@ -280,7 +283,8 @@ between repositories later means rebuilding their history.
 
 The reviewer the team names, usually the Engineering Manager or Architect, in the pull request that
 adds the change folder (or wherever `espec/project.md` says tech proposals are reviewed). Approval
-means setting the status line in `tech-proposal.md` to Approved. Conditions: no blocking Question for
+means setting the status line in `tech-proposal.md` to `Approved by <name>, YYYY-MM-DD`, with the
+reviewer's own name. Conditions: no blocking Question for
 Product is open, every `FT-n` has a verdict, the traceability table is complete, and QA has accepted
 the test strategy. Product does not approve the how. Product answers the questions.
 
@@ -316,10 +320,13 @@ step of the tech proposal.
 
 ## Does this need a CLI?
 
-No. The scripts in `bin/` are optional helpers for `init`, `update`, `new`, `list` and `validate`.
-The prompts read and write the same files, and a repository set up by copying `template/` by hand
-behaves the same. Use the CLI when you want a one-command setup, a quick status across changes, or a
-format check in CI.
+Not to follow the workflow: a repository set up by copying `template/` by hand behaves the same, and
+an assistant that cannot run commands does the same work by hand and says so. But the commands hand
+the mechanical work to the CLI when they can, because a script does it the same way every time:
+checking formats (`validate`), recording what a delta was written against (`stamp`), applying the
+deltas at the archive (`sync`), comparing the ticket with `feature.md` (`ticket-diff`) and counting
+process health (`health`). CI runs `validate` and `pr-check`. The CLI ships inside the project, in
+`espec/bin/`, as a bash script and a PowerShell script.
 
 ## How do we migrate an existing codebase?
 
@@ -365,8 +372,9 @@ full list is in [AGENTS.md, Working with AI](../template/espec/AGENTS.md#working
 
 ## How do we know the process is working?
 
-`/espec:archive-clean` ends its report with a Process health table, counted from the `.espec.yaml`
-files: changes archived by kind and lane, the median time from start to archive, urgent changes that
+`/espec:archive-clean` ends its report with a Process health table, which `espec health` prints at
+any time, counted from the `.espec.yaml` files: changes archived by kind and lane, the median time
+from start to archive and to each step on the way, urgent changes that
 missed their date, changes archived without acceptance, how the success metrics turned out, and
 changes that are not live or have not moved. Compare one report with the next, with the team. They
 are signals about the process, never a ranking of people.

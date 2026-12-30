@@ -12,7 +12,7 @@ with evidence for every scenario, and only on your confirmation.
 | Input | A capability name in kebab-case, and optionally where to look |
 | Output | A report with the evidence and the proposed spec. On confirmation, `espec/specs/<capability>/spec.md` |
 | Time | An hour or two per capability, most of it on the questions |
-| Rules | [AGENTS.md, Baseline rules](../../template/espec/AGENTS.md#baseline-rules-especbaseline) |
+| Rules | [espec/rules/baseline.md, Baseline rules](../../template/espec/rules/baseline.md#baseline-rules-especbaseline) |
 
 ## When to run it
 
