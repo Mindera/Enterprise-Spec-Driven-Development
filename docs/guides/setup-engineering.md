@@ -254,8 +254,21 @@ Claude Code in GitHub Actions, read the root `AGENTS.md` or `CLAUDE.md`. Its esp
 ## Step 9: DiffCompass (optional)
 
 [DiffCompass](https://mindera.github.io/diffcompass/) gives reviewers a guided tour of the diff.
-Install it per the README, check with `diffcompass doctor`, and keep `review.tool: diffcompass`.
-A reviewer who does not have it yet is offered the install by `/espec-review`.
+Install it from a named release, reading the installer before it runs rather than piping it into a
+shell. Pinned with `--version`, the installer downloads that release only and checks it against the
+release's `checksums.txt`:
+
+```bash
+tag=v2.8.1   # the release you install: https://github.com/Mindera/diffcompass/releases
+f=$(mktemp) && curl -fsSL -o "$f" "https://github.com/Mindera/diffcompass/releases/download/$tag/install.sh"
+less "$f"    # read it
+bash "$f" --version "$tag"
+```
+
+On Windows, download `install.ps1` from the same release, read it, and run it with
+`powershell -NoProfile -ExecutionPolicy Bypass -File <file> -Version <tag>`. Check with
+`diffcompass doctor`, and keep `review.tool: diffcompass`.
+A reviewer who does not have it yet is offered the same install by `/espec-review`.
 [`.diffcompass.json`](../../template/.diffcompass.json) already tells its agent to read the change
 folder first and to flag drift from the tech proposal. Add project rules under
 `analysis.instructions`. Without DiffCompass, set `review.tool: none` and follow

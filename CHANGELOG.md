@@ -7,11 +7,22 @@ bumps to (see [AGENTS.md](AGENTS.md)). When a version is merged to `main`, the r
 To move a project to a version, check it out in the toolkit clone and run `espec update`:
 
 ```bash
-git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.53
+git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.54
 ~/espec/bin/espec update /path/to/your/repo
 ```
 
 Entries marked **Action** need something done in projects that update.
+
+## v1.0.54 (2026-12-30)
+
+- **`/espec:review` no longer pipes the DiffCompass installer into a shell.** When DiffCompass is not
+  installed, the command names a release tag, downloads that release's `install.sh` (`install.ps1` on
+  Windows) to a temporary file and says where it is, so the reviewer can read it before anything runs.
+  Only on a yes does it run that file with `--version <tag>` (`-Version <tag>` on Windows), which
+  installs that release only and checks it against the release's `checksums.txt`. The PATH and
+  `diffcompass doctor` follow-ups are unchanged. The engineering setup shows the same install by hand,
+  and the guides that sent people to the one-line install of the DiffCompass README now point to it.
+  **Action:** run `espec update`.
 
 ## v1.0.53 (2026-12-21)
 
