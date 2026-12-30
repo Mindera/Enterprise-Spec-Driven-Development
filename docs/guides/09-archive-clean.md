@@ -12,7 +12,7 @@ confirms. The goal is a `espec/specs/` folder that describes only what the syste
 | Input | Nothing, for every spec, or a capability name to limit the run |
 | Output | `espec/changes/archive/YYYY-MM-DD-archive-clean/cleanup.md`: summary counts, one table per capability, other findings. After confirmation: the confirmed edits to `espec/specs/`, pruned archive folders, and an `## Applied actions` list appended to the report. |
 | Time | Thirty minutes per capability to read and confirm. The run itself depends on the size of the specs and the code. |
-| Rules | [AGENTS.md, Archive clean rules](../../template/espec/AGENTS.md#archive-clean-rules-especarchive-clean) and [conventions.md, Archive clean verdicts](../conventions.md#archive-clean-verdicts) |
+| Rules | [espec/rules/archive-clean.md, Archive clean rules](../../template/espec/rules/archive-clean.md#archive-clean-rules-especarchive-clean) and [conventions.md, Archive clean verdicts](../conventions.md#archive-clean-verdicts) |
 
 ## When to run it
 
@@ -86,10 +86,13 @@ one stands and tell the command: it updates `rollout` and `rollout_note` in the 
 `.espec.yaml`. A change that has sat at `pending` for months is a finding in itself: its behaviour is
 in the specs and on the main branch, and no user has it.
 
-The report ends with **Process health**: a table counted from the `.espec.yaml` files of the changes
-archived since the previous report and of the active ones, next to the previous report's figures.
-Changes archived by kind and lane, the median days from created to archived, urgent changes that
-missed their date, changes archived without acceptance or with open tasks, how the success metrics
+The report ends with **Process health**: the table `espec health` prints, counted from the
+`.espec.yaml` files of the changes archived since the previous report and of the active ones, next
+to the previous report's figures. Run `bash espec/bin/espec health` yourself at any time: it reads
+and writes nothing else.
+Changes archived by kind and lane, the median days from created to archived and to each step on the
+way (defined, proposed, approved, implemented), urgent changes that
+missed their date, changes archived without acceptance, with open tasks or without syncing their deltas, how the success metrics
 turned out, what is not live yet, and active changes that have not moved in thirty days. Read it with
 the team as a trend. It is about the process, never about people, and none of its numbers is a
 target.

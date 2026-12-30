@@ -12,7 +12,7 @@ is planning artifacts only: `tech-proposal.md`, delta specs and `tasks.md`.
 | Input | The ticket, `espec/project.md`, `espec/config.yaml`, the main specs under `espec/specs/`, the code |
 | Output | `espec/changes/<change-name>/` with `feature.md` (imported), `tech-proposal.md`, `specs/<capability>/spec.md` per capability touched, `tasks.md`, `.espec.yaml` at `status: proposed` |
 | Time | Half a day to two days, depending on the feature. Most of it is reading the output and pushing back. |
-| Rules | [AGENTS.md, Tech proposal format](../../template/espec/AGENTS.md#tech-proposal-format-tech-proposalmd), [Delta spec format](../../template/espec/AGENTS.md#delta-spec-format-in-changeschange-namespecs), [Tasks format](../../template/espec/AGENTS.md#tasks-format-tasksmd) |
+| Rules | [espec/rules/tech-proposal.md, Tech proposal format](../../template/espec/rules/tech-proposal.md#tech-proposal-format-tech-proposalmd), [Delta spec format](../../template/espec/rules/specs.md#delta-spec-format-in-changeschange-namespecs), [Tasks format](../../template/espec/rules/tech-proposal.md#tasks-format-tasksmd) |
 
 ## Before you start
 
@@ -46,7 +46,7 @@ For a bug, give the command the bug ticket: it imports the report in the bug for
 in `.espec.yaml`, and skips the assessment step. To start by hand, run
 `espec/bin/espec new <name> --kind bug` and fill `feature.md` from the report. The proposal is shorter
 (Context with the root cause, Approach, Traceability, Test strategy, Questions for Product) and the
-first task reproduces the bug in a failing test. See [Bug fixes](../../template/espec/AGENTS.md#bug-fixes).
+first task reproduces the bug in a failing test. See [Bug fixes](../../template/espec/rules/bugs.md#bug-fixes).
 
 A change with `lane: small` in `.espec.yaml` gets the short proposal and no assessment step, and its
 code travels in the same pull request. For `lane: urgent` the command writes the record of a fix that
@@ -102,7 +102,7 @@ It then works through ten steps and announces each. Where to pay attention:
 8. **Assess coverage.** It re-reads what it wrote and prints a coverage report: one row per `UC-n`,
    `EC-n` and `AC-n` with the scenario, tasks and `Q.n` it found on disk and a status of Covered,
    Partial or Missing; one row per constraint, metric, UI design item and forced note with where the
-   proposal addresses it; a match figure such as `13 of 13 product ids covered (100%)`; and a short
+   proposal addresses it; a match figure such as `25 of 25 product ids covered (100%)`; and a short
    judgement. Read the Partial and Missing rows first. A gap it could close, it closed before
    printing; what is left is a Question for Product or a decision for you.
 9. **Report.** Files written, Questions for Product ready to paste, and the next command.
@@ -157,7 +157,7 @@ See the worked example
 
 [The tech proposal inspection](05-inspect-tech-proposal.md), run by the author first and then by
 the reviewer. Approval is the reviewer setting the status line in `tech-proposal.md` to
-**Approved** and approving the pull request. Merge it. Implementation starts from `main`.
+**Approved by <name>, YYYY-MM-DD** and approving the pull request. Merge it. Implementation starts from `main`.
 
 ## Common problems
 

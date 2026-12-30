@@ -12,7 +12,7 @@ proposal and why, and how it was verified.
 | Input | An approved change folder on `main`, re-read from disk on every run |
 | Output | Application code and tests. `tasks.md` with tasks checked. `pull-request.md`. On a mobile app with findings, `security-report.md`. `.espec.yaml` at `in-progress`, then `implemented`. |
 | Time | The feature's size. The prompt pauses often on purpose; budget time for the pauses. |
-| Rules | [AGENTS.md, Pull request description format](../../template/espec/AGENTS.md#pull-request-description-format-pull-requestmd) and [Guardrails for AI assistants](../../template/espec/AGENTS.md#guardrails-for-ai-assistants) |
+| Rules | [espec/rules/pull-request.md, Pull request description format](../../template/espec/rules/pull-request.md#pull-request-description-format-pull-requestmd) and [Guardrails for AI assistants](../../template/espec/AGENTS.md#guardrails-for-ai-assistants) |
 
 ## Before you start
 
@@ -93,7 +93,10 @@ Answer the pause, do not route around it. The two answers that keep the artifact
 
 When every implementation group is checked, QA runs the same command and says "verification only".
 The command skips to the `Q.n` tasks, touches no application code, runs each scenario, records the
-environment and the observed result on the task line, and checks the task only when it passes. A
+observed result on the task line, and checks the task only when it passes. A checked line ends with
+who verified it: `(verified by <name>, YYYY-MM-DD, <environment>)`, and `espec validate` warns on one
+that does not. The developer's session never checks a `Q.n` line on its own: it leaves them open for
+QA, unless the person running it is QA or asks for it, and the name on the line is theirs. A
 failing scenario is a finding for the developer, surfaced as a pause, never a workaround. The worked
 example [tasks.md](../../examples/changes/bill-142-invoice-csv-export/tasks.md) shows what the
 recorded lines look like.

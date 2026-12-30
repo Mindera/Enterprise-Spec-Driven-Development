@@ -20,6 +20,10 @@ Read [espec/AGENTS.md](../../espec/AGENTS.md), [espec/project.md](../../espec/pr
 [espec/config.yaml](../../espec/config.yaml) first. Follow **The product boundary** and the
 **Feature definition format** sections: the UI design section is still what, not how.
 
+**Rules.** The rules are `espec/AGENTS.md` and the topic files under `espec/rules/`. Read in full
+before step 1: [feature-definition.md](../../espec/rules/feature-definition.md). A section named in
+bold that you have not read is in the file the index of `espec/AGENTS.md` gives: read it then.
+
 Input: `${input:source:Change name, ticket key, or one or more Figma frame URLs}`
 
 ## Tools
@@ -34,7 +38,7 @@ When the Figma server is not connected, say so, point to the engineering setup g
 
 ## Steps
 
-1. **Resolve the change.**
+1. **Resolve the change.** An Epic has no UI design section: ask for one of its tickets.
    - A change name under `espec/changes/`: use it.
    - A ticket key: find the change whose `.espec.yaml` has that ticket.
    - Figma URLs only: ask which change they belong to.
@@ -72,7 +76,7 @@ When the Figma server is not connected, say so, point to the engineering setup g
 
    ```markdown
    ## UI design
-   **Figma:** <file name> · **Pulled:** YYYY-MM-DD · **File version:** <version, or unknown>
+   **Design owner:** <name> · **Figma:** <file name> · **Pulled:** YYYY-MM-DD · **File version:** <version, or unknown>
 
    | Screen | Frame | Shows |
    |--------|-------|-------|
@@ -111,5 +115,5 @@ When the Figma server is not connected, say so, point to the engineering setup g
   `AC-n` entries Product confirmed in the interview. Never renumber or change existing ids, use cases,
   edge cases or acceptance criteria.
 - Never post to or edit the ticket without a yes.
-- End the reply with the usage line from the **Usage report** section of AGENTS.md, when
+- End the reply with the usage line from the **Usage report** section of the rules, when
   `usage.report` in config.yaml asks for it.

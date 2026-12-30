@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Version hygiene for the espec toolkit.
 
-Fails when VERSION is not X.Y.Z, when README.md does not show the same vX.Y.Z, when CHANGELOG.md has
-no "## vX.Y.Z" entry for it, or, given a base ref, when files changed against that ref but VERSION was
-not raised above it.
+Fails when VERSION is not X.Y.Z, when README.md does not show the same vX.Y.Z, when a command in the
+README or the docs checks out another version, when the first entry of CHANGELOG.md is not
+"## vX.Y.Z (YYYY-MM-DD)" for it, or, given a base ref, when files changed against that ref but VERSION
+was not raised above it.
 Run from anywhere: python3 scripts/ci/check-version.py [base-ref]
 """
 import re
@@ -13,6 +14,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SEMVER = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
+CHECKOUT = re.compile(r"checkout (v\d+\.\d+\.\d+)")
+ENTRY = re.compile(r"^## (v\d+\.\d+\.\d+)(.*)$", re.M)
+DATED = re.compile(r"^ \(\d{4}-\d{2}-\d{2}\)$")
 
 
 def parse(text):
@@ -39,10 +43,22 @@ def main() -> int:
     if f"current version is **{tag}**" not in readme:
         problems.append(f"README.md: 'current version' line does not show {tag}")
 
+    # A command that pins a version pins the one this toolkit is: an old tag in a guide is copied.
+    for path in [ROOT / "README.md", *sorted((ROOT / "docs").rglob("*.md"))]:
+        text = path.read_text(encoding="utf-8")
+        for m in CHECKOUT.finditer(text):
+            if m.group(1) != tag:
+                line = text.count("\n", 0, m.start()) + 1
+                problems.append(f"{path.relative_to(ROOT)}:{line}: checks out {m.group(1)}, not {tag}")
+
     changelog = ROOT / "CHANGELOG.md"
-    headings = changelog.read_text(encoding="utf-8").splitlines() if changelog.exists() else []
-    if not any(line.split()[:2] == ["##", tag] for line in headings):
+    entries = ENTRY.findall(changelog.read_text(encoding="utf-8")) if changelog.exists() else []
+    if not any(name == tag for name, _ in entries):
         problems.append(f"CHANGELOG.md: no '## {tag}' entry")
+    elif entries[0][0] != tag:
+        problems.append(f"CHANGELOG.md: the first entry is {entries[0][0]}, not {tag}: the newest goes on top")
+    elif not DATED.match(entries[0][1]):
+        problems.append(f"CHANGELOG.md: write the entry as '## {tag} (YYYY-MM-DD)'")
 
     if len(sys.argv) > 1:
         base = sys.argv[1]

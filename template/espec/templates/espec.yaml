@@ -1,17 +1,23 @@
 ticket: <PROJ-123 or issue URL>
 title: <title>
 kind: feature                    # feature | bug
-lane: standard                   # standard | small | urgent (see AGENTS.md, Lanes)
+lane: standard                   # standard | small | urgent (see espec/rules/lanes.md, Lanes)
 status: draft                    # draft | defined | proposed | in-progress | implemented | archived | cancelled
 created: <YYYY-MM-DD>
+# defined: <YYYY-MM-DD>                   # the day the definition became Ready for tech proposal
+# proposed: <YYYY-MM-DD>                  # set by /espec:tech-proposal
+# approved: <YYYY-MM-DD>                  # set by /espec:implementation, from the Approved line of the proposal
+# implemented: <YYYY-MM-DD>               # set by /espec:implementation: the day the last task was checked
+# ticket_hash: <hash>                     # set by espec ticket-diff --record: the definition the ticket and feature.md both held
 owners:
   product: <name>
   engineering: <name>
   qa: <name>
-skip_specs: false                # true only when the main specs need no change (see AGENTS.md)
+skip_specs: false                # true only when the main specs need no change (see rules/specs.md)
 depends_on: []                   # changes this one builds on, on one line: [proj-12-a, proj-15-b]
 # declared_by: <name>                     # urgent lane: who declared the emergency
 # catch_up_by: <YYYY-MM-DD>               # urgent lane: the date the paper is due
+# synced: <YYYY-MM-DD>                    # set by espec sync: the day the deltas were applied to the main specs
 # archived: <YYYY-MM-DD>                  # set by /espec:archive
 # archived_with_open_tasks: <reason>      # set by /espec:archive when archiving early
 # archived_without_sync: <reason>         # set by /espec:archive when the deltas were not applied

@@ -9,18 +9,18 @@ happens in the pull request.
 |---|---|
 | Tool | The pull request, whose body is `pull-request.md`. `/espec:review`, which starts a [DiffCompass](https://mindera.github.io/diffcompass/) tour of the diff. |
 | Who | The reviewer named for the repository, usually the Engineering Manager or Architect. A second developer for large changes. |
-| Input | The pull request with `pull-request.md` as its body, CI green including `espec-validate`, every task checked |
+| Input | The pull request with `pull-request.md` as its body, CI green including the `Validate espec changes and specs` check, every task checked |
 | Output | Approval, or change requests. A merged change at `implemented`. |
 | Time | Proportional to the Behaviour delivered table, not to the line count |
-| Rules | [AGENTS.md, Reviewing the code](../../template/espec/AGENTS.md#reviewing-the-code) |
+| Rules | [espec/rules/pull-request.md, Reviewing the code](../../template/espec/rules/pull-request.md#reviewing-the-code) |
 
 ## Before you start
 
-- CI is green, including `espec-validate`, which fails when `pull-request.md` is missing a section.
+- CI is green, including the `Validate espec changes and specs` check, which fails when `pull-request.md` is missing a section.
 - The pull request body is `pull-request.md`, not a hand-written summary. If it is not, ask the
   author to regenerate it: the description is the review's map.
 - With DiffCompass: it is installed (`diffcompass doctor`) and `.diffcompass.json` is at the
-  repository root. When it is not installed, `/espec-review` offers to install it. Without it:
+  repository root. When it is not installed, `/espec-review` offers to install it, at the release in `review.version` when the project pins one. Without it:
   `review.tool: none` in `config.yaml`, and the manual path below.
 
 ## Run it
@@ -50,9 +50,10 @@ With DiffCompass, in your coding assistant:
 /espec-review 1234
 ```
 
-When DiffCompass is not installed, it downloads the installer of a named release to a temporary file
-and tells you where it is. Read it; say yes and it runs it, pinned to that release, and the review
-carries on. It checks that `pull-request.md` is complete and matches the pull request body,
+When DiffCompass is not installed, it downloads the installer of a named release (the one
+`review.version` pins, or the latest) to a temporary file and tells you where it is. Read it; say
+yes and it runs it, pinned to that release, and the review carries on. It never pipes a download
+into a shell. It checks that `pull-request.md` is complete and matches the pull request body,
 compares the ticket with `feature.md` when it can reach it, then runs
 `diffcompass pr 1234 --open`; you can also run that command yourself. The tour opens in a local
 browser. `.diffcompass.json` tells its agent to read the change folder

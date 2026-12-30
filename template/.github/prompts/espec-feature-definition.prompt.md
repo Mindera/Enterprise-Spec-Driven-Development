@@ -15,6 +15,17 @@ Read [espec/AGENTS.md](../../espec/AGENTS.md), [espec/project.md](../../espec/pr
 [espec/config.yaml](../../espec/config.yaml) before you start. Follow the **Feature definition format**,
 **The product boundary** and **Related repositories** sections exactly.
 
+**Rules.** The rules are `espec/AGENTS.md` and the topic files under `espec/rules/`. Read in full
+before step 1: [feature-definition.md](../../espec/rules/feature-definition.md),
+[ticket-status.md](../../espec/rules/ticket-status.md). When it applies:
+[epics.md](../../espec/rules/epics.md) when the work is an Epic or a ticket of one;
+[bugs.md](../../espec/rules/bugs.md) for a bug; [lanes.md](../../espec/rules/lanes.md) for the short
+definition of the small lane; [analytics.md](../../espec/rules/analytics.md) when
+`analytics.follow_up` in `config.yaml` is `enabled` or the definition has an Analytics section;
+[repositories.md](../../espec/rules/repositories.md) when `config.yaml` lists `repos:` or
+`related_repos:`. A section named in bold that you have not read is in the file the index of
+`espec/AGENTS.md` gives: read it then.
+
 Input: `${input:source:Ticket key or URL, a Confluence page or another document, a pasted feature definition or bug report, a one-line description of the feature or the bug, or nothing to start with questions}`
 
 ## Start: an Epic or a ticket?
@@ -45,7 +56,7 @@ Pick the mode from the input. Say which mode you are in.
   when a tool can reach it (an Atlassian or GitHub MCP server, a fetch tool, or the GitHub CLI). When
   nothing can reach it, ask the user to paste the ticket description. Then review it (below) and store
   it. When the ticket is not a full definition yet, fill its gaps with the interview, as confirmations
-  of what the ticket says. A Jira description has no marker and no header line: build them as AGENTS.md describes, from the
+  of what the ticket says. A Jira description has no marker and no header line: build them as the rules describe, from the
   ticket's key and reporter, the designer named in UI design and the readiness check.
 - **Draft.** The input is a description or an idea, or a source that is not a ticket: a Confluence
   page, a document, slides, meeting notes. Read the source when a tool can reach it (an Atlassian MCP
@@ -63,10 +74,10 @@ something new. Say so and follow **Bugs**, below. Ask once when it is not clear 
 ## Reading the code
 
 In GitHub Copilot, read the code before the interview: this repository's own, and each repository
-under `related_repos:` in `config.yaml`, as **Related repositories** in AGENTS.md says (from
+under `related_repos:` in `config.yaml`, as **Related repositories** in the rules says (from
 `repos/<name>`, or read-only through a tool that reaches the code host). A spec hub (`repos:` in
 `config.yaml` is not empty) has no code of its own: read the repositories under `repos:` instead, the
-same way and under the same product boundary (**Spec hub** in AGENTS.md). Look only where the feature
+same way and under the same product boundary (**Spec hub** in the rules). Look only where the feature
 touches the product: the screens and flows it changes, and the rules, limits, roles, states and
 messages that exist there today.
 
@@ -93,7 +104,7 @@ questions the input already answers. Suggested order:
 1. Why now, who has the problem, what happens if nothing changes.
 2. What the user can do afterwards that they cannot do today.
 3. Use cases: actor, trigger, main flow, outcome. Ask for the second and third use case explicitly.
-4. Edge cases. Run the **edge case sweep** from AGENTS.md yourself; the user will not list them.
+4. Edge cases. Run the **edge case sweep** from the rules yourself; the user will not list them.
    First every step of every use case: what the user sees while it is loading or slow, when it
    fails, when it times out or never finishes, when it is interrupted (they leave, close it, lose the
    connection, their session ends) and when it is repeated (a double submit, a retry, going back).
@@ -106,7 +117,7 @@ questions the input already answers. Suggested order:
    which message, what is kept and what they can do next. Put what you ruled out on the
    **Checked, not applicable** line, each with why, and show that line for confirmation too.
 5. Out of scope. Propose nearby work that is probably excluded and ask.
-6. Constraints, then success metrics, in the format of **Measuring success** in AGENTS.md, which
+6. Constraints, then success metrics, in the format of **Measuring success** in the rules, which
    an automation reads after release:
    - the objective (the business outcome) and the KPI it feeds;
    - the ROI: the value expected per month or year, the cost as far as product knows, the payback;
@@ -133,12 +144,12 @@ questions the input already answers. Suggested order:
 9. Open questions and who owns each.
 
 Write the document after the interview, not during it, so the user reviews one coherent text.
-Write its **Human aimed summary** last and put it first, as AGENTS.md says: two or three plain lines
+Write its **Human aimed summary** last and put it first, as the rules say: two or three plain lines
 that tell anyone passing by what we are building, for whom and why, with no ids, jargon or how.
 
 ## Guarding the product boundary
 
-Whenever the user (or the imported ticket) states a **how** as defined in AGENTS.md:
+Whenever the user (or the imported ticket) states a **how** as defined in the rules:
 
 1. Quote it and say it looks like implementation detail that belongs in the tech proposal.
 2. Offer a rephrasing as an outcome. Example: "use a background job" becomes "the export must not
@@ -171,7 +182,7 @@ command.
 ## The prototype step
 
 When the feature has screens and no design frames, build a prototype for product to validate. Follow
-**Prototype** in AGENTS.md.
+**Prototype** in the rules.
 
 - **When it runs.** With `feature.md` on disk, when the definition has screens or flows and links no
   frames. Ask once. "The designs are coming" is a reason to wait, and the definition stays a Draft.
@@ -193,7 +204,7 @@ When the feature has screens and no design frames, build a prototype for product
 ## Analytics follow-up
 
 Read `analytics.follow_up` in `config.yaml` and the `## Analytics` section of the definition, and
-follow **Analytics follow-up** in AGENTS.md. It applies when the setting is `enabled`, or when the
+follow **Analytics follow-up** in the rules. It applies when the setting is `enabled`, or when the
 definition already carries the section.
 
 - **No section yet**, and every other item of the checklist passes: add it with **Status:
@@ -211,7 +222,7 @@ definition already carries the section.
 ## Bugs
 
 A bug report takes the place of the feature definition. Its format, the bug readiness check and what
-each later phase does differently are in **Bug fixes** in AGENTS.md. What changes here:
+each later phase does differently are in **Bug fixes** in the rules. What changes here:
 
 - **Interview.** Ask for: who is affected, how often and what it costs them; what they expected and
   what happened instead; the steps to reproduce from a known state (where, who, which data), or how
@@ -224,24 +235,24 @@ each later phase does differently are in **Bug fixes** in AGENTS.md. What change
   actual behaviour as the intended one, say that this reads as a change of behaviour, a feature, and
   ask how to continue.
 - **Boundary.** A suspected cause or a proposed fix is a how: guard it as above.
-- **Check.** Run the bug readiness check from AGENTS.md in place of the review checklist.
+- **Check.** Run the bug readiness check from the rules in place of the review checklist.
 - **Store.** As below, in the bug format, with `kind: bug` in `.espec.yaml`. For Jira, print it from
   `# Bug:` down.
 
 ## Epics
 
-An Epic follows **Epics** in AGENTS.md. What changes here:
+An Epic follows **Epics** in the rules. What changes here:
 
 - **Interview.** The source question, then the rounds of **Draft: the interview** at the level of
   the whole epic: why, what, use cases (actor, trigger, outcome), out of scope, constraints, success
   metrics, the feature flag (one for the epic, or none with the reason) and open questions. No edge
   cases, acceptance criteria, UI design, design step, prototype or analytics follow-up: the tickets
   carry those.
-- **Check and print.** Run the epic readiness check from AGENTS.md and print the epic in one
+- **Check and print.** Run the epic readiness check from the rules and print the epic in one
   Markdown block for the epic ticket. Write nothing under `espec/changes/`: an Epic is not a change.
   When a tool can reach the tracker and the user asks, create or update the epic. Never move it.
-- **Break it into tickets.** Once it reads Ready for breakdown, propose the tickets as AGENTS.md
-  says and let the user merge, split, drop or add. Print the epic again with the final `## Tickets`
+- **Break it into tickets.** Once it reads Ready for breakdown, propose the tickets as **Epics** in
+  the rules says and let the user merge, split, drop or add. Print the epic again with the final `## Tickets`
   list. Then define each confirmed ticket in this same run, one at a time, as a feature definition of
   its own (its own change folder, checklist and ticket), with the epic's answers shown as
   confirmations. Create a ticket in the tracker, as a child of the epic, only when the user asks.
@@ -250,7 +261,7 @@ An Epic follows **Epics** in AGENTS.md. What changes here:
 ## Small lane
 
 When `.espec.yaml` says `lane: small`, or the user asks for the short form for a small change, write
-the short definition of **Lanes** in AGENTS.md: Human aimed summary (one line), Why, What, Out of
+the short definition of **Lanes** in the rules: Human aimed summary (one line), Why, What, Out of
 scope, Acceptance criteria and Open questions. Ask only for those, skip the design step, the prototype step and the analytics follow-up,
 and check only the items of the review checklist that those sections answer. Ask whether it ships
 behind a feature flag, and add the section only on a yes. Say once when the change does not meet the
@@ -276,7 +287,7 @@ Report each item as ✅ or ❌ with a one-line fix:
   shared with.
 - `Success metrics` can be read by an automation: objective and KPI, ROI, one Primary `SM-n`, `GM-n`
   guardrails or "none" with the reason, an experiment design, and every metric in the format of
-  **Measuring success** in AGENTS.md. Run `espec/bin/espec metrics <change-name>` when you can run
+  **Measuring success** in the rules. Run `espec/bin/espec metrics <change-name>` when you can run
   commands: it prints what an automation will read and names what it cannot.
 - `Analytics` is Complete, or "Not needed" or "In parallel" with a reason, when the follow-up applies.
   Otherwise it reads "Does not apply".
@@ -290,14 +301,14 @@ any new `EC-n` and `AC-n` change the result.
 
 ## Storing the result
 
-1. Derive `<change-name>` as described in AGENTS.md (ticket key in lower case plus a slug, or a
+1. Derive `<change-name>` as described in the rules (ticket key in lower case plus a slug, or a
    verb-first slug when there is no ticket yet). If `espec/changes/<change-name>/` exists, ask whether
    to update it or create a new one.
 2. Write `espec/changes/<change-name>/feature.md` with the full document, starting with the marker.
    Then run the design step or the prototype step when one applies, the review checklist on the
    result, and the analytics follow-up.
 3. Write `espec/changes/<change-name>/.espec.yaml` from `espec/templates/espec.yaml` with
-   `status: defined` when the definition is ready. Otherwise write `status: draft`, leave the status
+   `status: defined` and `defined: <today>` when the definition is ready. Otherwise write `status: draft`, leave the status
    line in `feature.md` as `Draft` or `Waiting for analytics`, and say what is still missing and who
    it waits for.
 4. Print the document once more in a single Markdown block so it can be pasted into the ticket. For
@@ -305,7 +316,11 @@ any new `EC-n` and `AC-n` change the result.
    header line: Jira drops the marker and holds the rest in fields. When the ticket system is reachable
    through a tool and the user asks, update the ticket description with the same text. Never update a
    ticket without being asked.
-   Then move the ticket, as **Ticket status** in AGENTS.md says. Once its description holds this
+   Whenever the ticket and `feature.md` hold the same text (after an import, or after that update),
+   save the ticket's description to a file outside the repository and run
+   `espec/bin/espec ticket-diff <change-name> <file> --record`: it checks that both say the same and
+   stores the hash in `.espec.yaml`, so the later commands can tell which side changed.
+   Then move the ticket, as **Ticket status** in the rules says. Once its description holds this
    text (imported from there unchanged, or written there on a yes), move it to the status the
    checklist gave, under the name `tickets.columns` in config.yaml gives it, without asking, and
    report the move on the last line. With `tickets.move: disabled`, or when the ticket does not
@@ -325,8 +340,8 @@ any new `EC-n` and `AC-n` change the result.
   behaviour the person confirmed. Never change a related repository.
 - A prototype is not a design and not an implementation: no application code in it, none taken from
   it. The feature flag section names a flag; it never says how one is built.
-- Keep the ticket and `feature.md` identical from `# Feature:` down. When they differ, show the
-  difference and ask which wins.
+- Keep the ticket and `feature.md` identical from `# Feature:` down. Compare them with
+  `espec/bin/espec ticket-diff`, not by eye. When they differ, show the difference and ask which wins.
 - Do not paste `project.md` or `config.yaml` content into the document.
-- End the reply with the usage line from the **Usage report** section of AGENTS.md, when
+- End the reply with the usage line from the **Usage report** section of the rules, when
   `usage.report` in config.yaml asks for it.

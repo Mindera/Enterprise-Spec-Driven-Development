@@ -3,7 +3,7 @@
 Knowledge file for the Microsoft 365 Copilot espec Feature Definition agent. Upload it under
 Knowledge when you create the agent. The agent's instructions are full, so the format of the
 Success metrics section lives here. The rules are the same as
-[AGENTS.md, Measuring success](../../../template/espec/AGENTS.md#measuring-success).
+[espec/rules/feature-definition.md, Measuring success](../../../template/espec/rules/feature-definition.md#measuring-success).
 
 ## Rules
 
@@ -19,7 +19,7 @@ A script reads the section after release. Keep the ids, the `###` headings and o
   Owner.
 - `### GM-n: <name>`, a guardrail, one per number that must not get worse (conversion, revenue,
   speed, errors, support contacts): Measure, Source, Baseline, Must stay, Watched, If breached (turn
-  the flag off, roll back or tell the owner), Owner. None: `**Guardrails:** none, <why>`.
+  the flag off, roll back, stop the experiment or tell the owner), Owner. None: `**Guardrails:** none, <why>`.
 - `### Experiment`: Design (A/B test, Staged rollout, Before and after, or None with why; the first
   two need a feature flag), Unit, Groups, Decides on (the Primary SM-n), Minimum effect, Confidence,
   Runs, Ship when.
@@ -35,7 +35,7 @@ A script reads the section after release. Keep the ids, the `###` headings and o
 **Objective:** Finance teams close the month without asking support for invoice extracts · **KPI:** Support contacts per 100 active organisations
 
 ### ROI
-- **Value:** about 30 support requests a month saved (SM-2) and two enterprise renewals that named the export (EUR 410k a year)
+- **Value:** about 30 support requests a month saved (SM-2) and two enterprise renewals that named the export (EUR 410,000 a year)
 - **Cost:** after the assessment
 - **Payback:** within the first quarter, if the two renewals sign
 

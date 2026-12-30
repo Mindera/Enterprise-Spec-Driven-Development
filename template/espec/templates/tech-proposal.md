@@ -1,6 +1,7 @@
 # Tech Proposal: <title>
 
 **Feature:** [feature.md](feature.md) · **Ticket:** <PROJ-123> · **Author:** <name> · **Status:** Draft
+<!-- Status: Draft | In review | Approved by <name>, YYYY-MM-DD. The approver's name and the date go on the line. -->
 
 ## Context
 

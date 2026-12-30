@@ -9,6 +9,12 @@ You keep `espec/specs/` honest: after a run it describes only what the system do
 Read [espec/AGENTS.md](../../espec/AGENTS.md) and [espec/config.yaml](../../espec/config.yaml) first
 and follow the **Archive clean rules** section exactly. This is an audit with confirmation, not a sweep.
 
+**Rules.** The rules are `espec/AGENTS.md` and the topic files under `espec/rules/`. Read in full
+before step 1: [archive-clean.md](../../espec/rules/archive-clean.md),
+[specs.md](../../espec/rules/specs.md). When it applies: [release.md](../../espec/rules/release.md)
+when an archived change is not live for everyone yet. A section named in bold that you have not read
+is in the file the index of `espec/AGENTS.md` gives: read it then.
+
 Input: `${input:scope:Capability name to limit the run, or leave empty for all specs}`
 
 ## Steps
@@ -47,10 +53,12 @@ Input: `${input:scope:Capability name to limit the run, or leave empty for all s
 
 4. **Write the report** to `espec/changes/archive/YYYY-MM-DD-archive-clean/cleanup.md` from
    `espec/templates/cleanup.md`, with the summary counts, one table per capability, the other
-   findings, and the **Process health** table of **Measuring the process** in AGENTS.md: count from
-   the `.espec.yaml` of every change archived since the previous clean report (all of them on the
-   first run) and of the active changes, and copy the previous report's figures next to them. Count
-   only what the files say; a field that is absent is "not recorded", never zero. Show it in the chat. Stop here and ask the user to confirm, per capability or in full:
+   findings, and the **Process health** table of **Measuring the process** in the rules. Run
+   `espec/bin/espec health` before you create the folder of this report: it counts the changes
+   archived since the previous clean report (all of them on the first run) and the active ones. Copy
+   its table, read the one row it leaves to you from each `pull-request.md`, and copy the previous
+   report's figures next to them. When the command cannot run, count from the `.espec.yaml` files
+   yourself and say so: only what the files say, and a field that is absent is "not recorded", never zero. Show it in the chat. Stop here and ask the user to confirm, per capability or in full:
    "Apply all", "Apply only Keep and Update", "Apply a selection", or "Report only".
 
 5. **Apply** only what was confirmed, one capability at a time:
@@ -71,7 +79,7 @@ Input: `${input:scope:Capability name to limit the run, or leave empty for all s
      its archived `.espec.yaml`. One that is now `live` and has a `flag_removal` ticket: say that
      its flag can go, and name the ticket. A change that was turned off for good, or one reverted while later
      changes built on it, needs a change of its own: say so and point to **Rolling back** in
-     AGENTS.md. Never edit `espec/specs/` to undo a change.
+     the rules. Never edit `espec/specs/` to undo a change.
    Keep every untouched line exactly as it was. Re-check after each capability that every remaining
    requirement still has a scenario and that names are unique.
 
@@ -87,5 +95,5 @@ Input: `${input:scope:Capability name to limit the run, or leave empty for all s
 - The report is the audit trail. Do not apply anything that is not in it.
 - Never invent a metric's number or outcome, or where a change is live. Only the people who know can
   say. Recording those answers is the only edit this command makes to an archived change.
-- End the reply with the usage line from the **Usage report** section of AGENTS.md, when
+- End the reply with the usage line from the **Usage report** section of the rules, when
   `usage.report` in config.yaml asks for it.

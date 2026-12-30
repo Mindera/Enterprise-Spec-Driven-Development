@@ -11,8 +11,8 @@ The ticket template (step 4 onwards) still applies, because the ticket is the ha
 
 | | |
 |---|---|
-| Who | A Rovo or M365 Copilot admin to create and share the agents (fifteen minutes). A Jira or GitHub admin for the ticket template (ten minutes). Then every PM and Designer. |
-| Needs | Rovo with agent creation enabled, or Microsoft 365 Copilot with agent builder. A Jira project or a GitHub repository for tickets. |
+| Who | A Rovo or M365 Copilot admin to create and share the agents (fifteen minutes). A Jira, GitHub or Azure Boards admin for the ticket template (ten minutes). Then every PM and Designer. |
+| Needs | Rovo with agent creation enabled, or Microsoft 365 Copilot with agent builder. A Jira project, a GitHub repository or an Azure Boards project for tickets. |
 | Result | Two shared agents, a ticket template, and a product team that can produce a definition engineering accepts without a rewrite: the feature flag question answered, the feature tried on designs or on a prototype, and, when the project asks for it, the Analytics team's answer on what to measure. |
 
 Everything to paste lives in [product-ai/](../../product-ai/README.md).
@@ -35,19 +35,24 @@ Configure. In both:
 2. **Description:** copy it from the agent file.
 3. **Instructions:** paste the whole `Instructions` block from the agent file, unchanged. Do not
    summarise it: the readiness check and the product boundary rules are the point. One line is
-   yours to set: `Analytics follow-up: OFF`. Change it to `ON` when engineering's
+   yours to set in both tools: `Analytics follow-up: OFF`. Change it to `ON` when engineering's
    `espec/config.yaml` says `analytics.follow_up: enabled` ([step 7](#step-7-the-analytics-follow-up-optional)).
-   The agent cannot read that file, so this line is how it knows.
+   The agent cannot read that file, so this line is how it knows. In Rovo, the last lines of the
+   instructions carry three more settings from that file ([step 4](#step-4-add-the-ticket-template)).
 4. **Conversation starters:** the ones in the agent file.
 5. **Knowledge:** in M365 Copilot, upload
-   [knowledge/espec-success-metrics.md](../../product-ai/m365-copilot/knowledge/espec-success-metrics.md)
-   [knowledge/espec-edge-cases.md](../../product-ai/m365-copilot/knowledge/espec-edge-cases.md)
-   and [knowledge/espec-epics.md](../../product-ai/m365-copilot/knowledge/espec-epics.md): the
-   Instructions field is full, so the format of the success metrics, the edge case sweep and the epic
-   rules live there. Rovo carries all three in its instructions. Optional in both: the Confluence space or SharePoint site with product
+   [knowledge/espec-success-metrics.md](../../product-ai/m365-copilot/knowledge/espec-success-metrics.md),
+   [knowledge/espec-edge-cases.md](../../product-ai/m365-copilot/knowledge/espec-edge-cases.md),
+   [knowledge/espec-epics.md](../../product-ai/m365-copilot/knowledge/espec-epics.md)
+   and [knowledge/espec-review.md](../../product-ai/m365-copilot/knowledge/espec-review.md): the
+   Instructions field is full, so the format of the success metrics, the edge case sweep, the epic
+   rules and the review of a definition live there. Rovo carries all four in its instructions. Optional in both: the Confluence space or SharePoint site with product
    strategy, personas and the glossary. This is what makes the agent use your words.
-6. **Actions (Rovo, optional):** Jira "Create work item" and "Update work item description". The
-   agent uses them only when asked, and asks before every write.
+6. **Actions (Rovo, optional):** Jira "Create work item" and "Update work item description", and
+   the action that transitions a work item. The agent creates a work item or writes a description
+   only when asked. With ticket moves on (`Ticket status: ON`,
+   [step 4](#step-4-add-the-ticket-template)), it then moves the ticket it wrote to its status
+   without a question.
 7. **Capabilities (M365):** none. Leave code interpreter and image generation off.
 8. **Share** with the product and design groups.
 
@@ -71,10 +76,11 @@ from that file, or keep the columns you have: engineering writes their names in 
 under `tickets.columns`, per command, and names the board under `tickets.board`. Two espec statuses
 can share one of your columns, and a status your board has no place for is left empty.
 
-The engineering commands move the ticket themselves, through the Jira connection of the developer
-who runs them, and so does the Rovo agent once it has written the ticket. "Who moves it" below is
-whose step it is. A team that prefers to move tickets by hand turns this off with
-`tickets.move: disabled` in the same file.
+Once engineering sets `tickets.move: enabled` in the same file, the engineering commands move the
+ticket themselves, through the Jira connection of the developer who runs them, and so does the Rovo
+agent once it has written the ticket. "Who moves it" below is whose step it is. A new project
+starts with `tickets.move: disabled`: each command then says which move to make, and a person
+makes it.
 
 The Rovo agent cannot read that file. The last lines of its instructions hold the same three
 things, and an admin keeps them in step: `Ticket status: ON` or `OFF`, the board's names for Draft,
@@ -103,24 +109,38 @@ The same statuses as a board, one column each, with the espec step behind every 
 For bugs, save
 [ticket-templates/jira-bug-report.md](../../product-ai/ticket-templates/jira-bug-report.md) as the
 description template of the Bug issue type. A bug uses the same statuses without the three assessment
-ones.
+ones. For epics, save [ticket-templates/epic.md](../../product-ai/ticket-templates/epic.md) as the
+description template of the Epic issue type. An epic is never moved by the commands: its tickets are.
 
 **GitHub Issues.** Nothing to do: the repository initialised by engineering carries
 `.github/ISSUE_TEMPLATE/feature-definition.md`, so "New issue, Feature definition" opens the skeleton
 with the `feature-definition` label applied, and `bug-report.md`, so "New issue, Bug report" opens a
-bug report with the `bug` label.
+bug report with the `bug` label. `espec update` does not refresh these two files: it reports the ones
+that differ from the toolkit, and engineering copies them again by hand. An epic is a parent issue
+whose body is the block in [ticket-templates/epic.md](../../product-ai/ticket-templates/epic.md).
+
+**Azure Boards.** A project administrator saves the same blocks as work item templates: the feature
+definition from
+[ticket-templates/jira-feature-definition.md](../../product-ai/ticket-templates/jira-feature-definition.md)
+for the User Story type (or the type engineering sets under
+`tickets.azure_devops.feature_work_item_type`), the bug report from
+[ticket-templates/jira-bug-report.md](../../product-ai/ticket-templates/jira-bug-report.md) for the
+Bug type, and the epic from [ticket-templates/epic.md](../../product-ai/ticket-templates/epic.md) for
+the Epic or Feature type. The whole definition goes in Description. The states and tags that carry
+the espec statuses are in
+[ticket-templates/azure-boards.md](../../product-ai/ticket-templates/azure-boards.md).
 
 In a GitHub issue, keep the first line of the template, `<!-- espec:feature-definition v1 -->`. It is
-how engineering's tools recognise a feature definition there. A Jira description has no such line:
-Jira drops HTML comments and already holds the key, the reporter and the status in fields, so the
-description starts at `# Feature:`. Engineering's tools recognise it by the issue type and the
+how engineering's tools recognise a feature definition there. A Jira description or an Azure Boards
+Description has no such line: both drop HTML comments and already hold the key, the reporter and the
+status in fields, so the description starts at `# Feature:`. Engineering's tools recognise it by the issue type and the
 `## Why`, `## What` and `## Acceptance criteria` headings, and the import adds the marker and the
 header line to `feature.md`.
 
 ## Step 5: run one definition together
 
 Book thirty minutes with the PMs and Designers and define a real, small feature with the agent on
-screen. Three things to show:
+screen. Five things to show:
 
 - **The interview.** The agent asks in rounds of at most four questions and insists on a second and
   third use case and on edge cases. Answer with specifics (numbers, names, dates). Vague answers
@@ -148,7 +168,8 @@ decisions and confirmations, each with an owner, after which engineering assesse
 Anyone can check a ticket before engineering sees it with
 [prompts/review-feature-definition.prompt.md](../../product-ai/prompts/review-feature-definition.prompt.md).
 It runs the same checks as engineering's inspect command, so both sides reach the same verdict. QA
-and product leads use it most.
+and product leads use it most. The Feature Definition agent runs the same review when someone says
+"Review my feature definition" and pastes one.
 
 ## Step 7: the analytics follow-up (optional)
 
@@ -157,7 +178,7 @@ engineering starts. It is a project decision, made once, and engineering records
 `espec/config.yaml` as `analytics.follow_up: enabled`.
 
 1. Set `Analytics follow-up: ON` in the Feature Definition agent's instructions (step 2). The agent
-   then ends a definition that passes every line with **Waiting for analytics**, not Ready.
+   then ends a definition that passes every other line with **Waiting for analytics**, not Ready.
 2. Give PMs the [analytics follow-up prompt](../../product-ai/prompts/analytics-follow-up.prompt.md).
    Run once with the definition, it writes the ticket for the Analytics team and the Analytics
    section with status Requested. Run again with the team's answer, it fills the section and sets it
@@ -165,7 +186,9 @@ engineering starts. It is a project decision, made once, and engineering records
 3. Agree with the Analytics team where their tickets go, and have engineering write it in
    `espec/config.yaml`: the board as `analytics.board`, its project as `analytics.project`, the type
    of ticket they work from as `analytics.issue_type`. To ask them something else than the standard
-   three questions, engineering points `analytics.template` at a text of yours. Then add the
+   four questions (what must be measured, where the numbers are read, how the groups of an
+   experiment are told apart, whether a baseline is needed before release), engineering points
+   `analytics.template` at a text of yours. Then add the
    **Waiting for analytics** status, label or tag from
    [ticket-templates/analytics-follow-up.md](../../product-ai/ticket-templates/analytics-follow-up.md).
 4. Tell PMs the two ways out for one ticket: **Not needed**, with the reason, and **In parallel**,
@@ -183,7 +206,7 @@ definition that carries an Analytics section is held to it.
   section plus new `EC-n` and `AC-n` entries numbered after the existing ones.
 - "Prototype this feature" in the UI Design agent returns one page that opens in a browser.
 - With the analytics follow-up on, the Feature Definition agent ends on Waiting for analytics.
-- The pasted ticket starts with the marker line (GitHub) or with `# Feature:` (Jira).
+- The pasted ticket starts with the marker line (GitHub) or with `# Feature:` (Jira, Azure Boards).
 - Engineering runs `/espec-inspect-feature-definition` on that ticket and gets zero blocking findings.
 
 ## Common problems

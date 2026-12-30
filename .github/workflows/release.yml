@@ -2,6 +2,8 @@ name: release
 
 # Tags and publishes every version merged to main. The tag is vX.Y.Z from VERSION and the release notes
 # are that version's section of CHANGELOG.md, so projects can pin a version with git checkout vX.Y.Z.
+# Only main releases: a manual run from another branch does nothing, so no tag can point at a commit
+# that never reached main. The checks run again on the commit that gets the tag.
 
 on:
   push:
@@ -15,9 +17,16 @@ permissions:
 jobs:
   release:
     name: Tag and release VERSION
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: The commit that gets the tag passes the checks
+        run: |
+          python3 scripts/ci/check-docs.py
+          python3 scripts/ci/check-version.py
+          bash scripts/ci/smoke-bash.sh
 
       - name: Create the release when it does not exist yet
         env:

@@ -1,9 +1,11 @@
 ticket: BILL-180
 title: Large exports fail since release 2026.11.4
 kind: bug
-lane: urgent                     # standard | small | urgent (see AGENTS.md, Lanes)
+lane: urgent                     # standard | small | urgent (see espec/rules/lanes.md, Lanes)
 status: in-progress              # draft | defined | proposed | in-progress | implemented | archived | cancelled
 created: 2026-11-19
+proposed: 2026-11-23
+approved: 2026-11-24
 owners:
   product: Mariana Costa
   engineering: Priya Raghavan

@@ -9,7 +9,7 @@ another), followed by the feature definition.
 It runs twice. First it writes the ticket for the Analytics team and the line that makes the feature
 wait. Later, with the Analytics team's answer, it writes the Analytics section and the feature can go
 on. The rules are in
-[AGENTS.md, Analytics follow-up](../../template/espec/AGENTS.md#analytics-follow-up). With GitHub
+[espec/rules/analytics.md, Analytics follow-up](../../template/espec/rules/analytics.md#analytics-follow-up). With GitHub
 Copilot, `/espec:feature-definition` does both in the repository.
 
 ```text
