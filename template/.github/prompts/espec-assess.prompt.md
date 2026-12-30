@@ -14,6 +14,15 @@ formats** sections. Then read [espec/project.md](../../espec/project.md) and
 [espec/config.yaml](../../espec/config.yaml) for the stack, the teams and the traps. Apply them; do
 not paste them.
 
+**Rules.** The rules are `espec/AGENTS.md` and the topic files under `espec/rules/`. Read in full
+before step 1: [feature-definition.md](../../espec/rules/feature-definition.md),
+[assessment.md](../../espec/rules/assessment.md), [splitting.md](../../espec/rules/splitting.md),
+[ticket-status.md](../../espec/rules/ticket-status.md). When it applies:
+[epics.md](../../espec/rules/epics.md) when the ticket is an Epic;
+[bugs.md](../../espec/rules/bugs.md) for a bug; [repositories.md](../../espec/rules/repositories.md)
+when `config.yaml` lists `repos:` or `related_repos:`. A section named in bold that you have not
+read is in the file the index of `espec/AGENTS.md` gives: read it then.
+
 Input: `${input:source:Ticket key or URL, a pasted feature definition, or a change name under espec/changes/}`
 
 ## Steps
@@ -30,7 +39,9 @@ Input: `${input:source:Ticket key or URL, a pasted feature definition, or a chan
    tech proposal finds the root cause. Say so, point to `/espec:tech-proposal` and stop. Continue only
    when the user asks for one, for a fix that depends on another team; then the steps to reproduce
    and every `AC-n` are what you search the code for.
-   Once you go on, move the ticket to In technical assessment, as **Ticket status** in AGENTS.md
+   An Epic (a ticket of the tracker's epic type, or a text that starts at `# Epic:`) is not
+   assessed: its tickets are. Say so, name the tickets under `## Tickets` and stop.
+   Once you go on, move the ticket to In technical assessment, as **Ticket status** in the rules
    says: under the name `tickets.columns` in config.yaml gives it, without asking.
 
 2. **Read the main specs.** Read every spec under `espec/specs/` whose capability the feature could
@@ -61,14 +72,14 @@ Input: `${input:source:Ticket key or URL, a pasted feature definition, or a chan
    release slot, an approval. Mark each one **Unconfirmed** with the owner to ask and what they must
    confirm. Code that calls a service proves the call exists today; it does not prove the owner will
    support the new use. Read the repositories under `related_repos:` in `config.yaml` that the
-   feature depends on, as **Related repositories** in AGENTS.md says, and cite their code as
+   feature depends on, as **Related repositories** in the rules says, and cite their code as
    `repos/<name>/...`.
 
 6. **List alternatives with consequences for product.** Where the code offers a materially different
    way to meet a use case, or where a Forced technical note conflicts with an outcome in the
    definition, describe each option and what product would gain and give up: time, scope, behaviour
    the user sees. Do not pick one.
-   When the feature shows the size signals of **Size, splitting and dependencies** in AGENTS.md (more
+   When the feature shows the size signals of **Size, splitting and dependencies** in the rules (more
    than three capabilities, acceptance criteria that could ship on their own, work for more than one
    team), propose slices here: which `UC-n` and `AC-n` go in each and what each delivers alone. A
    slice is something a user can do, never a layer. Splitting the ticket is product's decision.
@@ -82,7 +93,7 @@ Input: `${input:source:Ticket key or URL, a pasted feature definition, or a chan
    it. "Explore the codebase" is not a spike; do that now.
 
 9. **Report.** Print the report in the Technical assessment report format. Number the findings, mark
-   each Blocking or Advisory as AGENTS.md defines, set the outcome, and end with the comment for the
+   each Blocking or Advisory as the rules define, set the outcome, and end with the comment for the
    ticket. When the user asks, save the report to
    `espec/changes/<change-name>/inspections/YYYY-MM-DD-assess.md`.
    Then move the ticket to the status of the outcome: Further discovery required, or Assessed,
@@ -103,5 +114,5 @@ Input: `${input:source:Ticket key or URL, a pasted feature definition, or a chan
 - Quote; do not paraphrase. A finding names the `AC-n`, the constraint or the `FT-n` and the words
   that triggered it, and every claim about the code cites a path.
 - One outcome. Ready for tech proposal only with zero blocking findings.
-- End the reply with the usage line from the **Usage report** section of AGENTS.md, when
+- End the reply with the usage line from the **Usage report** section of the rules, when
   `usage.report` in config.yaml asks for it.

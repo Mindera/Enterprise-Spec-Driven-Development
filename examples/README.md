@@ -5,7 +5,7 @@ spec. The product is **Ledgerly**, a B2B invoicing web app (Java and Spring back
 PostgreSQL, Jira project `BILL`). The feature is ticket **BILL-142, Export invoices as CSV**: finance users
 export the invoices that match the current list filters.
 
-Every file here is in the exact format described in `template/espec/AGENTS.md`, so you can use it as a
+Every file here is in the exact format the rules describe (`template/espec/AGENTS.md` and `template/espec/rules/`), so you can use it as a
 reference for what each phase produces and how the pieces reference each other.
 
 Three smaller changes to the same product follow it: [a bug report](#a-bug-report),
@@ -84,8 +84,8 @@ Follow the phases in order.
 
 9. **Phase 4, archive clean.**
    [`archive-clean/cleanup.md`](archive-clean/cleanup.md) is a sample report from `/espec:archive-clean` run
-   later over four capabilities, showing a Keep, an Update with the corrected text, a Purge with evidence, and
-   the applied actions appended after confirmation.
+   later over four capabilities, showing a Keep, an Update with the corrected text, a Purge with evidence, the
+   process health table, and the applied actions appended after confirmation.
 
 ## Inspections
 
@@ -97,7 +97,7 @@ change, in that order. They show what a reviewer gets: the checklist and tables,
 marked Blocking or Advisory, the verdict or outcome, and the comment to paste on the ticket.
 
 All three reports are honest snapshots, taken before approval. The feature definition came back **Ready
-for tech proposal** with seven advisory findings, which product chose to leave as they were. The technical
+for tech proposal** with six advisory findings, which product chose to leave as they were. The technical
 assessment came back **Further discovery required** with one blocking finding: the forced note `FT-1`
 asks for the nightly batch, which runs once at 02:00 UTC and cannot meet the 10-second outcome in AC-1.
 Product chose the same day to let engineering override it as long as exports show on the same Ops
@@ -138,7 +138,7 @@ validates it as a bug, and checks that the same text fails as a feature definiti
 change in the **small lane**: three weeks after the export shipped, users read the number on the button
 as exports waiting, so the label changes from "Export CSV (1,284)" to "Export 1,284 invoices as CSV". It
 is shown as the one pull request looked when it merged. Rules:
-[AGENTS.md, Lanes](../template/espec/AGENTS.md#lanes).
+[espec/rules/lanes.md, Lanes](../template/espec/rules/lanes.md#lanes).
 
 - [`feature.md`](changes/bill-176-rename-export-button/feature.md) is the short definition: Human aimed summary,
   Why, What, Out of scope, three acceptance criteria and Open questions. No use cases, no edge cases, no UI design

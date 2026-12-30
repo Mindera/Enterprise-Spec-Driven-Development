@@ -61,7 +61,7 @@ and the command says why. `--no-pull` leaves existing clones alone.
 
 ## Step 3: add house rules
 
-The conventions in the **Spec hub** section of `espec/AGENTS.md` apply as soon as `repos:` is not
+The conventions in the **Spec hub** section of `espec/rules/repositories.md` apply as soon as `repos:` is not
 empty: `### Repo: <name>` sub-sections in the tech proposal, `[<name>]` prefixes on task groups, one
 code pull request per repository. Add what is specific to your repositories under `rules:` in
 `config.yaml`, for example:

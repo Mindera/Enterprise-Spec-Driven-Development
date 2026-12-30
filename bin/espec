@@ -1,4 +1,4 @@
 #!/usr/bin/env bash
 # Thin wrapper: the real CLI lives in the template so that every project set up with
 # `espec init` carries its own copy at espec/bin/espec.
-exec "$(cd "$(dirname "$0")/.." && pwd)/template/espec/bin/espec" "$@"
+exec "$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)/template/espec/bin/espec" "$@"

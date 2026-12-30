@@ -10,6 +10,13 @@ repository. Read [espec/AGENTS.md](../../espec/AGENTS.md) and
 [espec/config.yaml](../../espec/config.yaml) first and follow the
 **Pull request description format** and **Reviewing the code** sections.
 
+**Rules.** The rules are `espec/AGENTS.md` and the topic files under `espec/rules/`. Read in full
+before step 1: [pull-request.md](../../espec/rules/pull-request.md). When it applies:
+[security.md](../../espec/rules/security.md) when `pull-request.md` reports security findings;
+[repositories.md](../../espec/rules/repositories.md) when `config.yaml` lists `repos:` or
+`related_repos:`. A section named in bold that you have not read is in the file the index of
+`espec/AGENTS.md` gives: read it then.
+
 Input: `${input:target:Pull request number or URL, branch or change name (leave empty for the current branch). In a spec hub: code pull request URL, then the change name}`
 
 **Spec hub.** When `repos:` in `config.yaml` lists repositories, the code lives in `repos/<name>` and
@@ -21,12 +28,18 @@ optionally followed by the change name. Steps 1 to 5 below say what differs.
 1. **Check the tool.** `review.tool` in `config.yaml` must be `diffcompass`. When it is `none`, say so,
    point to the manual path in **Reviewing the code** (read `pull-request.md`, then follow
    **How to review**: entry points, the core, then tests) and stop. Run `diffcompass doctor`.
-   - The command is missing: DiffCompass is not installed. Show the install command for this machine,
-     from the [DiffCompass](https://github.com/Mindera/diffcompass) README, offer to run it and wait
-     for the answer:
-     - macOS and Linux: `curl -fsSL https://github.com/Mindera/diffcompass/releases/latest/download/install.sh | bash`
-     - Windows (PowerShell): `irm https://github.com/Mindera/diffcompass/releases/latest/download/install.ps1 | iex`
-   - On a yes: run it, run `diffcompass doctor` again and carry on with the review. When the command
+   - The command is missing: [DiffCompass](https://github.com/Mindera/diffcompass) is not installed.
+     Show the two install commands for this machine, offer to run them and wait for the answer.
+     `<release>` is `download/<review.version>` when `review.version` in `config.yaml` names a
+     release, and `latest/download` when it is empty:
+     - macOS and Linux: `curl -fsSL https://github.com/Mindera/diffcompass/releases/<release>/install.sh -o <temp folder>/diffcompass-install.sh`,
+       then `bash <temp folder>/diffcompass-install.sh`, with `--version <review.version>` when it is set
+     - Windows (PowerShell): `irm https://github.com/Mindera/diffcompass/releases/<release>/install.ps1 -OutFile $env:TEMP\diffcompass-install.ps1`,
+       then `& $env:TEMP\diffcompass-install.ps1`, with `-Version <review.version>` when it is set
+
+     The script is saved before it runs, so the reviewer can read it: say where it is. Never pipe a
+     download into a shell.
+   - On a yes: download it, run it, run `diffcompass doctor` again and carry on with the review. When the command
      is still not found, it is not on the PATH yet. On macOS and Linux, call it as
      `~/.local/bin/diffcompass` for this review and tell the reviewer to add `~/.local/bin` to the
      PATH. On Windows, ask the reviewer to open a new terminal and run `/espec:review` again, and stop.
@@ -105,5 +118,5 @@ optionally followed by the change name. Steps 1 to 5 below say what differs.
   request.
 - Do not review the diff yourself in the chat instead of the tour. When the tour cannot start, say why
   and point to the manual path.
-- End the reply with the usage line from the **Usage report** section of AGENTS.md, when
+- End the reply with the usage line from the **Usage report** section of the rules, when
   `usage.report` in config.yaml asks for it.

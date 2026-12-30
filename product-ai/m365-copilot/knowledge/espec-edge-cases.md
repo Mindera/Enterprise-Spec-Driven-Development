@@ -3,7 +3,7 @@
 Knowledge file for the Microsoft 365 Copilot espec Feature Definition agent. Upload it under
 Knowledge when you create the agent, next to the success metrics format. The agent's instructions are
 full, so the edge case sweep lives here. The rules are the same as the edge case rules in
-[AGENTS.md, Feature definition format](../../../template/espec/AGENTS.md#feature-definition-format-featuremd).
+[espec/rules/feature-definition.md, Feature definition format](../../../template/espec/rules/feature-definition.md#feature-definition-format-featuremd).
 
 ## Why a sweep
 

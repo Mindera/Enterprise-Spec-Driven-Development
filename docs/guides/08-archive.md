@@ -12,7 +12,7 @@ and the next tech proposal reads it.
 | Input | A change at `implemented` with every task checked and `pull-request.md` present |
 | Output | `espec/specs/<capability>/spec.md` updated for every capability the deltas touch. The folder at `espec/changes/archive/YYYY-MM-DD-<change-name>/` with `.espec.yaml` at `archived`. A release note. |
 | Time | Ten minutes, plus a short pull request |
-| Rules | [AGENTS.md, Archive rules](../../template/espec/AGENTS.md#archive-rules-especarchive) and [conventions.md, Archive merge order and conflicts](../conventions.md#archive-merge-order-and-conflicts) |
+| Rules | [espec/rules/archive.md, Archive rules](../../template/espec/rules/archive.md#archive-rules-especarchive) and [conventions.md, Archive merge order and conflicts](../conventions.md#archive-merge-order-and-conflicts) |
 
 ## Before you start
 
@@ -56,8 +56,9 @@ folder stays as the record of why the work stopped.
 
 ### The sync plan
 
-For every `specs/<capability>/spec.md` in the change it locates the main spec and lists what will
-happen: requirements renamed, removed, modified, added, or a new main spec created from the delta's
+The plan is the output of `espec sync <change-name> --dry-run`, which the command runs for you (an
+assistant that cannot run commands builds the same plan by reading, and says so). For every
+`specs/<capability>/spec.md` in the change it locates the main spec and lists what will happen: requirements renamed, removed, modified, added, or a new main spec created from the delta's
 Purpose and ADDED requirements. It also lists conflicts:
 
 | Situation | Result |
@@ -82,13 +83,15 @@ were already applied another way; it asks why and records the reason as `archive
 
 ### Apply, verify, move
 
-The deltas are applied one capability at a time in the order RENAMED, REMOVED, MODIFIED, ADDED,
-matching headings by exact text. Everything the delta does not mention stays as it was, Purpose
+`espec sync <change-name>` applies the deltas, so the edit is the same every time and no requirement
+is retyped by a model. They are applied one capability at a time in the order RENAMED, REMOVED,
+MODIFIED, ADDED, matching headings by exact text. Everything the delta does not mention stays as it was, Purpose
 included. Base stamp lines stay in the archived delta; they never reach a main spec. Each touched
 main spec is then verified: no delta headings remain, every requirement has a
 scenario, names are unique, and the result matches the plan: removed and old renamed headings are
 gone, added, modified and new renamed ones hold the delta's text. The conflict checks are not run
-again on the synced spec, where a removed requirement is meant to be missing. Only then does the folder
+again on the synced spec, where a removed requirement is meant to be missing. The CLI writes nothing when a check fails, and records `synced` with the date in `.espec.yaml`
+when it is done. Only then does the folder
 move to `espec/changes/archive/YYYY-MM-DD-<change-name>/`, with `status: archived` and the date in
 `.espec.yaml`. An existing archive folder is never overwritten.
 
@@ -169,7 +172,7 @@ feature flag, and a "To check after release" list with
 each success metric, its date and who reads it. Paste it as the closing comment on the ticket. When
 Copilot can reach the ticket and you ask, it posts the comment; it never does so unasked. The move
 to **Done / Released** it makes on its own, after a move to **Accepted / Ready for release** when it
-recorded the acceptance and the ticket was not there yet. With `tickets.move: disabled` it prints the move and you make it.
+recorded the acceptance and the ticket was not there yet. With `tickets.move: disabled`, which is how a new project starts, it prints the move and you make it.
 
 ### Commit
 

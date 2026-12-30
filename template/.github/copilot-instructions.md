@@ -1,14 +1,16 @@
 # Copilot instructions
 
 This repository uses **espec** for spec-driven development. Specifications live under `espec/`.
-Read `espec/AGENTS.md` for the conventions and `espec/project.md` for project context.
+Read `espec/AGENTS.md` for the conventions (its index names the topic file under `espec/rules/` for
+the work at hand) and `espec/project.md` for project context.
 When `ai.allowed` in `espec/config.yaml` lists assistants and `github-copilot` (or, in GitHub Copilot
 CLI, `copilot-cli`) is not one of them, say so and stop: this project does not allow you.
 
 ## Workflow
 
 1. **Feature definition** (what and why) arrives as a ticket and is stored in
-   `espec/changes/<change-name>/feature.md`.
+   `espec/changes/<change-name>/feature.md`. An issue that starts at `# Epic:` is not a change:
+   work on its tickets, never on the epic.
 2. **Tech proposal** (how) is written by engineering: `tech-proposal.md`, delta specs, `tasks.md`.
 3. **Implementation** follows the tasks and checks them off as they are verified.
 4. **Archive** folds the deltas into `espec/specs/` and moves the change to `espec/changes/archive/`.
@@ -36,7 +38,7 @@ and follow the prompt file.
   the proposal, and `.github/prompts/espec-implementation.prompt.md` once its status line says Approved.
 - Do not change behaviour that is not described in an approved change under `espec/changes/`.
   When a request needs a behaviour change, say so and point to `/espec-tech-proposal`. Two lanes in
-  `espec/AGENTS.md` (Lanes) shorten the path and never remove it: a small change travels with its
+  `espec/rules/lanes.md` (Lanes) shorten the path and never remove it: a small change travels with its
   change folder in one pull request, and an urgent fix ships with an `.espec.yaml` that says when its
   paper is due. A pull request that changes no behaviour says `espec: no behaviour change` in its
   description.
@@ -48,7 +50,7 @@ and follow the prompt file.
   (`espec/AGENTS.md`, Working with AI).
 - Scenarios in specs use `#### Scenario:` with four hashes and GIVEN / WHEN / THEN / AND bullets.
 - End `/espec-tech-proposal` and `/espec-implementation` with the coverage report defined in
-  `espec/AGENTS.md` (Coverage report), computed from the files on disk: every product id Covered,
+  `espec/rules/coverage.md` (Coverage report), computed from the files on disk: every product id Covered,
   Partial or Missing, every acceptance criterion Delivered, Partial or Not delivered.
 - End every espec command with the usage line defined in `espec/AGENTS.md` (Usage report), as
   `usage.report` in `espec/config.yaml` sets it: the credits, premium requests or tokens the run used

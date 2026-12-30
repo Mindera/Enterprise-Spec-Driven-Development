@@ -12,5 +12,5 @@
 
 ## QA verification
 
-- [x] Q.1 Verify AC-1 A large export completes on production. 2026-11-19 12:05, release 2026.11.5, internal organisation, fin.manager: 12,400 rows ready in 44 s, file complete, no failure on the "Invoice exports" panel since 11:52. Confirmed on INC-204 by Priya Raghavan. Pass.
-- [x] Q.2 Verify AC-2 An export at the limit completes on staging. 2026-11-23, seeded 50,000-row filter: ready in 1 min 41 s, 50,000 rows, never shown as failed. Pass.
+- [x] Q.1 Verify AC-1 A large export completes on production. 2026-11-19 12:05, release 2026.11.5, internal organisation, fin.manager: 12,400 rows ready in 44 s, file complete, no failure on the "Invoice exports" panel since 11:52. Confirmed on INC-204 by Priya Raghavan. Pass. (verified by Priya Raghavan, 2026-11-19, production)
+- [x] Q.2 Verify AC-2 An export at the limit completes on staging. 2026-11-23, seeded 50,000-row filter: ready in 1 min 41 s, 50,000 rows, never shown as failed. Pass. (verified by Daniel Okafor, 2026-11-23, staging)

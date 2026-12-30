@@ -1,0 +1,48 @@
+name: prompt-evals
+
+# Runs the prompt evaluations (scripts/evals/run.sh): a real assistant, headless, on throwaway
+# projects. They cost tokens, so they run on demand and never on a pull request. To run them on a
+# rhythm as well, add a schedule below. Without the ANTHROPIC_API_KEY secret the job says so and
+# does nothing.
+
+on:
+  workflow_dispatch:
+    inputs:
+      cases:
+        description: "Cases to run, separated by spaces. Empty: all of them."
+        required: false
+        default: ""
+  # schedule:
+  #   - cron: "0 3 * * 1"   # Mondays at 03:00 UTC
+
+permissions:
+  contents: read
+
+jobs:
+  evals:
+    name: Prompt evaluations
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      CASES: ${{ inputs.cases }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Run the cases
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::notice::No ANTHROPIC_API_KEY secret: the prompt evaluations did not run."
+            exit 0
+          fi
+          npm install --global @anthropic-ai/claude-code
+          # $CASES is split into words on purpose: each word is a case name, checked by run.sh.
+          ESPEC_EVAL_OUT="$RUNNER_TEMP/evals" bash scripts/evals/run.sh $CASES
+
+      - name: Keep the replies
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: prompt-eval-replies
+          path: ${{ runner.temp }}/evals/*/reply.md
+          if-no-files-found: ignore

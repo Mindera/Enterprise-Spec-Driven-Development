@@ -94,6 +94,34 @@ attached.
 - Duplicate requirement names: none.
 - Requirements without scenarios: payment-reminders › Reminder opt-out (handled as Update above).
 - Archived changes eligible for pruning: none. `archive.clean.prune_archived_changes_older_than_days` is 0.
+- Success metrics due for review (change, SM-n or GM-n, target or limit, due date, outcome once given): none
+  due yet. The first review is `2026-10-24-bill-142-invoice-csv-export`, due 2027-03-31.
+- Changes not live for everyone yet (change, rollout, note, where it stands now once given):
+  `2026-10-24-bill-142-invoice-csv-export`, `rollout: partial`, "flag invoice-csv-export: internal organisation,
+  then the three design partners; everyone one week later if the error rate stays under 1%". Priya Raghavan,
+  2026-10-24: on for the internal organisation, the three design partners are next.
+
+## Process health
+
+Counted by `espec/bin/espec health` on 2026-10-24. This is the first archive-clean report of the repository, so
+there is no previous report to compare with: its column holds `-`.
+
+| Measure | This report | Previous report |
+|---------|-------------|-----------------|
+| Changes archived (features, bugs) | 1 (1, 0) | - |
+| By lane: standard, small, urgent | 1, 0, 0 | - |
+| Median days from created to archived | 4 | - |
+| Median days to each step: defined, proposed, approved, implemented, archived | 1, 1, 0, 1, 1 | - |
+| Urgent changes past their catch_up_by | 0 | - |
+| Archived without acceptance | 0 | - |
+| Archived with open tasks | 0 | - |
+| Archived without syncing their deltas | 0 | - |
+| Archived with deferred work and no follow-up | 0 | - |
+| Success metrics: met, partly met, not met, not measured | 0, 0, 0, 0 | - |
+| Metrics reviews overdue | 0 | - |
+| Changes not live for everyone yet (oldest) | 1 (2026-10-24-bill-142-invoice-csv-export) | - |
+| Changes cancelled | 0 | - |
+| Active changes with no move in 30 days, by status | 0 | - |
 
 ## Applied actions
 

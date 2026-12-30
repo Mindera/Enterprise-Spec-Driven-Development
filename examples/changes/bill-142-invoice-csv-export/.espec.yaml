@@ -3,8 +3,12 @@ title: Export invoices as CSV
 kind: feature
 status: implemented              # draft | defined | proposed | in-progress | implemented | archived | cancelled
 created: 2026-10-20
+defined: 2026-10-21
+proposed: 2026-10-22
+approved: 2026-10-22
+implemented: 2026-10-23
 owners:
   product: Mariana Costa
   engineering: Priya Raghavan
   qa: Daniel Okafor
-skip_specs: false                # true only when no observable behaviour changes
+skip_specs: false                # true only when the main specs need no change (see rules/specs.md)

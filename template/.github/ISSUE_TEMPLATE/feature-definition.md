@@ -28,6 +28,7 @@ labels: feature-definition
 - **Main flow:**
   1.
 - **Outcome:**
+- **Alternative flows:**
 
 ## Edge cases
 
@@ -83,7 +84,7 @@ labels: feature-definition
 - **Baseline:** <value and when it was read>
 - **Must stay:** <comparison, such as <= 1.5s>
 - **Watched:** <release to release + 30d>
-- **If breached:** <turn the flag off, roll back or tell the owner>
+- **If breached:** <turn the flag off, roll back, stop the experiment or tell the owner>
 - **Owner:** <who watches it>
 
 ### Experiment
