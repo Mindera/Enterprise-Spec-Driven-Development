@@ -551,14 +551,15 @@ AI_NAMES="github-copilot copilot-cli claude-code codex cursor gemini-cli windsur
 
 # codeowners_problems FILE: what keeps the CODEOWNERS entries for espec paths from requesting a review,
 # one line each: an owner that is a placeholder (TODO, TBD, FIXME, <...>, your-org), which GitHub
-# reports as an unknown owner, or an espec path with no owner. Prints "no espec paths" alone when no
-# entry is for an espec path.
+# reports as an unknown owner, or an espec path with no owner. An entry is for an espec path when its
+# pattern names espec or covers every file (*, **, /**, **/*, /**/*). Prints "no espec paths" alone
+# when no entry is for an espec path.
 codeowners_problems() {
   awk '
     { sub(/\r$/, ""); sub(/^[ \t]+/, "") }
     /^(#|$)/ { next }
     { sub(/[ \t]+#.*$/, ""); n = split($0, w, /[ \t]+/) }
-    w[1] !~ /espec/ { next }
+    w[1] !~ /espec/ && w[1] !~ /^(\*|\*\*|\/\*\*|\*\*\/\*|\/\*\*\/\*)$/ { next }
     { found = 1 }
     n < 2 { print "line " NR ": " w[1] " has no owner: name the tech proposal approvers"; next }
     { for (i = 2; i <= n; i++) if (w[i] ~ /TODO|TBD|FIXME|your-org|[<>]/)
@@ -566,11 +567,31 @@ codeowners_problems() {
     END { if (!found) print "no espec paths" }' "$1"
 }
 
+# How long doctor waits for an answer from GitHub, in seconds. ESPEC_GH_TIMEOUT sets another limit.
+GH_LIMIT="${ESPEC_GH_TIMEOUT:-10}"
+case "$GH_LIMIT" in ""|*[!0-9]*) GH_LIMIT=10 ;; *) GH_LIMIT=$((10#$GH_LIMIT)); [ "$GH_LIMIT" -gt 0 ] || GH_LIMIT=10 ;; esac
+
+# limited SECONDS FILE COMMAND...: runs COMMAND with its output in FILE, and stops it when it is still
+# running after SECONDS. Returns its exit status, which is above 128 when it was stopped.
+limited() {
+  local limit="$1" out="$2" pid code=0; shift 2
+  "$@" > "$out" 2>/dev/null < /dev/null &
+  pid=$!
+  ( n=0
+    while kill -0 "$pid" 2>/dev/null; do
+      [ "$n" -lt "$limit" ] || { kill "$pid" 2>/dev/null; break; }
+      sleep 1; n=$((n + 1))
+    done ) > /dev/null 2>&1 &
+  wait "$pid" 2>/dev/null || code=$?
+  return "$code"
+}
+
 # codeowners_github DIR: the errors GitHub reports in the CODEOWNERS file of the default branch, one
 # per line, read with the GitHub CLI. Returns 1, printing nothing, when gh is not installed or not signed
-# in to the host of origin, origin is not a GitHub repository, or the call fails (offline).
+# in to the host of origin, origin is not a GitHub repository, or the call fails (offline). Returns 2
+# when GitHub did not answer in GH_LIMIT seconds.
 codeowners_github() {
-  local url host slug
+  local url host slug out code=0
   command -v gh >/dev/null 2>&1 || return 1
   url=$(git -C "$1" remote get-url origin 2>/dev/null) || return 1
   url=${url%/}; url=${url%.git}
@@ -578,9 +599,14 @@ codeowners_github() {
   host=$(printf '%s\n' "$url" | sed -nE 's#^[a-z+]+://([^@/]+@)?([^/:]+)(:[0-9]+)?/[^/]+/[^/]+$#\2#p; s#^[^@/:]+@([^/:]+):[^/]+/[^/]+$#\1#p')
   slug=$(printf '%s\n' "$url" | sed -nE 's#^[a-z+]+://([^@/]+@)?[^/:]+(:[0-9]+)?/([^/]+/[^/]+)$#\3#p; s#^[^@/:]+@[^/:]+:([^/]+/[^/]+)$#\1#p')
   [ -n "$host" ] && [ -n "$slug" ] || return 1
-  gh auth status --hostname "$host" >/dev/null 2>&1 || return 1
-  gh api --hostname "$host" "repos/$slug/codeowners/errors" \
-    --jq '.errors[] | "\(.path) on the default branch: \(.message | split("\n") | .[0])"' 2>/dev/null
+  # One call: without a sign-in to that host gh fails at once, with no request made.
+  out=$(mktemp)
+  limited "$GH_LIMIT" "$out" gh api --hostname "$host" "repos/$slug/codeowners/errors" \
+    --jq '.errors[] | "\(.path) on the default branch: \(.message | split("\n") | .[0])"' || code=$?
+  [ "$code" -ne 0 ] || cat "$out"
+  rm -f "$out"
+  [ "$code" -le 128 ] || return 2
+  [ "$code" -eq 0 ] || return 1
 }
 
 # doctor DIR: is the project set up? The files espec needs, the two files the team fills in, and the
@@ -726,7 +752,10 @@ $p
 EOF
       ;;
     esac
-    if p=$(codeowners_github "$dir"); then
+    n=0; p=$(codeowners_github "$dir") || n=$?
+    if [ "$n" -eq 2 ]; then
+      warn "GitHub did not answer (waited $GH_LIMIT s): the CODEOWNERS file of the default branch was not checked"
+    elif [ "$n" -eq 0 ]; then
       if [ -z "$p" ]; then ok "GitHub finds no error in the CODEOWNERS file of the default branch"
       else while IFS= read -r sys; do warn "GitHub finds an error in $sys"; done <<EOF
 $p
@@ -1132,8 +1161,29 @@ hub_groups() {
 # join_and: the lines of standard input as one phrase, "a, b and c".
 join_and() { awk '{ a[NR] = $0 } END { for (i = 1; i <= NR; i++) printf "%s%s", a[i], (i < NR - 1 ? ", " : (i == NR - 1 ? " and " : "")) }'; }
 
-# repo_subsections FILE HEADING: the repository each ### Repo: sub-section of a ## section names.
-repo_subsections() { section "$1" "$2" | sed -n 's/^### Repo:[[:blank:]]*\([^[:blank:]]*\).*/\1/p'; }
+# repo_names FILE [HEADING]: the repository each ### Repo: sub-section names, in the whole file or in
+# one ## section, one per line and once each. A heading inside a code block is text: it names no
+# repository and ends no section.
+repo_names() {
+  awk -v h="${2:-}" "$FENCE_AWK"'
+    { sub(/\r$/, "") }
+    fenced($0) { next }
+    /^## / { t = $0; sub(/[ \t]+$/, "", t); on = (t == h) }
+    (h == "" || on) && /^### Repo:/ {
+      n = $0; sub(/^### Repo:[ \t]*/, "", n); sub(/[ \t].*$/, "", n)
+      if (n != "" && !seen[n]++) print n
+    }' "$1"
+}
+
+# has_section FILE HEADING: the file has that ## heading outside a code block.
+has_section() {
+  awk -v h="$2" "$FENCE_AWK"'
+    { sub(/\r$/, "") }
+    fenced($0) { next }
+    { t = $0; sub(/[ \t]+$/, "", t) }
+    t == h { found = 1 }
+    END { exit !found }' "$1"
+}
 
 # validate_hub CHANGE: every task group but QA verification and Security starts with [<repository>],
 # and Context, Approach, Architecture (full form) and Test strategy of the tech proposal each have a
@@ -1170,7 +1220,7 @@ EOF
     if [ -n "$problem" ]; then bad "tech-proposal.md: '### Repo: $id' $problem"; else touched="$touched$id
 "; fi
   done <<EOF
-$(tr -d '\r' < "$t" | sed -n 's/^### Repo:[[:blank:]]*\([^[:blank:]]*\).*/\1/p' | awk '!s[$0]++')
+$(repo_names "$t")
 EOF
   touched=$(printf '%s' "$touched" | awk 'NF && !s[$0]++')
   if [ "$(yaml_value "$c/.espec.yaml" kind)" = bug ] || short_forms "$c"; then
@@ -1183,8 +1233,8 @@ EOF
     return 0
   fi
   for h in "$@"; do
-    grep -q "^$h[[:space:]]*\$" "$t" || continue
-    n=$(repo_subsections "$t" "$h")
+    has_section "$t" "$h" || continue
+    n=$(repo_names "$t" "$h")
     missing=$(printf '%s\n' "$touched" | while IFS= read -r id; do printf '%s\n' "$n" | grep -Fxq -- "$id" || printf ' %s' "$id"; done)
     [ -z "$missing" ] || bad "tech-proposal.md: '$h' has no '### Repo:' sub-section for:$missing"
   done

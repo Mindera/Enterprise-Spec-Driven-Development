@@ -162,6 +162,17 @@ try {
     if ($out.Contains('names owners for espec paths')) { throw "expected no pass for CODEOWNERS with placeholder owners:`n$out" }
     [System.IO.File]::WriteAllText($codeowners, "/espec/ @acme/tech-leads`n")
     if (-not ((& $cli doctor) -join "`n").Contains('.github/CODEOWNERS names owners for espec paths')) { throw 'doctor did not accept real owners in CODEOWNERS' }
+    # An entry that owns every file owns the espec paths too. /* owns the files of the root only.
+    [System.IO.File]::WriteAllText($codeowners, "* @acme/everyone`n")
+    $out = (& $cli doctor) -join "`n"
+    if (-not $out.Contains('.github/CODEOWNERS names owners for espec paths')) { throw "expected doctor to accept an owner of every file in CODEOWNERS:`n$out" }
+    [System.IO.File]::WriteAllText($codeowners, "* @acme/TODO-everyone`n")
+    $out = (& $cli doctor) -join "`n"
+    if (-not $out.Contains('.github/CODEOWNERS line 1: @acme/TODO-everyone is a placeholder')) { throw "expected doctor to name a placeholder that owns every file:`n$out" }
+    [System.IO.File]::WriteAllText($codeowners, "/* @acme/everyone`n")
+    $out = (& $cli doctor) -join "`n"
+    if (-not $out.Contains('.github/CODEOWNERS names no owner for espec paths')) { throw "expected doctor not to read /* as an owner of espec paths:`n$out" }
+    [System.IO.File]::WriteAllText($codeowners, "/espec/ @acme/tech-leads`n")
     # A stand-in for the GitHub CLI answers for example/hub only, with the JSON the API returns.
     $stubDir = "$Work.bin"
     New-Item -ItemType Directory -Force -Path $stubDir | Out-Null
@@ -171,6 +182,7 @@ if ($args[0] -eq 'api' -and $args[3] -eq 'repos/example/hub/codeowners/errors') 
   Write-Output '{"errors":[{"line":1,"kind":"Unknown owner","path":".github/CODEOWNERS","message":"Unknown owner on line 1: make sure the team @acme/tech-leads exists\n\n  /espec/ @acme/tech-leads\n          ^"}]}'
   exit 0
 }
+if ($args[0] -eq 'api' -and $args[3] -eq 'repos/example/slow/codeowners/errors') { Start-Sleep -Seconds 8; exit 0 }
 exit 1
 '@)
     $savedPath = $env:PATH
@@ -183,7 +195,15 @@ exit 1
       git -C $Work remote set-url origin git@github.com:example/offline.git
       $out = (& $cli doctor) -join "`n"
       if ($out.Contains('GitHub finds')) { throw "expected doctor to say nothing about GitHub when the call fails:`n$out" }
-    } finally { $env:PATH = $savedPath }
+      # GitHub that does not answer: doctor stops waiting, says so and goes on.
+      git -C $Work remote set-url origin https://github.com/example/slow.git
+      $env:ESPEC_GH_TIMEOUT = '1'
+      $watch = [System.Diagnostics.Stopwatch]::StartNew()
+      $out = (& $cli doctor) -join "`n"
+      $watch.Stop()
+      if (-not $out.Contains('GitHub did not answer (waited 1 s): the CODEOWNERS file of the default branch was not checked')) { throw "expected doctor to say that GitHub did not answer:`n$out" }
+      if ($watch.Elapsed.TotalSeconds -ge 6) { throw "expected doctor to stop waiting for GitHub after the limit, not after $([int]$watch.Elapsed.TotalSeconds) s" }
+    } finally { $env:PATH = $savedPath; Remove-Item Env:ESPEC_GH_TIMEOUT -ErrorAction SilentlyContinue }
     Remove-Item -Recurse -Force (Join-Path $Work '.git'), $codeowners, (Join-Path $Work 'CODEOWNERS'), $stubDir
 
     # A fresh change is a draft: only .espec.yaml is checked. Once it says defined, the placeholders
@@ -541,6 +561,17 @@ exit 1
     $out = (& $cli validate bill-176-rename-export-button) -join "`n"
     if ($LASTEXITCODE -ne 0) { throw "expected groups out of order to be a warning only:`n$out" }
     if (-not $out.Contains("group '2. [shared-ui] Plural helper' comes after a group for web")) { throw "expected a warning for task groups out of the order of repos::`n$out" }
+    # A heading inside a code block is text: it names no repository and ends no section.
+    $fenced = (($spText -split "`n") | ForEach-Object {
+      $_
+      $h = $_.TrimEnd([char]13)
+      if ($h -ceq '## Context') { ''; '```markdown'; '## Approach'; '### Repo: nowhere'; '```' }
+      if ($h -cmatch '^## (Context|Approach|Test strategy)$') { foreach ($i in 'web', 'shared-ui') { ''; "### Repo: $i" } }
+    }) -join "`n"
+    [System.IO.File]::WriteAllText($sp, $fenced)
+    $global:LASTEXITCODE = 1
+    $out = (& $cli validate bill-176-rename-export-button) -join "`n"
+    if ($LASTEXITCODE -ne 0) { throw "expected a Repo heading inside a code block to be read as text:`n$out" }
     # A label is read from an entry written in flow style too.
     [System.IO.File]::WriteAllText($hubCfgPath, ($hubCfg -replace '(?m)^repos: \[\]', 'repos: [{name: shared-ui, url: https://example.com/shared-ui.git}, {name: invoices-web-app, url: https://example.com/invoices-web-app.git, label: web}]'))
     $global:LASTEXITCODE = 1

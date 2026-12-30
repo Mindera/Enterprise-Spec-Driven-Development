@@ -62,6 +62,17 @@ if printf '%s\n' "$out" | grep -F 'names owners for espec paths' >/dev/null; the
 fi
 printf '/espec/ @acme/tech-leads\n' > .github/CODEOWNERS
 ./espec/bin/espec doctor | grep -F '.github/CODEOWNERS names owners for espec paths' >/dev/null
+# An entry that owns every file owns the espec paths too. /* owns the files of the root only.
+printf '* @acme/everyone\n' > .github/CODEOWNERS
+./espec/bin/espec doctor | grep -F '.github/CODEOWNERS names owners for espec paths' >/dev/null \
+  || { echo "expected doctor to accept an owner of every file in CODEOWNERS"; exit 1; }
+printf '* @acme/TODO-everyone\n' > .github/CODEOWNERS
+./espec/bin/espec doctor | grep -F '.github/CODEOWNERS line 1: @acme/TODO-everyone is a placeholder' >/dev/null \
+  || { echo "expected doctor to name a placeholder that owns every file"; exit 1; }
+printf '/* @acme/everyone\n' > .github/CODEOWNERS
+./espec/bin/espec doctor | grep -F '.github/CODEOWNERS names no owner for espec paths' >/dev/null \
+  || { echo "expected doctor not to read /* as an owner of espec paths"; exit 1; }
+printf '/espec/ @acme/tech-leads\n' > .github/CODEOWNERS
 # A stand-in for the GitHub CLI answers for example/hub only, in the format of the --jq filter.
 mkdir -p "$WORK.bin"
 cat > "$WORK.bin/gh" <<'EOF'
@@ -70,6 +81,7 @@ case "$1:$4" in
   auth:*) exit 0 ;;
   api:repos/example/hub/codeowners/errors)
     echo '.github/CODEOWNERS on the default branch: Unknown owner on line 1: make sure the team @acme/tech-leads exists' ;;
+  api:repos/example/slow/codeowners/errors) exec sleep 8 ;;
   *) exit 1 ;;
 esac
 EOF
@@ -82,6 +94,13 @@ git remote set-url origin git@github.com:example/offline.git
 if PATH="$WORK.bin:$PATH" ./espec/bin/espec doctor | grep -F 'GitHub finds' >/dev/null; then
   echo "expected doctor to say nothing about GitHub when the call fails"; exit 1
 fi
+# GitHub that does not answer: doctor stops waiting, says so and goes on.
+git remote set-url origin https://github.com/example/slow.git
+start=$SECONDS
+out=$(ESPEC_GH_TIMEOUT=1 PATH="$WORK.bin:$PATH" ./espec/bin/espec doctor)
+printf '%s\n' "$out" | grep -F 'GitHub did not answer (waited 1 s): the CODEOWNERS file of the default branch was not checked' >/dev/null \
+  || { echo "expected doctor to say that GitHub did not answer"; exit 1; }
+[ $((SECONDS - start)) -lt 6 ] || { echo "expected doctor to stop waiting for GitHub after the limit"; exit 1; }
 rm -rf .git .github/CODEOWNERS CODEOWNERS "$WORK.bin"
 
 # A fresh change is a draft: only .espec.yaml is checked. Once it says defined, the placeholders
@@ -363,6 +382,12 @@ awk '/^## (Context|Approach|Test strategy)$/ { print; print ""; print "### Repo:
 out=$(./espec/bin/espec validate bill-176-rename-export-button) || { echo "expected groups out of order to be a warning only"; exit 1; }
 printf '%s\n' "$out" | grep -F "group '2. [shared-ui] Plural helper' comes after a group for web" >/dev/null \
   || { echo "expected a warning for task groups out of the order of repos:"; exit 1; }
+# A heading inside a code block is text: it names no repository and ends no section.
+awk '/^## Context$/ { print; print ""; print "```markdown"; print "## Approach"; print "### Repo: nowhere"; print "```" }
+  /^## (Context|Approach|Test strategy)$/ { if ($0 != "## Context") print; print ""; print "### Repo: web"; print ""; print "### Repo: shared-ui"; next }
+  { print }' "$SP.bak" > "$SP"
+out=$(./espec/bin/espec validate bill-176-rename-export-button) \
+  || { printf '%s\n' "$out" | grep '✖'; echo "expected a Repo heading inside a code block to be read as text"; exit 1; }
 # A label is read from an entry written in flow style too.
 awk -v b="repos: [{name: shared-ui, url: https://example.com/shared-ui.git}, {name: invoices-web-app, url: https://example.com/invoices-web-app.git, label: web}]" \
   '/^repos: \[\]/ { print b; next } { print }' config.bak > espec/config.yaml
