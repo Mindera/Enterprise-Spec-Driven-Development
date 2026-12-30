@@ -14,7 +14,10 @@ Input: `${input:change:Change name (leave empty to pick from the active changes)
 ## Steps
 
 1. **Select the change.** Use the name given, infer from the conversation, auto-select when exactly
-   one active change exists, otherwise ask. Announce "Using change: <name>".
+   one active change exists, otherwise ask. Announce "Using change: <name>". In a spec hub (`repos:`
+   in `config.yaml` is not empty), switch to the hub change branch and pull it first: it holds the
+   checked tasks and `pull-request.md` (**Spec hub** in AGENTS.md), which reach the default branch with
+   the archive.
 
 2. **Check completion.**
    - Count checkboxes in `tasks.md`. Only `[x]` or `[X]` counts as done.

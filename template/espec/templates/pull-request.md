@@ -2,6 +2,11 @@
 
 **Change:** `espec/changes/<change-name>/` · **Ticket:** <key or URL> · **Tech proposal:** [tech-proposal.md](tech-proposal.md) (Approved) · **Tasks:** <done>/<total>
 
+<!-- Spec hub: one ## block per code pull request, naming the repository; the block is that pull
+     request's description. Its header links the spec pull request and the change folder at a fixed
+     commit, <hub URL>/tree/<commit>/espec/changes/<change-name>, never tree/main: the archive moves
+     the folder and that link breaks. -->
+
 ## Summary
 
 <!-- 3 to 6 sentences a reviewer or a product manager can read without the code:

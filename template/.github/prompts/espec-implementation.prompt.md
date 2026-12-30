@@ -11,6 +11,11 @@ Read [espec/AGENTS.md](../../espec/AGENTS.md), [espec/project.md](../../espec/pr
 
 Input: `${input:change:Change name (leave empty to pick from the active changes)}`
 
+**Spec hub.** When `repos:` in `config.yaml` lists repositories, follow **Spec hub** in AGENTS.md: the
+code changes in `repos/<name>`, on a branch named after the ticket key, with one pull request per
+repository, and the change folder changes in the hub, on the hub change branch of the same name.
+Steps 6, 10 and 12 below say what differs.
+
 ## Steps
 
 1. **Select the change.** Use the name given. Otherwise infer it from the conversation, auto-select
@@ -54,7 +59,9 @@ Input: `${input:change:Change name (leave empty to pick from the active changes)
 6. **Implement, task by task, until done or blocked.** Before the first task of the change, move
    the ticket to In progress, as **Ticket status** in AGENTS.md says: under the name
    `tickets.columns` in config.yaml gives it, without asking. With `tickets.move: disabled`, or
-   when no tool reaches the ticket, print the move to make instead. For each pending task:
+   when no tool reaches the ticket, print the move to make instead. In a spec hub, also fetch the hub
+   and switch to the hub change branch, creating it from the default branch when the hub's `origin`
+   does not have it yet: the tasks are checked off there. For each pending task:
    - Say which task you are working on.
    - Make the smallest change that satisfies the task and the scenarios it cites. For a bug
      (`kind: bug` in `.espec.yaml`), the first task writes a test that reproduces the bug and fails;
@@ -134,6 +141,15 @@ Input: `${input:change:Change name (leave empty to pick from the active changes)
    still open, names where it continues: a ticket, another change, or "dropped" with who agreed. Ask
    for the destination; write "no destination yet" when the user has none, never invent a ticket. Print the file, and the command to use it:
    `gh pr create --body-file espec/changes/<change-name>/pull-request.md`.
+   In a spec hub, write a repository's block as soon as its `[<name>]` task groups are done: one `##`
+   block per code pull request, naming the repository, which is that pull request's description. Its
+   header line links the spec pull request and the change folder at a fixed commit of the default
+   branch, `<hub URL>/tree/<commit>/espec/changes/<change-name>` with the commit from
+   `git log -1 --format=%H origin/<default branch> -- espec/changes/<change-name>`, never `tree/main`:
+   the archive moves the folder and that link breaks. Then commit `tasks.md`, `.espec.yaml` and
+   `pull-request.md` on the hub change branch and push it before you ask for review of that
+   repository's pull request: the reviewer reads the change from there, never from this machine.
+   When you cannot run commands, print the `git` commands for the user.
 
 11. **Assess coverage.** Re-read `feature.md`, `tech-proposal.md`, every file under `specs/`,
    `tasks.md` and `pull-request.md` from disk. For every `AC-n`: the file, the test and whether it
@@ -158,8 +174,9 @@ Input: `${input:change:Change name (leave empty to pick from the active changes)
    leave the ticket In progress and print the move under the request, for whoever posts it.
    When `review.tool` in `config.yaml` is `diffcompass`, add the review command for the reviewer:
    `/espec:review <change-name>`, which runs `diffcompass pr <number> --open` once the pull request
-   exists and `diffcompass --base <review.base> --open` before. Do not launch the tour yourself unless
-   the user asks for a walkthrough.
+   exists and `diffcompass --base <review.base> --open` before. In a spec hub the command is
+   `/espec:review <code pull request URL> <change-name>`, one per code pull request, once the hub
+   change branch is pushed. Do not launch the tour yourself unless the user asks for a walkthrough.
 
 ## Guardrails
 

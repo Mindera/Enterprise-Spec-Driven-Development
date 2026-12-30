@@ -119,6 +119,12 @@ the approach" as a task.
 It never edits `espec/specs/`. A behaviour change found during implementation goes into the change's
 delta specs as a proposed tech proposal update, which the user confirms.
 
+In a [spec hub](guides/setup-spec-hub.md) it changes the code in `repos/<name>`, one pull request per
+repository, and checks off `tasks.md` and writes `pull-request.md` on a hub branch named after the
+ticket key. It pushes that branch when a repository's task groups are done, before that repository's
+review. Each code pull request links the spec pull request and the change folder at a fixed commit,
+so the links still work after the archive moves the folder.
+
 ## /espec:archive
 
 | | |
@@ -135,6 +141,10 @@ delta specs as a proposed tech proposal update, which the user confirms.
 | Feature flag | When the change created its feature flag (the definition says `new`), writes a ticket for removing it from `feature_flags.template`, creates it once the user has chosen to archive, linked to the feature, and records the key as `flag_removal` and under `follow_ups`. No ticket for a flag the proposal says stays for good (`flag_kept`), for a flag another ticket created, or with `feature_flags.removal_ticket: disabled`. |
 | Decisions | Adds one row per `D-n` and per overridden forced note to `espec/decisions.md`, creating the file on the first archive, and marks the rows a decision supersedes. |
 | Acceptance | Looks for product's acceptance of the result on the ticket (the reporter's for a bug), or asks who accepted and when, and records `accepted_by` and `accepted` in `.espec.yaml`. Without one it pauses; archiving anyway records the reason as `archived_without_acceptance`. Sets `metrics_review_due` from the definition's success metrics, asking for a date the definition does not give. Records where the change is live as `rollout` (`pending`, `partial` or `live`) and `rollout_note`. A change whose code was reverted is not archived as shipped: the command stops and shows the rollback recipe that applies. |
+
+In a [spec hub](guides/setup-spec-hub.md) it runs on the hub branch the implementation pushed, after
+every code pull request of the change is merged, so the checked tasks and `pull-request.md` reach
+the default branch with the archive.
 
 ## /espec:archive-clean
 
@@ -221,8 +231,10 @@ It never approves, comments on or edits the pull request. The decision stays wit
 the pull request.
 
 In a spec hub the code pull request does not contain the change folder. The command finds the change
-by name, or by the ticket key in the branch or the pull request body, reads it from the hub, runs the
-tour from `repos/<name>` and prints a brief to paste into the tour's Ask panel.
+by name, or by the ticket key in the branch or the pull request body, and reads it from the hub branch
+the implementation pushed, or from the default branch when that branch is not ahead. When the hub has
+no `pull-request.md` block for the repository yet, it reads the code pull request's description
+instead. It runs the tour from `repos/<name>` and prints a brief to paste into the tour's Ask panel.
 
 ## /espec:design-context
 

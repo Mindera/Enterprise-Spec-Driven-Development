@@ -25,6 +25,22 @@ Entries marked **Action** need something done in projects that update.
   the assessment no longer counts those repositories as dependencies outside the change.
   **Action:** run `espec update`. A hub that also listed its code repositories under `related_repos:`
   removes them from there.
+- **In a spec hub, the review sees what the implementation did.** `tasks.md` was checked off and
+  `pull-request.md` written in the implementer's local hub checkout, usually pushed only with the
+  archive, so `/espec:review` reported unchecked tasks and a missing `pull-request.md` on every code
+  pull request. The implementation now does both on a hub branch named after the ticket key, the hub
+  change branch, and pushes it when a repository's task groups are done, before asking for review.
+  The review reads the change folder from that branch when it is ahead of the default branch, and
+  takes the repository's block of `pull-request.md` from the code pull request's description when the
+  hub has none yet. The archive runs on the same branch.
+  **Action:** run `espec update`.
+- **Links from code pull requests survive the archive.** A code pull request linked the hub change
+  folder on the default branch, a link that breaks once `/espec:archive` moves the folder to
+  `espec/changes/archive/`. It now links the spec pull request and the change folder at a fixed
+  commit. The implementation, the review check, the pull request template and the DiffCompass
+  instructions for code repositories (`code-repo.diffcompass.json`) say so.
+  **Action:** run `espec update`, then copy `espec/templates/code-repo.diffcompass.json` again to
+  `.diffcompass.json` in each code repository.
 - **`espec repos` brings submodules and Git LFS files.** It cloned and fast-forwarded with plain git,
   so a code repository that uses submodules or Git LFS was incomplete: builds failed and large files
   stayed pointer files. After a clone or a fast-forward it now runs
