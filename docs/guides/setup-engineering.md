@@ -340,7 +340,7 @@ espec/bin/espec version
 ```
 
 ```bash
-git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.54
+git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.55
 ```
 
 ```bash

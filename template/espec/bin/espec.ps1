@@ -42,12 +42,15 @@ espec: spec-driven development helper (Enterprise Spec Driven Development)
 Usage: espec.ps1 <command> [arguments]
 
   init [dir]                 Copy the espec template into a repository (never overwrites existing files)
-  update [dir]               Refresh the managed files: prompts, command wrappers, instructions, workflow, AGENTS.md,
+  update [--force] [dir]     Refresh the managed files: prompts, command wrappers, instructions, workflow, AGENTS.md,
                              espec/rules, templates, espec/bin, espec/LICENSE.md, espec/.toolkit-version and the espec block in
                              the root AGENTS.md, CLAUDE.md and GEMINI.md. Reports managed
                              files the toolkit no longer ships, and never deletes them. Reports the issue
-                             and pull request templates that differ from the toolkit, and never writes them
-                             (init and update run from the toolkit checkout; the other commands work from espec/bin in a project)
+                             and pull request templates that differ from the toolkit, and never writes them.
+                             Refuses, before it writes anything, to replace a managed file that holds a change
+                             git has not committed; --force replaces it
+                             (init and update run from the toolkit checkout; the other commands work from espec/bin
+                             in a project, or in any folder under it)
   new <name> [options] [dir] Start a change under espec/changes/<name>
                              (options: --ticket KEY, --title "Title", --kind feature|bug,
                              --lane small|urgent, --declared-by NAME for the urgent lane)
@@ -144,6 +147,23 @@ function Get-RelativePath([string]$Base, [string]$Path) {
   return $Path.Replace('\', '/')
 }
 function Get-FirstOrDot([string[]]$Arguments) { if ($Arguments.Count -gt 0) { $Arguments[0] } else { '.' } }
+# The project of a command that names no folder. This folder when it holds espec/. If not, the
+# nearest folder above it that holds espec/config.yaml: a folder that is only named espec (the
+# toolkit cloned into a home folder) is not a project. This folder when there is none, so the
+# command says what is missing. init and update never look above: they are given the folder.
+function Get-DefaultDir {
+  $d = '..'
+  try {
+    if (Test-Path -LiteralPath 'espec' -PathType Container) { return '.' }
+    for ($n = 0; $n -lt 64; $n++) {
+      if (Test-Path -LiteralPath (Join-Path $d 'espec/config.yaml') -PathType Leaf) { return $d }
+      if (-not (Split-Path -Parent (Resolve-Path -LiteralPath $d).Path)) { break }
+      $d = "$d/.."
+    }
+  } catch { return '.' }
+  return '.'
+}
+function Get-FirstOrHere([string[]]$Arguments) { if ($Arguments.Count -gt 0) { $Arguments[0] } else { $DefaultDir } }
 # Sorted by code unit, which is how bash sorts and lists under the C locale, so both CLIs name files
 # and changes in one order. Property names the text to sort objects by; without it the items are texts.
 function Sort-Ordinal([object[]]$Items, [string]$Property = '') {
@@ -168,14 +188,72 @@ function Get-ChangeDirs([string]$Dir) {
   if (-not (Test-Path -LiteralPath $root)) { return @() }
   return @(Sort-Ordinal @(Get-ChildItem -LiteralPath $root -Directory | Where-Object { $_.Name -cne 'archive' }) 'Name')
 }
+# The text of a YAML scalar written in double or single quotes, with its escapes undone, or $null
+# when Text is not one.
+function Get-QuotedScalar([string]$Text) {
+  if ($Text.Length -lt 2) { return $null }
+  $q = $Text[0]
+  if ($q -ne [char]'"' -and $q -ne [char]"'") { return $null }
+  $out = New-Object System.Text.StringBuilder
+  for ($i = 1; $i -lt $Text.Length; $i++) {
+    $c = $Text[$i]
+    if ($q -eq [char]'"' -and $c -eq [char]'\' -and ($i + 1) -lt $Text.Length) { $i++; [void]$out.Append($Text[$i]) }
+    elseif ($c -ne $q) { [void]$out.Append($c) }
+    elseif ($q -eq [char]"'" -and ($i + 1) -lt $Text.Length -and $Text[$i + 1] -eq $q) { $i++; [void]$out.Append($q) }
+    else { return $out.ToString() }
+  }
+  return $null
+}
+# A top-level scalar without its trailing comment, empty when absent. A value in quotes is returned
+# without them and with its escapes undone, and a " #" inside the quotes is text.
 function Get-YamlValue([string]$File, [string]$Key) {
   if (-not (Test-Path -LiteralPath $File)) { return '' }
   foreach ($line in @(Get-Lines $File)) {
     if ($line.StartsWith($Key + ':', [System.StringComparison]::Ordinal)) {
-      return (($line -replace ('^' + [regex]::Escape($Key) + ':'), '') -replace '\s+#.*$', '').Trim()
+      $after = $line.Substring($Key.Length + 1)
+      $quoted = Get-QuotedScalar ($after.Trim(' ', "`t"))
+      if ($null -ne $quoted) { return $quoted }
+      return ($after -replace '\s+#.*$', '').Trim()
     }
   }
   return ''
+}
+# Value as it is written after "key: ". A value that YAML, or Get-YamlValue, would read as something
+# else (a comment after " #", a mapping after ": ", a leading quote, bracket or other indicator) is
+# written in double quotes with \ and " escaped. Any other value is written as it is.
+function ConvertTo-YamlScalar([string]$Value) {
+  $how = [System.StringComparison]::Ordinal
+  if ($Value.Contains(' #') -or $Value.Contains(': ') -or $Value.EndsWith(':', $how) -or $Value.StartsWith(' ', $how) -or
+      $Value.EndsWith(' ', $how) -or $Value.StartsWith('- ', $how) -or
+      ($Value.Length -gt 0 -and '"''[]{}#&*!|>%@`,?:'.IndexOf($Value[0]) -ge 0)) {
+    return '"' + $Value.Replace('\', '\\').Replace('"', '\"') + '"'
+  }
+  return $Value
+}
+# One item of a YAML list, without its trailing comment or the one pair of quotes around it.
+function Get-CleanItem([string]$Text) { return ((($Text -replace '[ \t]+#.*$', '').Trim(' ', "`t")) -replace '^["'']|["'']$', '') }
+# The items of a top-level list, without comments or quotes. Reads the one-line form ([a, b]) and a
+# list with one "- item" per line under the key.
+function Get-YamlList([string]$File, [string]$Key) {
+  $items = @()
+  if (-not (Test-Path -LiteralPath $File)) { return $items }
+  $inKey = $false
+  foreach ($line in @(Get-Lines $File)) {
+    if ($inKey) {
+      if ($line -cmatch '^[ \t]*(#|$)') { continue }
+      if ($line -cnotmatch '^[ \t]*-([ \t]|$)') { break }
+      $v = Get-CleanItem ($line -replace '^[ \t]*-[ \t]*', '')
+      if ($v) { $items += $v }
+      continue
+    }
+    if ($line.StartsWith($Key + ':', [System.StringComparison]::Ordinal)) {
+      $v = Get-CleanItem $line.Substring($Key.Length + 1)
+      if (-not $v) { $inKey = $true; continue }
+      foreach ($part in ($v -replace '^\[|\]$', '').Split(',')) { $x = Get-CleanItem $part; if ($x) { $items += $x } }
+      break
+    }
+  }
+  return $items
 }
 
 # A scalar one level under a top-level section of config.yaml, without its trailing comment or the
@@ -366,9 +444,43 @@ function Get-OwnedFiles {
   return @(Sort-Ordinal @($files | ForEach-Object { Get-RelativePath $base $_.FullName }))
 }
 
-function Invoke-Update([string]$Dir) {
+# The managed files update would replace that hold a change git has not committed. Empty when Dir is
+# not in a git repository that has a commit.
+function Get-UncommittedManaged([string]$Dir) {
+  $found = @()
+  if (-not (Get-Command git -ErrorAction SilentlyContinue)) { return $found }
+  $r = Invoke-Git @('-C', $Dir, '-c', 'core.quotepath=false', 'diff', '--name-only', '--relative', 'HEAD', '--',
+    '.github/prompts', '.claude/commands', '.github/instructions', '.github/workflows', 'espec')
+  if (-not $r.Ok -or -not $r.Out) { return $found }
+  $changed = @($r.Out -split "`n" | ForEach-Object { $_.Trim() })
+  foreach ($rel in @(Get-ManagedFiles)) {
+    $dest = Join-Path $Dir $rel
+    $source = Join-Path $TemplateDir $rel
+    if (-not (Test-Path -LiteralPath $dest -PathType Leaf) -or -not (Test-Path -LiteralPath $source -PathType Leaf)) { continue }
+    if ((Get-FileHash -LiteralPath $source).Hash -eq (Get-FileHash -LiteralPath $dest).Hash) { continue }
+    if ($changed -ccontains $rel) { $found += $rel }
+  }
+  return $found
+}
+
+function Invoke-Update([string[]]$Arguments) {
+  $Dir = ''; $force = $false
+  foreach ($a in $Arguments) {
+    if ($a -ceq '--force') { $force = $true }
+    elseif ($a -like '-*') { Fail "unknown option: $a" }
+    else { $Dir = $a }
+  }
+  if (-not $Dir) { $Dir = '.' }
   Require-Template 'update' $Dir
   Require-Project $Dir
+  # A committed edit is in the history. One that is not would be gone for good: refuse before writing.
+  if (-not $force) {
+    $dirty = @(Get-UncommittedManaged $Dir)
+    if ($dirty.Count -gt 0) {
+      Fail ("update would overwrite changes that are not committed:`n" + (@($dirty | ForEach-Object { "  $_" }) -join "`n") +
+        "`nCommit them or discard them, or run update with --force. Nothing was written.")
+    }
+  }
   $recorded = Join-Path $Dir 'espec/.toolkit-version'
   $from = if (Test-Path -LiteralPath $recorded) { 'v' + (Get-VersionText $recorded) } else { 'unknown' }
   Write-Output "Updating managed espec files in $Dir ($from -> v$(Get-VersionText (Join-Path $ToolkitRoot 'VERSION')))"
@@ -430,7 +542,7 @@ function Invoke-Version([string]$Dir) {
 # ---------------------------------------------------------------- new / list
 
 function Invoke-New([string[]]$Arguments) {
-  $name = ''; $dir = '.'; $ticket = $Ticket; $title = $Title; $kind = $Kind; $lane = ''; $declared = ''; $i = 0
+  $name = ''; $dir = $DefaultDir; $ticket = $Ticket; $title = $Title; $kind = $Kind; $lane = ''; $declared = ''; $i = 0
   while ($i -lt $Arguments.Count) {
     $a = $Arguments[$i]
     if (@('--ticket', '--title', '--kind', '--lane', '--declared-by') -contains $a) {
@@ -485,20 +597,20 @@ function Invoke-New([string[]]$Arguments) {
     if ($lane -ceq 'small' -and $kind -ne 'bug') { Copy-Item -LiteralPath (Join-Path $tpl 'small.md') -Destination (Join-Path $change 'feature.md') -Force }
   }
   $yaml = @(foreach ($line in @(Get-Lines (Join-Path $tpl 'espec.yaml'))) {
-    if ($ticket -and $line -cmatch '^ticket:') { "ticket: $ticket" }
-    elseif ($title -and $line -cmatch '^title:') { "title: $title" }
+    if ($ticket -and $line -cmatch '^ticket:') { "ticket: $(ConvertTo-YamlScalar $ticket)" }
+    elseif ($title -and $line -cmatch '^title:') { "title: $(ConvertTo-YamlScalar $title)" }
     elseif ($kind -and $line -cmatch '^kind:') { "kind: $kind" }
     elseif ($lane -and $line -cmatch '^lane:') { "lane: $lane" }
     elseif ($lane -ceq 'urgent' -and $line -cmatch '^status:') { 'status: in-progress' }
     elseif ($line -cmatch '^created:') { "created: $today" }
-    elseif ($lane -ceq 'urgent' -and $line -cmatch '^# declared_by:') { "declared_by: $declared" }
+    elseif ($lane -ceq 'urgent' -and $line -cmatch '^# declared_by:') { "declared_by: $(ConvertTo-YamlScalar $declared)" }
     elseif ($lane -ceq 'urgent' -and $line -cmatch '^# catch_up_by:') { "catch_up_by: $due" }
     else { $line }
   })
   # A template from before the lanes has no such lines: add them.
   if ($lane -and @($yaml | Where-Object { $_ -cmatch '^lane:' }).Count -eq 0) { $yaml += "lane: $lane" }
   if ($lane -ceq 'urgent') {
-    if (@($yaml | Where-Object { $_ -cmatch '^declared_by:' }).Count -eq 0) { $yaml += "declared_by: $declared" }
+    if (@($yaml | Where-Object { $_ -cmatch '^declared_by:' }).Count -eq 0) { $yaml += "declared_by: $(ConvertTo-YamlScalar $declared)" }
     if (@($yaml | Where-Object { $_ -cmatch '^catch_up_by:' }).Count -eq 0) { $yaml += "catch_up_by: $due" }
   }
   $target = Join-Path (Resolve-Path -LiteralPath $change).Path '.espec.yaml'
@@ -546,7 +658,7 @@ function Invoke-List([string]$Dir) {
     $tasks = if (Test-Path -LiteralPath $tasksFile) { Get-TaskCounts $tasksFile } else { 'no tasks' }
     $lane = Get-ChangeLane $c.FullName
     if ($lane -ceq 'urgent') { $lane = "urgent, paper due $(Get-YamlValue $meta 'catch_up_by')" }
-    $deps = (Get-YamlValue $meta 'depends_on').Trim().TrimStart('[').TrimEnd(']')
+    $deps = @(Get-YamlList $meta 'depends_on') -join ', '
     if ($deps) { $lane = "$lane; needs $deps" }
     Write-Output ($fmt -f $c.Name, $status, $ticket, $tasks, $lane)
   }
@@ -564,7 +676,7 @@ function Invoke-List([string]$Dir) {
       $r = Get-YamlValue $ameta 'rollout'
       if (@('pending', 'partial', 'withdrawn') -cnotcontains $r) { continue }
       if ($first) { Write-Output ''; Write-Output 'Archived, not live for everyone yet:'; $first = $false }
-      $note = (Get-YamlValue $ameta 'rollout_note').Trim('"')
+      $note = Get-YamlValue $ameta 'rollout_note'
       Write-Output ('  {0,-44} {1,-10} {2}' -f $a.Name, $r, $note)
     }
   }
@@ -730,22 +842,16 @@ function Test-SectionContent([string[]]$Section) {
   }
   return $false
 }
+# The HTML tags Markdown is written with. None of them is a placeholder of a template.
+$HtmlTags = '<(br|hr|wbr|kbd|sub|sup|details|summary|b|i|u|s|em|strong|code|pre|p|div|span|small|mark|del|ins|table|thead|tbody|tfoot|tr|td|th|caption|ul|ol|li|dl|dt|dd|blockquote|h[1-6]|var|samp|abbr|cite|q|center|figure|figcaption)>'
+# The lines that still hold a <placeholder> of a template. A code block, inline code, a comment line
+# and the HTML tags above are not placeholders.
 function Get-Placeholders([string[]]$Lines) {
-  $out = @()
-  for ($i = 0; $i -lt $Lines.Count; $i++) {
-    if ($Lines[$i] -cmatch '<[A-Za-z][A-Za-z0-9 -]*>' -and $Lines[$i] -cnotmatch '^\s*<!--') { $out += "line $($i + 1): $($Lines[$i])" }
-  }
-  return $out
-}
-
-# As Get-Placeholders, but fenced blocks and inline code are skipped.
-function Get-PlaceholdersOutsideCode([string[]]$Lines) {
-  $out = @(); $fence = $false
+  $out = @(); $fence = ''
   for ($i = 0; $i -lt $Lines.Count; $i++) {
     $l = $Lines[$i]
-    if ($l -cmatch '^\s*```') { $fence = -not $fence; continue }
-    if ($fence) { continue }
-    $stripped = $l -replace '`[^`]*`', ''
+    if (Test-Fenced $l ([ref]$fence)) { continue }
+    $stripped = ($l -replace '`[^`]*`', '') -creplace $HtmlTags, ''
     if ($stripped -cmatch '<[A-Za-z][A-Za-z0-9 -]*>' -and $stripped -cnotmatch '^\s*<!--') { $out += "line $($i + 1): $l" }
   }
   return $out
@@ -897,7 +1003,7 @@ function Test-TechProposal([string]$Change) {
     }
     if ($fts.Count -gt 0 -and $script:Fails -eq $before) { Add-Pass 'tech-proposal.md: every FT-n is Accepted, or Overridden with a reason, in the review' }
   }
-  $left = @(Get-PlaceholdersOutsideCode $lines)
+  $left = @(Get-Placeholders $lines)
   if ($left.Count -eq 0) { Add-Pass 'tech-proposal.md: no template placeholders left' }
   else { foreach ($p in $left) { Add-Fail "tech-proposal.md: placeholder: $p" } }
 }
@@ -1025,14 +1131,12 @@ function Test-Meta([string]$Change) {
 
 # depends_on: [a, b] names the changes this one builds on. Each must exist, active or archived.
 function Test-Depends([string]$Change) {
-  $raw = Get-YamlValue (Join-Path $Change '.espec.yaml') 'depends_on'
-  if (-not $raw) { return }
+  $names = @(Get-YamlList (Join-Path $Change '.espec.yaml') 'depends_on')
+  if ($names.Count -eq 0) { return }
   $changes = Split-Path -Parent $Change
   $self = Split-Path -Leaf $Change
   $archive = Join-Path $changes 'archive'
-  foreach ($part in $raw.Trim().TrimStart('[').TrimEnd(']').Split(',')) {
-    $name = $part.Trim().Trim('"', "'")
-    if (-not $name) { continue }
+  foreach ($name in $names) {
     if ($name -ceq $self) { Add-Fail '.espec.yaml: depends_on names the change itself'; continue }
     $found = Test-Path -LiteralPath (Join-Path $changes $name) -PathType Container
     if (-not $found -and (Test-Path -LiteralPath $archive -PathType Container)) {
@@ -1246,7 +1350,7 @@ function Test-DeltaBase([string]$Change, [string]$Spec, [string]$Dir, [string]$L
 }
 
 function Invoke-Stamp([string[]]$Arguments) {
-  $name = ''; $dir = '.'; $rebase = [bool]$Rebase; $refused = $false
+  $name = ''; $dir = $DefaultDir; $rebase = [bool]$Rebase; $refused = $false
   foreach ($a in $Arguments) {
     if ($a -eq '--rebase') { $rebase = $true }
     elseif ($a -like '-*') { Fail "unknown option: $a" }
@@ -1358,7 +1462,7 @@ function Test-MainSpecs([string]$Dir) {
 }
 
 function Invoke-Validate([string[]]$Arguments) {
-  $name = ''; $dir = '.'
+  $name = ''; $dir = $DefaultDir
   if ($Arguments.Count -ge 2) { $name = $Arguments[0]; $dir = $Arguments[1] }
   elseif ($Arguments.Count -eq 1) {
     if (Test-Path -LiteralPath (Join-Path $Arguments[0] 'espec') -PathType Container) { $dir = $Arguments[0] } else { $name = $Arguments[0] }
@@ -1551,7 +1655,7 @@ function Find-Change([string]$Dir, [string]$Name) {
 }
 
 function Invoke-Metrics([string[]]$Arguments) {
-  $name = ''; $dir = '.'
+  $name = ''; $dir = $DefaultDir
   if ($Arguments.Count -ge 2) { $name = $Arguments[0]; $dir = $Arguments[1] } elseif ($Arguments.Count -eq 1) { $name = $Arguments[0] }
   if (-not $name) { Fail 'usage: espec.ps1 metrics <change-name> [dir]' }
   Require-Project $dir
@@ -1564,7 +1668,7 @@ function Invoke-Metrics([string[]]$Arguments) {
   foreach ($pair in @(@('ticket', 'ticket'), @('title', 'title'), @('status', 'status'), @('released', 'released'),
       @('metrics_review_due', 'metrics_review_due'), @('metrics_reviewed', 'metrics_reviewed'), @('metrics_outcome', 'metrics_outcome'))) {
     $v = Get-YamlValue $meta $pair[0]
-    $head[$pair[1]] = ($v -creplace '^"', '') -creplace '"$', ''
+    $head[$pair[1]] = $v
   }
   $flag = Get-FlagRequired $lines
   $head['feature_flag_required'] = $flag
@@ -1580,12 +1684,34 @@ function Invoke-Metrics([string[]]$Arguments) {
 # ---------------------------------------------------------------- repos (spec hub, related repositories)
 
 # Entries of the top-level $Key list in config.yaml (repos by default), as objects with Name, Url and Branch.
+# Sets the name, url or branch that one "key: value" text gives.
+function Set-RepoField($Entry, [string]$Text) {
+  if ($Text.Trim() -match '^(name|url|branch):(.*)$') {
+    $value = ($Matches[2] -replace '\s+#.*$', '').Trim() -replace '^["'']|["'']$', ''
+    switch ($Matches[1]) { 'name' { $Entry.Name = $value } 'url' { $Entry.Url = $value } 'branch' { $Entry.Branch = $value } }
+  }
+}
+# An entry written on one line, {name: a, url: b}.
+function Set-RepoFields($Entry, [string]$Text) {
+  $inner = ($Text -replace '\s+#.*$', '') -replace '^\s*\{|\}\s*$', ''
+  foreach ($part in $inner.Split(',')) { Set-RepoField $Entry $part }
+}
 function Get-ConfigRepos([string]$File, [string]$Key = 'repos') {
   $result = @()
   if (-not (Test-Path -LiteralPath $File)) { return $result }
   $inside = $false; $entry = $null
   foreach ($line in @(Get-Lines $File)) {
-    if ($line -match "^${Key}:") { $inside = $true; continue }
+    if ($line -match "^${Key}:") {
+      $inside = $true
+      # The whole list on one line: [{name: a, url: b}, {name: c, url: d}].
+      $parts = $line.Substring($Key.Length + 1).Split('}')
+      for ($i = 0; $i -lt ($parts.Count - 1); $i++) {
+        $one = [pscustomobject]@{ Name = ''; Url = ''; Branch = '' }
+        Set-RepoFields $one ($parts[$i] -replace '^[^{]*\{', '')
+        if ($one.Name -or $one.Url) { $result += $one }
+      }
+      continue
+    }
     if (-not $inside) { continue }
     if ($line -match '^[^\s#-]') { break }
     if ($line -match '^\s*#' -or $line -match '^\s*$') { continue }
@@ -1596,11 +1722,7 @@ function Get-ConfigRepos([string]$File, [string]$Key = 'repos') {
       $text = $text -replace '^\s*- ', ''
     }
     if (-not $entry) { continue }
-    $text = $text.Trim()
-    if ($text -match '^(name|url|branch):(.*)$') {
-      $value = ($Matches[2] -replace '\s+#.*$', '').Trim() -replace '^["'']|["'']$', ''
-      switch ($Matches[1]) { 'name' { $entry.Name = $value } 'url' { $entry.Url = $value } 'branch' { $entry.Branch = $value } }
-    }
+    if ($text -match '^\s*\{') { Set-RepoFields $entry $text } else { Set-RepoField $entry $text }
   }
   if ($entry -and ($entry.Name -or $entry.Url)) { $result += $entry }
   return $result
@@ -1629,7 +1751,7 @@ function Invoke-Git([string[]]$GitArgs) {
 }
 
 function Invoke-Repos([string[]]$Arguments) {
-  $dir = '.'; $pull = -not $NoPull; $failed = $false
+  $dir = $DefaultDir; $pull = -not $NoPull; $failed = $false
   foreach ($a in $Arguments) {
     if ($a -eq '--no-pull') { $pull = $false }
     elseif ($a -like '-*') { Fail "unknown option: $a" }
@@ -1911,7 +2033,7 @@ function Get-SyncPlan([string[]]$Delta, [string[]]$Main, [bool]$HasMain, [string
 }
 
 function Invoke-Sync([string[]]$Arguments) {
-  $name = ''; $dir = '.'; $dry = $false
+  $name = ''; $dir = $DefaultDir; $dry = $false
   foreach ($a in $Arguments) {
     if ($a -eq '--dry-run') { $dry = $true }
     elseif ($a -like '-*') { Fail "unknown option: $a" }
@@ -2056,7 +2178,7 @@ function Get-HealthField($Fields, [string]$Key) {
 # the .espec.yaml files, archived and active. The last commit that touched the folder of an active
 # change says when it last moved. Same table and same numbers as bin/espec.
 function Invoke-Health([string[]]$Arguments) {
-  $dir = '.'; $since = ''; $why = ''; $i = 0
+  $dir = $DefaultDir; $since = ''; $why = ''; $i = 0
   while ($i -lt $Arguments.Count) {
     $a = $Arguments[$i]
     if ($a -eq '--since') {
@@ -2346,7 +2468,7 @@ function Get-OnlyIn([string[]]$First, [string[]]$Second) {
 }
 
 function Invoke-TicketDiff([string[]]$Arguments) {
-  $name = ''; $file = ''; $dir = '.'; $record = $false
+  $name = ''; $file = ''; $dir = $DefaultDir; $record = $false
   foreach ($a in $Arguments) {
     if ($a -eq '--record') { $record = $true }
     elseif ($a -like '-*') { Fail "unknown option: $a" }
@@ -2451,7 +2573,7 @@ function Test-NoBehaviourChange([string]$File) {
 # baseline, and code travels with a change. It reads git and espec/config.yaml only, so any CI
 # system can run it.
 function Invoke-PrCheck([string[]]$Arguments) {
-  $base = ''; $body = ''; $dir = '.'; $i = 0
+  $base = ''; $body = ''; $dir = $DefaultDir; $i = 0
   while ($i -lt $Arguments.Count) {
     $a = $Arguments[$i]
     if ($a -eq '--base' -or $a -eq '--body-file') {
@@ -2517,13 +2639,14 @@ function Invoke-PrCheck([string[]]$Arguments) {
 # ---------------------------------------------------------------- dispatch
 
 $arguments = @($Rest)
+$DefaultDir = Get-DefaultDir
 if ($Help) { $Command = 'help' }
 switch ($Command.ToLowerInvariant()) {
   'init'     { Invoke-Init (Get-FirstOrDot $arguments) }
-  'update'   { Invoke-Update (Get-FirstOrDot $arguments) }
+  'update'   { Invoke-Update $arguments }
   'new'      { Invoke-New $arguments }
-  'list'     { Invoke-List (Get-FirstOrDot $arguments) }
-  'doctor'   { Invoke-Doctor (Get-FirstOrDot $arguments) }
+  'list'     { Invoke-List (Get-FirstOrHere $arguments) }
+  'doctor'   { Invoke-Doctor (Get-FirstOrHere $arguments) }
   'validate' { Invoke-Validate $arguments }
   'metrics'  { Invoke-Metrics $arguments }
   'stamp'    { Invoke-Stamp $arguments }
@@ -2532,8 +2655,8 @@ switch ($Command.ToLowerInvariant()) {
   'ticket-diff' { Invoke-TicketDiff $arguments }
   'pr-check' { Invoke-PrCheck $arguments }
   'repos'    { Invoke-Repos $arguments }
-  'version'  { Invoke-Version (Get-FirstOrDot $arguments) }
-  '--version' { Invoke-Version (Get-FirstOrDot $arguments) }
+  'version'  { Invoke-Version (Get-FirstOrHere $arguments) }
+  '--version' { Invoke-Version (Get-FirstOrHere $arguments) }
   'help'     { Show-Usage }
   '--help'   { Show-Usage }
   default    { [Console]::Error.WriteLine($UsageText); Fail "unknown command: $Command" }

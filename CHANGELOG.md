@@ -7,11 +7,46 @@ bumps to (see [AGENTS.md](AGENTS.md)). When a version is merged to `main`, the r
 To move a project to a version, check it out in the toolkit clone and run `espec update`:
 
 ```bash
-git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.54
+git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.55
 ~/espec/bin/espec update /path/to/your/repo
 ```
 
 Entries marked **Action** need something done in projects that update.
+
+## v1.0.55 (2026-12-30)
+
+Seven fixes to the CLI, in bash and PowerShell, that were left out of v1.0.54. They change how the
+CLI reads and writes `.espec.yaml` and `config.yaml`, and no document. Two of them can stop a
+command that ran before: `espec update` refuses to discard an edit, and `espec validate` now checks
+a `depends_on` list it used to skip.
+
+- **`espec update` keeps an edit that is not committed.** It used to replace every managed file,
+  so a local edit to `espec/AGENTS.md` or a prompt that was never committed was gone for good. It
+  now stops before it writes anything and names the files. An edit that is committed is replaced as
+  before, because it is in the history. The check runs in a git repository that has a commit.
+  **Action:** when `update` stops, commit or discard the files it names, or run
+  `espec update --force` to replace them.
+- **Commands run from a subfolder.** Every command but `init` and `update` now finds the project
+  the current folder is in: the nearest folder above it that holds `espec/config.yaml`. Before,
+  `espec validate` run in `src/` answered that `.` is not a espec project.
+- **`espec new` writes a title YAML reads back whole.** `--title 'Fix #12: export "CSV"'` was
+  written as it was typed, so every command read the title as `Fix`. A title, ticket or
+  `--declared-by` name that holds ` #`, `: `, or starts with a quote or a bracket is now written in
+  quotes. Every command reads a quoted value whole (`"..."` with `\"`, `'...'` with `''`), and a
+  comment after it is a comment.
+- **`depends_on` written as a list is read.** With one change per line under the key, the list was
+  skipped without a word: `espec validate` checked no dependency and `espec list` showed none. Both
+  forms are read now. The templates keep the one-line form. A name in such a list that is no change
+  now fails `espec validate`, as it does on one line.
+- **`espec validate` tells HTML and code from a placeholder.** `<kbd>`, `<br>`, `<details>` and the
+  other HTML tags Markdown is written with, inline code and code blocks in `feature.md` are no
+  longer reported as a `<placeholder>` the template left. `tech-proposal.md` already skipped code,
+  and now skips the tags too.
+- **`repos` and `related_repos` in flow style are read.** `- {name: api, url: ..., branch: main}`,
+  or the whole list on one line, answered that no repository is listed.
+- **A `config.yaml` that starts with a byte order mark keeps its first key.** Some Windows editors
+  save one. The bash CLI then missed the first key of the file, so `ai.allowed` read as empty. The
+  PowerShell CLI already read it.
 
 ## v1.0.54 (2026-12-30)
 
