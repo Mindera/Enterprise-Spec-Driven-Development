@@ -1841,6 +1841,12 @@ section applies only when `repos:` is not empty.
 
 - The hub holds specs only. Never add application code to it. When `repos/<name>` is missing or
   stale, ask the user to run `espec/bin/espec repos` instead of guessing.
+- The hub has no code of its own: wherever a command reads this repository's code, it reads the
+  repositories under `repos:`. `/espec:feature-definition` reads those the feature touches to learn
+  how the product behaves today, under **The product boundary**, as **Related repositories** says
+  below; `/espec:assess` and `/espec:tech-proposal` read them and cite their paths. A repository is
+  listed once: under `repos:` when the changes change its code, under `related_repos:` when they only
+  read it.
 - `repos/` is gitignored, so a search from the hub root may skip it. Search and read code with an
   explicit path (`repos/<name>/...`) and cite paths that way in the Context section and the
   assessment.
@@ -1872,10 +1878,11 @@ plans tasks for them. A repository whose code the changes defined here also chan
 hub instead (above). `espec/bin/espec repos` clones or fast-forwards each into `repos/<name>`, which
 is gitignored, beside the spec hub's.
 
-- **Where the code is read.** This repository's own code, and `repos/<name>` for each related
-  repository. When a clone is missing, read the code through a tool that reaches the code host (a
-  GitHub MCP server, the `gh` CLI), read-only, or ask the user to run `espec/bin/espec repos`. Say
-  which repositories you could not read. Never guess what code you did not read.
+- **Where the code is read.** This repository's own code (in a spec hub, the repositories under
+  `repos:`), and `repos/<name>` for each related repository. When a clone is missing, read the code
+  through a tool that reaches the code host (a GitHub MCP server, the `gh` CLI), read-only, or ask the
+  user to run `espec/bin/espec repos`. Say which repositories you could not read. Never guess what
+  code you did not read.
 - **Feature definition.** In a coding assistant, `/espec:feature-definition` reads the code to learn how
   the product behaves today, where the feature touches it: the screens and flows, the rules, limits,
   roles, states and messages that already exist. It uses what it finds to propose answers for the

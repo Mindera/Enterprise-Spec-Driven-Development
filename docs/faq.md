@@ -260,7 +260,9 @@ then reads the code of this repository and of those, where the feature touches t
 proposes today's behaviour for product to confirm: the limits, roles, states and messages users meet
 now. It stays in product language: no repository, file, endpoint or library name reaches the
 definition. `/espec:assess` and `/espec:tech-proposal` read the same repositories for dependencies.
-No command changes them; when the changes also change their code, use a spec hub (next answer).
+No command changes them; when the changes also change their code, use a spec hub (next answer). In a
+spec hub the feature definition already reads the repositories under `repos:`, so list each one there
+only.
 
 ## Can the specs live in a separate repository from the code?
 

@@ -15,6 +15,16 @@ Entries marked **Action** need something done in projects that update.
 
 ## v1.0.55 (2026-12-30)
 
+- **In a spec hub, the feature definition reads the code the feature changes.**
+  `/espec:feature-definition` read this repository's own code and the `related_repos:` only. A spec
+  hub has no code of its own, and a repository cannot be listed under both `repos:` and
+  `related_repos:`, so in a hub the definition never read the code the feature changes; listing the
+  code repositories under `related_repos:` instead made them read-only, against the hub rules. In a
+  hub it now reads the repositories under `repos:` the same way, under the same product boundary.
+  `/espec:assess` and `/espec:tech-proposal` now say that a hub's code is under `repos/<name>`, and
+  the assessment no longer counts those repositories as dependencies outside the change.
+  **Action:** run `espec update`. A hub that also listed its code repositories under `related_repos:`
+  removes them from there.
 - **`espec repos` brings submodules and Git LFS files.** It cloned and fast-forwarded with plain git,
   so a code repository that uses submodules or Git LFS was incomplete: builds failed and large files
   stayed pointer files. After a clone or a fast-forward it now runs

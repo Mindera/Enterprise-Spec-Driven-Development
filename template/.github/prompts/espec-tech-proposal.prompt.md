@@ -62,7 +62,9 @@ Input: `${input:source:Change name, ticket key or URL, or a pasted feature defin
      and the inspection read what the proposal was built on.
 
 4. **Explore the code before writing.** Read `project.md`, then the modules, tests, configuration and
-   documentation that the feature touches. Record what you observed with file paths; distinguish
+   documentation that the feature touches. In a spec hub (`repos:` in `config.yaml` is not empty) they
+   are under `repos/<name>` for each repository in `repos:` the feature touches: read each one and cite
+   paths that way (**Spec hub** in AGENTS.md). Record what you observed with file paths; distinguish
    observed facts from assumptions. Check `espec/specs/` for capabilities that already cover part of
    the behaviour and reuse their exact names and paths. Check the archived changes that touched
    those capabilities: one whose `rollout` in `.espec.yaml` is not `live` describes behaviour that is

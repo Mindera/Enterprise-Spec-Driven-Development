@@ -42,7 +42,10 @@ Input: `${input:source:Ticket key or URL, a pasted feature definition, or a chan
    under Constraints and each row of Analytics, look for the modules, endpoints, jobs, configuration
    and tests that already do part of it. Record what exists with file paths, what is missing, and
    what has to change. Write "nothing found" when nothing exists; never guess. An existing test is
-   evidence that a behaviour is kept, not that a new one is met.
+   evidence that a behaviour is kept, not that a new one is met. In a spec hub (`repos:` in
+   `config.yaml` is not empty) the code is in the repositories under `repos:`: search
+   `repos/<name>/` for each one the feature touches and cite paths that way (**Spec hub** in
+   AGENTS.md).
 
 4. **Check the feature flag.** Read the definition's Feature flag section and check it against the
    repository. Find where the project keeps its flags: `project.md`, then the code and its
@@ -62,7 +65,8 @@ Input: `${input:source:Ticket key or URL, a pasted feature definition, or a chan
    confirm. Code that calls a service proves the call exists today; it does not prove the owner will
    support the new use. Read the repositories under `related_repos:` in `config.yaml` that the
    feature depends on, as **Related repositories** in AGENTS.md says, and cite their code as
-   `repos/<name>/...`.
+   `repos/<name>/...`. In a spec hub the repositories under `repos:` are the code this change
+   changes, not dependencies outside it.
 
 6. **List alternatives with consequences for product.** Where the code offers a materially different
    way to meet a use case, or where a Forced technical note conflicts with an outcome in the

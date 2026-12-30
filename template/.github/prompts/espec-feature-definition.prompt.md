@@ -64,7 +64,9 @@ something new. Say so and follow **Bugs**, below. Ask once when it is not clear 
 
 In GitHub Copilot, read the code before the interview: this repository's own, and each repository
 under `related_repos:` in `config.yaml`, as **Related repositories** in AGENTS.md says (from
-`repos/<name>`, or read-only through a tool that reaches the code host). Look only where the feature
+`repos/<name>`, or read-only through a tool that reaches the code host). A spec hub (`repos:` in
+`config.yaml` is not empty) has no code of its own: read the repositories under `repos:` instead, the
+same way and under the same product boundary (**Spec hub** in AGENTS.md). Look only where the feature
 touches the product: the screens and flows it changes, and the rules, limits, roles, states and
 messages that exist there today.
 
@@ -76,7 +78,7 @@ messages that exist there today.
   today's behaviour is built. Guard it as **Guarding the product boundary** says, below.
 - Today's behaviour is a fact for the person to confirm, never the answer. Product decides what the
   feature does.
-- Name the related repositories you could not read, and carry on.
+- Name the repositories you could not read, and carry on.
 
 ## Draft: the interview
 

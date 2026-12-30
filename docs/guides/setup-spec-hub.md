@@ -62,6 +62,10 @@ and the command says why. After a clone or a fast-forward it initialises the rep
 (`git lfs pull`) when its `.gitattributes` use LFS; without git-lfs installed it warns, since those
 files stay pointer files. `--no-pull` leaves existing clones alone.
 
+List each code repository once, under `repos:`. Do not add it to `related_repos:` as well so that the
+feature definition reads it: in a hub it reads the `repos:` repositories already, and `espec repos`
+rejects a name listed twice.
+
 ## Step 3: add house rules
 
 The conventions in the **Spec hub** section of `espec/AGENTS.md` apply as soon as `repos:` is not
@@ -91,6 +95,7 @@ Describe each repository in `project.md`: what it owns, its stack, how to run it
 
 | Command | In a spec hub |
 |---|---|
+| `/espec:feature-definition` | Reads the code of the `repos:` repositories the feature touches, as it reads a repository's own code without a hub, and says what users see today in product words only. |
 | `/espec:assess`, `/espec:tech-proposal` | Read the code under `repos/<name>` and cite those paths. The proposal gets one `### Repo: <name>` sub-section per repository in Context, Approach, Architecture and Test strategy. |
 | `/espec:implementation` | Works in `repos/<name>` on a branch named after the ticket key, one pull request per repository. Checks off `tasks.md` and writes `pull-request.md` in the hub. |
 | `/espec:review` | Takes the code pull request URL and the change name, reads the change from the hub and runs the tour from `repos/<name>`. |
