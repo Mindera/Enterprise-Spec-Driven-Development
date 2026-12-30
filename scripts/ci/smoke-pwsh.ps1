@@ -540,6 +540,43 @@ exit 1
     $global:LASTEXITCODE = 0
     & $cli repos 2>$null | Out-Null
     if ($LASTEXITCODE -eq 0) { throw 'expected repos to reject a name listed twice' }
+    # A repository with submodules and Git LFS files comes complete: repos initialises its submodules
+    # after the clone and after a fast-forward, and pulls its LFS files, or warns when git-lfs is not
+    # installed. Local submodules need the file protocol, which git turns off by default; skipping the
+    # smudge filter leaves the LFS files as pointers, as on a machine where git-lfs was never set up.
+    $gitEnv = @{ GIT_CONFIG_COUNT = '1'; GIT_CONFIG_KEY_0 = 'protocol.file.allow'; GIT_CONFIG_VALUE_0 = 'always'; GIT_LFS_SKIP_SMUDGE = '1' }
+    foreach ($k in $gitEnv.Keys) { Set-Item -Path "env:$k" -Value $gitEnv[$k] }
+    try {
+      $sub = "$Work.sub"; $full = "$Work.full"
+      git init -q -b main $sub
+      [System.IO.File]::WriteAllText((Join-Path $sub 'one.txt'), "one`n")
+      git -C $sub add one.txt
+      git -C $sub -c user.name=smoke -c user.email=smoke@example.com commit -q -m one
+      git init -q -b main $full
+      git -C $full submodule add -q $sub lib
+      git lfs version 2>$null | Out-Null
+      $lfs = ($LASTEXITCODE -eq 0)
+      if ($lfs) { git -C $full lfs install --local | Out-Null }
+      [System.IO.File]::WriteAllText((Join-Path $full '.gitattributes'), "*.bin filter=lfs diff=lfs merge=lfs -text`n")
+      [System.IO.File]::WriteAllText((Join-Path $full 'data.bin'), "large`n")
+      git -C $full add .gitattributes data.bin
+      git -C $full -c user.name=smoke -c user.email=smoke@example.com commit -q -m full
+      [System.IO.File]::WriteAllText($cfgPath, ($cfg -replace '(?m)^repos: \[\]', "repos:`n  - name: full`n    url: '$full'"))
+      $out = (& $cli repos) -join "`n"
+      if (-not $out.Contains('submodules repos/full (initialised)') -or -not (Test-Path -LiteralPath (Join-Path $Work 'repos/full/lib/one.txt'))) { throw "expected repos to initialise the submodules of a new clone:`n$out" }
+      if ($lfs) {
+        if ([System.IO.File]::ReadAllText((Join-Path $Work 'repos/full/data.bin')).Trim() -cne 'large') { throw "expected repos to pull the Git LFS files:`n$out" }
+      } elseif (-not $out.Contains('repos/full uses Git LFS and git-lfs is not installed')) { throw "expected a warning for Git LFS files without git-lfs:`n$out" }
+      [System.IO.File]::WriteAllText((Join-Path $sub 'two.txt'), "two`n")
+      git -C $sub add two.txt
+      git -C $sub -c user.name=smoke -c user.email=smoke@example.com commit -q -m two
+      git -C $full submodule update -q --remote lib 2>$null
+      git -C $full add lib
+      git -C $full -c user.name=smoke -c user.email=smoke@example.com commit -q -m 'move lib'
+      $out = (& $cli repos) -join "`n"
+      if (-not $out.Contains('updated    repos/full') -or -not (Test-Path -LiteralPath (Join-Path $Work 'repos/full/lib/two.txt'))) { throw "expected repos to update the submodules after a fast-forward:`n$out" }
+    } finally { foreach ($k in $gitEnv.Keys) { Remove-Item -Path "env:$k" -ErrorAction SilentlyContinue } }
+    Remove-Item -Recurse -Force $sub, $full
     [System.IO.File]::WriteAllText($cfgPath, $cfg)
     Remove-Item -Recurse -Force (Join-Path $Work 'repos'), $src
 
@@ -1449,5 +1486,7 @@ exit 1
   Set-Location -LiteralPath $Origin
   Remove-Item -Recurse -Force -LiteralPath $Work -ErrorAction SilentlyContinue
   Remove-Item -Recurse -Force -LiteralPath "$Work.bin" -ErrorAction SilentlyContinue
+  Remove-Item -Recurse -Force -LiteralPath "$Work.sub" -ErrorAction SilentlyContinue
+  Remove-Item -Recurse -Force -LiteralPath "$Work.full" -ErrorAction SilentlyContinue
   Remove-Item -Recurse -Force -LiteralPath $Extra -ErrorAction SilentlyContinue
 }

@@ -144,8 +144,10 @@ usage:
 
 # Spec hub (optional). Leave empty when the specs live next to the code, which is the recommended setup.
 # In a spec hub this repository holds the specs only and the code lives in the repositories listed here.
-# `espec/bin/espec repos` clones them side by side under repos/ (add /repos/ to .gitignore), and the
-# commands read, change and review the code there. See "Spec hub" in espec/rules/repositories.md.
+# `espec/bin/espec repos` clones them side by side under repos/ (add /repos/ to .gitignore), with their
+# submodules and Git LFS files, and the commands read, change and review the code there: the feature
+# definition reads it too, in product words only. List a repository here or under related_repos, never
+# both. See "Spec hub" in espec/rules/repositories.md.
 repos: []
 #  - name: web-app                # Folder under repos/, used in task group prefixes such as [web-app]
 #    url: https://github.com/your-org/web-app.git
@@ -153,10 +155,11 @@ repos: []
 
 # Related repositories (optional). The other code the features defined here touch: the backend
 # behind this app, a shared library, the other platform. Read-only context: no command changes them.
-# /espec:feature-definition reads them, with this repository's own code, to learn how the product
-# behaves today, and writes what it learns in product language only. /espec:assess and
-# /espec:tech-proposal read them for the dependencies a change has on them. `espec/bin/espec repos`
-# clones them under repos/ too. See "Related repositories" in espec/rules/repositories.md.
+# /espec:feature-definition reads them, with this repository's own code (in a spec hub, the repos
+# above), to learn how the product behaves today, and writes what it learns in product language only.
+# /espec:assess and /espec:tech-proposal read them for the dependencies a change has on them.
+# `espec/bin/espec repos` clones them under repos/ too. See "Related repositories" in
+# espec/rules/repositories.md.
 related_repos: []
 #  - name: payments-api           # Folder under repos/
 #    url: https://github.com/your-org/payments-api.git

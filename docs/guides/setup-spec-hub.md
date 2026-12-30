@@ -57,7 +57,14 @@ espec/bin/espec repos
 
 Run it again whenever the code may have moved on. It fetches every clone and fast-forwards those that
 are clean and on the configured branch; one with local changes or on another branch is only fetched,
-and the command says why. `--no-pull` leaves existing clones alone.
+and the command says why. After a clone or a fast-forward it initialises the repository's submodules
+(`git submodule update --init --recursive`) when it has a `.gitmodules`, and pulls its Git LFS files
+(`git lfs pull`) when its `.gitattributes` use LFS; without git-lfs installed it warns, since those
+files stay pointer files. `--no-pull` leaves existing clones alone.
+
+List each code repository once, under `repos:`. Do not add it to `related_repos:` as well so that the
+feature definition reads it: in a hub it reads the `repos:` repositories already, and `espec repos`
+rejects a name listed twice.
 
 ## Step 3: add house rules
 
@@ -80,18 +87,20 @@ Describe each repository in `project.md`: what it owns, its stack, how to run it
 
 - Copy `espec/templates/code-repo.diffcompass.json` from the hub to `.diffcompass.json` at the root
   of every code repository, so the review tour knows the specs live elsewhere.
-- Every code pull request description links the hub change folder
-  (`<hub URL>/tree/main/espec/changes/<change-name>`). The implementation step writes that block in
-  `pull-request.md`.
+- Every code pull request description links the spec pull request and the hub change folder at a
+  fixed commit (`<hub URL>/tree/<commit>/espec/changes/<change-name>`). Not `tree/main`: the archive
+  moves the folder to `espec/changes/archive/YYYY-MM-DD-<change-name>/`, and links in merged pull
+  requests would break. The implementation step writes that block in `pull-request.md`.
 
 ## How the commands differ
 
 | Command | In a spec hub |
 |---|---|
+| `/espec:feature-definition` | Reads the code of the `repos:` repositories the feature touches, as it reads a repository's own code without a hub, and says what users see today in product words only. |
 | `/espec:assess`, `/espec:tech-proposal` | Read the code under `repos/<name>` and cite those paths. The proposal gets one `### Repo: <name>` sub-section per repository in Context, Approach, Architecture and Test strategy. |
-| `/espec:implementation` | Works in `repos/<name>` on a branch named after the ticket key, one pull request per repository. Checks off `tasks.md` and writes `pull-request.md` in the hub. |
-| `/espec:review` | Takes the code pull request URL and the change name, reads the change from the hub and runs the tour from `repos/<name>`. |
-| `/espec:archive` | Runs after every code pull request of the change is merged. |
+| `/espec:implementation` | Works in `repos/<name>` on a branch named after the ticket key, one pull request per repository. Checks off `tasks.md` and writes `pull-request.md` in the hub, on a hub branch of the same name, and pushes it when a repository's task groups are done, before that repository's review. |
+| `/espec:review` | Takes the code pull request URL and the change name, reads the change from the pushed hub branch (or the default branch when that branch is not ahead), falls back to the code pull request's description for `pull-request.md`, and runs the tour from `repos/<name>`. |
+| `/espec:archive` | Runs on the hub branch after every code pull request of the change is merged. |
 
 ## Limitations
 

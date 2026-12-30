@@ -93,16 +93,23 @@ optionally followed by the change name. Steps 1 to 5 below say what differs.
      touches. Each is a change request until fixed. An alert that says "pre-existing, not from this
      change" while a finding sits in a touched file is wrong: say so. Skipped: say why, so the reviewer
      knows no assessment ran.
-   In a spec hub, read these files from the hub checkout, count only unchecked tasks in the
-   `[<name>]` groups for this repo, and compare the pull request body with this repo's block in
-   `pull-request.md`. Report when the body does not link the hub change folder.
+   In a spec hub, `git fetch` the hub and read these files from the hub change branch,
+   `origin/<branch>` with the code pull request's branch name, when that branch is ahead of the
+   default branch (`git show origin/<branch>:espec/changes/<change-name>/tasks.md`), otherwise from the
+   default branch: the implementer's local checkout is not yours. When `pull-request.md` has no block
+   for this repo there, read the code pull request's description as that block and say so. Count only
+   unchecked tasks in the `[<name>]` groups for this repo, and compare the pull request body with this
+   repo's block. Report when the body does not link the spec pull request and the change folder at a
+   fixed commit, or when it links `tree/main/espec/changes/...`, which breaks once the change is
+   archived.
 
 5. **Launch the tour.** In the terminal, run `diffcompass pr <number> --open` for a pull request, or
    `diffcompass --base <review.base> --open` for a branch. It keeps running while the tour is open in
    the local browser; leave it running. When you cannot run commands, print the command instead.
    In a spec hub, run it from `repos/<name>` after `git fetch`, with `--base origin/<branch>` for a
    branch. Then print a short brief to paste into the tour's Ask panel: the change name, the
-   acceptance criteria and decisions that concern this repo, and the hub path of the change folder.
+   acceptance criteria and decisions that concern this repo, the links to the spec pull request and
+   the change folder, and the hub branch the change was read from.
 
 6. **Report.** Print:
    - The command that was run and the change folder.

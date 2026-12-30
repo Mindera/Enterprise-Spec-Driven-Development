@@ -78,7 +78,8 @@ Usage: espec.ps1 <command> [arguments]
                              Check a pull request against <ref>: main specs change only through an archive, an
                              archive-clean or a baseline, and code travels with a change (lanes.untracked_changes)
   repos [--no-pull] [dir]    Clone the repositories listed under repos: (spec hub) and related_repos: in
-                             espec/config.yaml into repos/, or fetch and fast-forward the clones already there
+                             espec/config.yaml into repos/, or fetch and fast-forward the clones already there,
+                             then initialise their submodules and pull their Git LFS files
   version [dir]              Show the toolkit version a project was set up or last updated with
   help                       Show this help
 
@@ -1803,6 +1804,27 @@ function Invoke-Native([string]$Exe, [string[]]$NativeArgs) {
 }
 function Invoke-Git([string[]]$GitArgs) { return Invoke-Native 'git' $GitArgs }
 
+# What a plain clone or fast-forward leaves out. Initialises the submodules of a repository that has
+# .gitmodules, and pulls the Git LFS files of one whose .gitattributes use LFS, warning when git-lfs is
+# not installed. Sets $Failed when either fails.
+function Complete-Clone([string]$Dest, [string]$Name, [ref]$Failed) {
+  if (Test-Path -LiteralPath (Join-Path $Dest '.gitmodules') -PathType Leaf) {
+    if ((Invoke-Git @('-C', $Dest, 'submodule', 'update', '--init', '--recursive', '--quiet')).Ok) {
+      Write-Output "  submodules repos/$Name (initialised)"
+    } else {
+      Write-Output "  $Cross repos/${Name}: git submodule update --init --recursive failed"; $Failed.Value = $true; return
+    }
+  }
+  if (-not (Invoke-Git @('-C', $Dest, 'grep', '-q', '-e', 'filter=lfs', '--', ':(glob)**/.gitattributes')).Ok) { return }
+  if (-not (Invoke-Git @('lfs', 'version')).Ok) {
+    Write-Output "  $WarnSign warning: repos/$Name uses Git LFS and git-lfs is not installed: its large files are pointer files. Install git-lfs, then run espec repos again"
+  } elseif ((Invoke-Git @('-C', $Dest, 'lfs', 'pull')).Ok) {
+    Write-Output "  lfs        repos/$Name (files pulled)"
+  } else {
+    Write-Output "  $Cross repos/${Name}: git lfs pull failed"; $Failed.Value = $true
+  }
+}
+
 function Invoke-Repos([string[]]$Arguments) {
   $dir = $DefaultDir; $pull = -not $NoPull; $failed = $false
   foreach ($a in $Arguments) {
@@ -1840,6 +1862,7 @@ function Invoke-Repos([string[]]$Arguments) {
         Write-Output "  fetched    repos/$name (on $current, not $($r.Branch): the commands read the checked-out branch)"
       } elseif ((Invoke-Git @('-C', $dest, 'merge', '--ff-only', '--quiet', '@{u}')).Ok) {
         Write-Output "  updated    repos/$name ($current)"
+        Complete-Clone $dest $name ([ref]$failed)
       } else {
         Write-Output "  fetched    repos/$name (could not fast-forward $current)"
       }
@@ -1850,6 +1873,7 @@ function Invoke-Repos([string[]]$Arguments) {
       if ($r.Branch) { $cloneArgs += @('--branch', $r.Branch) }
       if (-not (Invoke-Git ($cloneArgs + @($r.Url, $dest))).Ok) { Write-Output "  $Cross ${name}: git clone failed"; $failed = $true; continue }
       Write-Output "  cloned     repos/$name ($((Invoke-Git @('-C', $dest, 'rev-parse', '--abbrev-ref', 'HEAD')).Out))"
+      Complete-Clone $dest $name ([ref]$failed)
     }
   }
   if ((Invoke-Git @('-C', $dir, 'rev-parse', '--is-inside-work-tree')).Ok -and -not (Invoke-Git @('-C', $dir, 'check-ignore', '-q', 'repos/')).Ok) {

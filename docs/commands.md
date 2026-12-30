@@ -72,7 +72,7 @@ and the worked examples in [examples/coverage/](../examples/coverage/).
 | Product tools | [product-ai/rovo/feature-definition-agent.md](../product-ai/rovo/feature-definition-agent.md), [product-ai/m365-copilot/feature-definition-agent.md](../product-ai/m365-copilot/feature-definition-agent.md), [product-ai/prompts/feature-definition.prompt.md](../product-ai/prompts/feature-definition.prompt.md) |
 | Who runs it | Product Manager: as an agent in Rovo or M365 Copilot, or as this command in GitHub Copilot, in a local copy that Product never commits. Designer for the UI design section: with the UI design agent in Rovo or M365 Copilot, or in the design step of this command in GitHub Copilot. A developer when the work has no product owner. |
 | Input | One of: a one-line idea, or a Confluence page or other document it reads first (Draft mode), a ticket key, URL or pasted definition (Import mode), an existing `feature.md` (Review mode). With no input it asks whether a ticket, a Confluence page or another document holds the feature, or whether to go straight to the questions. From a source, each interview question shows what the source says for the person to confirm or correct; only what it does not cover is asked blank. The AI says which mode it picked. |
-| Reads | In-repo: the rules (`espec/AGENTS.md` and the topic files its prompt names), `project.md`, `config.yaml`. The ticket, when a tool can reach it. The Figma frames the definition links, through a Figma MCP server. In a coding assistant, the code of this repository and of each one under `related_repos:`, where the feature touches the product: what it finds is proposed for confirmation as today's behaviour, in product language, and no repository, file, endpoint or other how reaches the definition. |
+| Reads | In-repo: the rules (`espec/AGENTS.md` and the topic files its prompt names), `project.md`, `config.yaml`. The ticket, when a tool can reach it. The Figma frames the definition links, through a Figma MCP server. In a coding assistant, the code of this repository (in a spec hub, of each one under `repos:`) and of each one under `related_repos:`, where the feature touches the product: what it finds is proposed for confirmation as today's behaviour, in product language, and no repository, file, endpoint or other how reaches the definition. |
 | Design step | In a coding assistant one run covers the definition and its design. Draft mode asks for the Figma frame links in the interview; Import and Review ask once whether to read frames the UI design section does not map yet. It then reads each frame, interviews on how the design behaves, and writes the **UI design** section plus the `EC-n` and `AC-n` the person confirms, before the readiness check. No frames yet, or no Figma server: it says so and continues, and `/espec:design-context` runs the step alone later. |
 | Feature flag | Always asks whether the feature, or its epic, must be merged before users may see it, and behind which flag. Writes the answer under **Feature flag**: required or not with the reason, the flag (`new` when nobody has it yet), what it is shared with, what users see while it is off, who turns it on. It never answers for the person. |
 | Prototype | A feature with screens and no design frames: writes one self-contained page to `espec/changes/<change-name>/prototype/index.html`, a screen per step of each use case and the states the edge cases call for, then waits for the person to say who validated it, when and with whom. UI design is written from the validated prototype and opens with that line. |
@@ -121,6 +121,12 @@ the approach" as a task.
 It never edits `espec/specs/`. A behaviour change found during implementation goes into the change's
 delta specs as a proposed tech proposal update, which the user confirms.
 
+In a [spec hub](guides/setup-spec-hub.md) it changes the code in `repos/<name>`, one pull request per
+repository, and checks off `tasks.md` and writes `pull-request.md` on a hub branch named after the
+ticket key. It pushes that branch when a repository's task groups are done, before that repository's
+review. Each code pull request links the spec pull request and the change folder at a fixed commit,
+so the links still work after the archive moves the folder.
+
 ## /espec:archive
 
 | | |
@@ -137,6 +143,10 @@ delta specs as a proposed tech proposal update, which the user confirms.
 | Feature flag | When the change created its feature flag (the definition says `new`), writes a ticket for removing it from `feature_flags.template`, creates it once the user has chosen to archive, linked to the feature, and records the key as `flag_removal` and under `follow_ups`. No ticket for a flag the proposal says stays for good (`flag_kept`), for a flag another ticket created, or with `feature_flags.removal_ticket: disabled`. |
 | Decisions | Adds one row per `D-n` and per overridden forced note to `espec/decisions.md`, creating the file on the first archive, and marks the rows a decision supersedes. |
 | Acceptance | Looks for product's acceptance of the result on the ticket (the reporter's for a bug), or asks who accepted and when, and records `accepted_by` and `accepted` in `.espec.yaml`. Without one it pauses; archiving anyway records the reason as `archived_without_acceptance`. Sets `metrics_review_due` from the definition's success metrics, asking for a date the definition does not give. Records where the change is live as `rollout` (`pending`, `partial` or `live`) and `rollout_note`. A change whose code was reverted is not archived as shipped: the command stops and shows the rollback recipe that applies. |
+
+In a [spec hub](guides/setup-spec-hub.md) it runs on the hub branch the implementation pushed, after
+every code pull request of the change is merged, so the checked tasks and `pull-request.md` reach
+the default branch with the archive.
 
 ## /espec:archive-clean
 
@@ -223,8 +233,10 @@ It never approves, comments on or edits the pull request. The decision stays wit
 the pull request.
 
 In a spec hub the code pull request does not contain the change folder. The command finds the change
-by name, or by the ticket key in the branch or the pull request body, reads it from the hub, runs the
-tour from `repos/<name>` and prints a brief to paste into the tour's Ask panel.
+by name, or by the ticket key in the branch or the pull request body, and reads it from the hub branch
+the implementation pushed, or from the default branch when that branch is not ahead. When the hub has
+no `pull-request.md` block for the repository yet, it reads the code pull request's description
+instead. It runs the tour from `repos/<name>` and prints a brief to paste into the tour's Ask panel.
 
 ## /espec:design-context
 
@@ -310,7 +322,7 @@ bash espec/bin/espec validate           # from inside a project, no toolkit need
 |---|---|---|
 | `espec init [dir]` | Copies `template/` into a repository and prints the next steps. Never overwrites an existing file. Copies the licence to `espec/LICENSE.md` and records the toolkit version in `espec/.toolkit-version`. On a project that is already set up it adds what is missing, keeps the recorded version and says to run `update`. | `.github/`, `.claude/` and `espec/` in the target repo, and the espec block in the root `AGENTS.md`, `CLAUDE.md` and `GEMINI.md` |
 | `espec update [--force] [dir]` | Refreshes the managed files: the `espec-*` prompts, `espec.instructions.md`, the command wrappers, the `espec-validate.yml` workflow, `espec/AGENTS.md`, `espec/rules/`, `templates/`, `espec/bin/`, `espec/.gitattributes`, `espec/LICENSE.md`, `espec/.toolkit-version` and the espec block in the root `AGENTS.md`, `CLAUDE.md` and `GEMINI.md`, and prints the version it moves from and to. Leaves `copilot-instructions.md`, the issue and pull request templates, `CODEOWNERS`, `project.md`, `config.yaml`, `specs/` and `changes/` alone. Reports as `differs` an issue or pull request template that is not the toolkit's any more, and never writes it: the project owns those, so copy the new text by hand when you want it. Reports as `orphaned` a file in the project that matches a managed pattern and that the toolkit no longer ships, and leaves it in place: delete it unless the project added it. Refuses, before it writes anything, to replace a managed file that holds a change git has not committed, and names the files: commit or discard the change, or pass `--force` to replace it. | Managed files only |
-| `espec repos [--no-pull] [dir]` | Clones every repository listed under `repos:` ([spec hub](guides/setup-spec-hub.md)) and `related_repos:` in `config.yaml` into `repos/<name>`, or fetches and fast-forwards it when the clone is clean and on the configured branch. `--no-pull` (`-NoPull` in PowerShell) leaves existing clones alone. Warns when `repos/` is not gitignored. Exits non-zero when a clone or fetch fails, or a name is listed twice. | `repos/` |
+| `espec repos [--no-pull] [dir]` | Clones every repository listed under `repos:` ([spec hub](guides/setup-spec-hub.md)) and `related_repos:` in `config.yaml` into `repos/<name>`, or fetches and fast-forwards it when the clone is clean and on the configured branch. After a clone or a fast-forward it initialises the submodules of a repository with a `.gitmodules` and pulls the Git LFS files of one whose `.gitattributes` use LFS, and warns when git-lfs is not installed. `--no-pull` (`-NoPull` in PowerShell) leaves existing clones alone. Warns when `repos/` is not gitignored. Exits non-zero when a clone or fetch fails, or a name is listed twice. | `repos/` |
 | `espec version [dir]` | Prints the toolkit version the project was set up or last updated with. | Nothing |
 | `espec new <change-name> [--ticket KEY] [--title "Title"] [--kind feature\|bug] [--lane small\|urgent] [--declared-by NAME] [dir]` | Scaffolds `espec/changes/<change-name>/` from `espec/templates/`: `feature.md` (from `bug.md` with `--kind bug`, from `small.md` with `--lane small`), `tech-proposal.md`, `tasks.md`, an empty `specs/` and a `.espec.yaml` with the ticket, title, kind, lane and today's date. `--lane urgent` needs `--declared-by` and writes `.espec.yaml` only, with `catch_up_by` one week ahead. The name must be kebab-case. | `espec/changes/<change-name>/` |
 | `espec stamp <change-name> [--rebase] [dir]` | Writes the [base stamp](conventions.md#base-stamps) under every MODIFIED and REMOVED requirement of the change's deltas. Refuses to replace a stamp whose main spec requirement has changed since, unless `--rebase` is given after the delta has been merged with the newer text. | The change's delta specs |

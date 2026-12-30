@@ -66,7 +66,8 @@ Usage: espec <command> [arguments]
                              Check a pull request against <ref>: main specs change only through an archive, an
                              archive-clean or a baseline, and code travels with a change (lanes.untracked_changes)
   repos [--no-pull] [dir]    Clone the repositories listed under repos: (spec hub) and related_repos: in
-                             espec/config.yaml into repos/, or fetch and fast-forward the clones already there
+                             espec/config.yaml into repos/, or fetch and fast-forward the clones already there,
+                             then initialise their submodules and pull their Git LFS files
   version [dir]              Show the toolkit version a project was set up or last updated with
   help                       Show this help
 
@@ -1506,6 +1507,28 @@ config_repos() {
     END { flush() }' "$1"
 }
 
+# fill_clone DEST NAME: what a plain clone or fast-forward leaves out. Initialises the submodules of a
+# repository that has .gitmodules, and pulls the Git LFS files of one whose .gitattributes use LFS,
+# warning when git-lfs is not installed. Returns 1 when either fails.
+fill_clone() {
+  local dest="$1" name="$2"
+  if [ -f "$dest/.gitmodules" ]; then
+    if git -C "$dest" submodule update --init --recursive --quiet >/dev/null 2>&1; then
+      echo "  submodules repos/$name (initialised)"
+    else
+      echo "  ✖ repos/$name: git submodule update --init --recursive failed"; return 1
+    fi
+  fi
+  git -C "$dest" grep -q -e 'filter=lfs' -- ':(glob)**/.gitattributes' 2>/dev/null || return 0
+  if ! git lfs version >/dev/null 2>&1; then
+    echo "  ⚠ warning: repos/$name uses Git LFS and git-lfs is not installed: its large files are pointer files. Install git-lfs, then run espec repos again"
+  elif git -C "$dest" lfs pull >/dev/null 2>&1; then
+    echo "  lfs        repos/$name (files pulled)"
+  else
+    echo "  ✖ repos/$name: git lfs pull failed"; return 1
+  fi
+}
+
 cmd_repos() {
   local pull=1 dir="$HERE" arg entries name url branch dest current failed=0 seen=" "
   for arg in "$@"; do
@@ -1542,6 +1565,7 @@ cmd_repos() {
         echo "  fetched    repos/$name (on $current, not $branch: the commands read the checked-out branch)"
       elif git -C "$dest" merge --ff-only --quiet '@{u}' >/dev/null 2>&1; then
         echo "  updated    repos/$name ($current)"
+        fill_clone "$dest" "$name" || failed=1
       else
         echo "  fetched    repos/$name (could not fast-forward $current)"
       fi
@@ -1554,6 +1578,7 @@ cmd_repos() {
         git clone --quiet "$url" "$dest" || { echo "  ✖ $name: git clone failed"; failed=1; continue; }
       fi
       echo "  cloned     repos/$name ($(git -C "$dest" rev-parse --abbrev-ref HEAD))"
+      fill_clone "$dest" "$name" || failed=1
     fi
   done <<EOF
 $entries

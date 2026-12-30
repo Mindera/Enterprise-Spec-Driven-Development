@@ -8,11 +8,17 @@ One topic of the espec rules. The core rules and the index of every topic are in
 By default the specs live next to the code. When a feature spans several repositories that cannot
 share one, a **spec hub** holds the specs and the code stays in its own repositories. The hub lists
 them under `repos:` in `config.yaml`; `espec/bin/espec repos` clones or fast-forwards each into
-`repos/<name>`, which is gitignored. Everything in this section applies only when `repos:` is not
-empty.
+`repos/<name>`, which is gitignored, with its submodules and Git LFS files. Everything in this
+section applies only when `repos:` is not empty.
 
 - The hub holds specs only. Never add application code to it. When `repos/<name>` is missing or
   stale, ask the user to run `espec/bin/espec repos` instead of guessing.
+- The hub has no code of its own: wherever a command reads this repository's code, it reads the
+  repositories under `repos:`. `/espec:feature-definition` reads those the feature touches to learn
+  how the product behaves today, under **The product boundary**, as **Related repositories** says
+  below; `/espec:assess` and `/espec:tech-proposal` read them and cite their paths. A repository is
+  listed once: under `repos:` when the changes change its code, under `related_repos:` when they only
+  read it.
 - `repos/` is gitignored, so a search from the hub root may skip it. Search and read code with an
   explicit path (`repos/<name>/...`) and cite paths that way in the Context section and the
   assessment.
@@ -25,13 +31,24 @@ empty.
 - `tasks.md` groups start with `[<name>]` (`## 1. [web-app] Export button`). Groups for a repository
   others consume come first.
 - Implementation happens in `repos/<name>`, on a branch named after the ticket key, with one pull
-  request per repository. `tasks.md` is checked off in the hub. Every code pull request links the
-  hub change folder. `pull-request.md` keeps one `##` block per code pull request, naming the
-  repository.
-- Review runs `/espec:review <code pull request URL> <change-name>`: the tour runs from
-  `repos/<name>` against `origin/<branch>`. Each code repository keeps a `.diffcompass.json`
-  copied from `espec/templates/code-repo.diffcompass.json`.
-- Archive runs after every code pull request of the change is merged.
+  request per repository. In the hub, `tasks.md`, `.espec.yaml` and `pull-request.md` change on a
+  branch of the same name, the **hub change branch**. When the task groups of a repository are done,
+  implementation commits them there and pushes the branch before asking for review: a reviewer reads
+  only what was pushed. `pull-request.md` keeps one `##` block per code pull request, naming the
+  repository; that block is the code pull request's description.
+- Every code pull request links the change where it will not move: the spec pull request (the hub
+  pull request that approved the tech proposal) and the change folder at a fixed commit of the
+  default branch, such as the one that merged the spec pull request:
+  `<hub URL>/tree/<commit>/espec/changes/<change-name>`. Never `tree/main/...`: `/espec:archive`
+  moves the folder to `espec/changes/archive/YYYY-MM-DD-<change-name>/` and that link breaks.
+- Review runs `/espec:review <code pull request URL> <change-name>`. It reads the change folder from
+  the hub change branch when that branch is ahead of the default branch, otherwise from the default
+  branch, and takes the repository's block of `pull-request.md` from the code pull request's
+  description when the hub has none yet. The tour runs from `repos/<name>` against
+  `origin/<branch>`. Each code repository keeps a `.diffcompass.json` copied from
+  `espec/templates/code-repo.diffcompass.json`.
+- Archive runs on the hub change branch after every code pull request of the change is merged, so
+  the checked tasks and `pull-request.md` reach the default branch with the archive.
 - Cloud coding agents and pull request reviewers that run inside one repository cannot see the
   hub or `repos/`. Run the espec commands from a local hub checkout.
 
@@ -44,10 +61,11 @@ plans tasks for them. A repository whose code the changes defined here also chan
 hub instead (above). `espec/bin/espec repos` clones or fast-forwards each into `repos/<name>`, which
 is gitignored, beside the spec hub's.
 
-- **Where the code is read.** This repository's own code, and `repos/<name>` for each related
-  repository. When a clone is missing, read the code through a tool that reaches the code host (a
-  GitHub MCP server, the `gh` CLI), read-only, or ask the user to run `espec/bin/espec repos`. Say
-  which repositories you could not read. Never guess what code you did not read.
+- **Where the code is read.** This repository's own code (in a spec hub, the repositories under
+  `repos:`), and `repos/<name>` for each related repository. When a clone is missing, read the code
+  through a tool that reaches the code host (a GitHub MCP server, the `gh` CLI), read-only, or ask the
+  user to run `espec/bin/espec repos`. Say which repositories you could not read. Never guess what
+  code you did not read.
 - **Feature definition.** In a coding assistant, `/espec:feature-definition` reads the code to learn how
   the product behaves today, where the feature touches it: the screens and flows, the rules, limits,
   roles, states and messages that already exist. It uses what it finds to propose answers for the

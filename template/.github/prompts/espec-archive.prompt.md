@@ -14,7 +14,8 @@ before step 1: [archive.md](../../espec/rules/archive.md), [specs.md](../../espe
 [acceptance.md](../../espec/rules/acceptance.md), [release.md](../../espec/rules/release.md),
 [ticket-status.md](../../espec/rules/ticket-status.md). When it applies:
 [bugs.md](../../espec/rules/bugs.md) for a bug; [lanes.md](../../espec/rules/lanes.md) when
-`.espec.yaml` has a `lane`. A section named in bold that you have not read is in the file the index
+`.espec.yaml` has a `lane`; [repositories.md](../../espec/rules/repositories.md) when `config.yaml`
+lists `repos:`. A section named in bold that you have not read is in the file the index
 of `espec/AGENTS.md` gives: read it then.
 
 Input: `${input:change:Change name (leave empty to pick from the active changes)}`
@@ -22,7 +23,10 @@ Input: `${input:change:Change name (leave empty to pick from the active changes)
 ## Steps
 
 1. **Select the change.** Use the name given, infer from the conversation, auto-select when exactly
-   one active change exists, otherwise ask. Announce "Using change: <name>".
+   one active change exists, otherwise ask. Announce "Using change: <name>". In a spec hub (`repos:`
+   in `config.yaml` is not empty), switch to the hub change branch and pull it first: it holds the
+   checked tasks and `pull-request.md` (**Spec hub** in the rules), which reach the default branch with
+   the archive.
 
 2. **Check completion.**
    - **First, did it ship?** The user says the change will not ship, or `.espec.yaml` already says

@@ -176,8 +176,9 @@ same steps as one command, in a local copy of the repository:
 
 1. It runs the same interview (Draft mode), or imports the ticket when it already has a draft (Import
    mode), and writes `espec/changes/<change-name>/feature.md` locally. The interview also asks for the
-   links to the Figma frames. Before it asks, it reads the code of this repository and of the related
-   repositories engineering listed under `related_repos:` in `config.yaml`, where the feature touches
+   links to the Figma frames. Before it asks, it reads the code of this repository (in a spec hub, of
+   the repositories under `repos:`) and of the related repositories engineering listed under
+   `related_repos:` in `config.yaml`, where the feature touches
    the product, and shows you what users see and can do there today for you to confirm or correct.
    It says what it found in product words, and none of the code reaches the definition.
 2. In the same run it reads the Figma frames, then interviews you, the PM or the Designer, on what the
