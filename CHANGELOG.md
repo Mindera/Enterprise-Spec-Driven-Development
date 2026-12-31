@@ -7,11 +7,32 @@ bumps to (see [AGENTS.md](AGENTS.md)). When a version is merged to `main`, the r
 To move a project to a version, check it out in the toolkit clone and run `espec update`:
 
 ```bash
-git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.58
+git -C ~/espec fetch --tags && git -C ~/espec checkout v1.0.59
 ~/espec/bin/espec update /path/to/your/repo
 ```
 
 Entries marked **Action** need something done in projects that update.
+
+## v1.0.59 (2026-12-30)
+
+Three findings left open by the review of v1.0.56 and v1.0.58. Bash and PowerShell.
+
+- **`espec doctor` no longer waits on GitHub without end.** Its check of the CODEOWNERS file of the
+  default branch made two calls with the GitHub CLI and waited for each as long as the network let
+  it, which off a VPN or behind a firewall stalled the command. It now makes one call, stops
+  waiting after 10 seconds, says that GitHub did not answer and goes on. `ESPEC_GH_TIMEOUT` sets
+  another number of seconds.
+- **`espec doctor` accepts an owner of every file.** A CODEOWNERS file whose only entry was
+  `* @acme/tech-leads` was reported as naming no owner for espec paths, though GitHub requests that
+  team's review on every file. An entry whose pattern covers every file (`*`, `**`, `/**`, `**/*`,
+  `/**/*`) now counts, and a placeholder owner on it is reported like any other. `/*` owns the files
+  of the root only, so it does not count.
+- **In a spec hub, `espec validate` reads a code block as text.** A `### Repo:` heading quoted inside
+  a code block of the tech proposal counted as a repository the change touches, and a `## ` heading
+  inside one ended the section, so a proposal that showed an example could fail for a repository it
+  never names or for a sub-section that is there. Both are now text, as in the delta specs.
+
+**Action:** run `espec update`.
 
 ## v1.0.58 (2026-12-30)
 

@@ -687,14 +687,15 @@ function Invoke-List([string]$Dir) {
 
 # What keeps the CODEOWNERS entries for espec paths from requesting a review: an owner that is a
 # placeholder (TODO, TBD, FIXME, <...>, your-org), which GitHub reports as an unknown owner, or an espec
-# path with no owner. 'no espec paths' alone when no entry is for an espec path.
+# path with no owner. An entry is for an espec path when its pattern names espec or covers every file
+# (*, **, /**, **/*, /**/*). 'no espec paths' alone when no entry is for an espec path.
 function Get-CodeownersProblems([string]$File) {
   $out = @(); $found = $false; $lines = @(Get-Lines $File)
   for ($i = 0; $i -lt $lines.Count; $i++) {
     $l = $lines[$i].Trim()
     if ($l -eq '' -or $l.StartsWith('#')) { continue }
     $w = @(($l -replace '[ \t]+#.*$', '').Split([char[]]@(' ', "`t"), [System.StringSplitOptions]::RemoveEmptyEntries))
-    if ($w[0] -cnotmatch 'espec') { continue }
+    if ($w[0] -cnotmatch 'espec' -and $w[0] -cnotmatch '^(\*|\*\*|/\*\*|\*\*/\*|/\*\*/\*)$') { continue }
     $found = $true
     if ($w.Count -lt 2) { $out += "line $($i + 1): $($w[0]) has no owner: name the tech proposal approvers"; continue }
     foreach ($o in $w[1..($w.Count - 1)]) {
@@ -707,9 +708,46 @@ function Get-CodeownersProblems([string]$File) {
   return $out
 }
 
-# The errors GitHub reports in the CODEOWNERS file of the default branch, read with the GitHub CLI.
-# $null when gh is not installed or not signed in to the host of origin, origin is not a GitHub
-# repository, or the call fails (offline).
+# How long doctor waits for an answer from GitHub, in seconds. ESPEC_GH_TIMEOUT sets another limit.
+$GhLimit = 10
+if ("$env:ESPEC_GH_TIMEOUT" -cmatch '^[0-9]{1,6}$' -and [int]$env:ESPEC_GH_TIMEOUT -gt 0) { $GhLimit = [int]$env:ESPEC_GH_TIMEOUT }
+
+# Runs a native command as Invoke-Native does, and stops it when it is still running after $Seconds:
+# TimedOut then says so. The command runs in a runspace of its own, so that this one can stop waiting.
+function Invoke-NativeLimited([string]$Exe, [string[]]$NativeArgs, [int]$Seconds) {
+  $result = [pscustomobject]@{ Ok = $false; Out = ''; TimedOut = $false }
+  $encoding = $null
+  try {
+    if ([Console]::OutputEncoding.CodePage -ne 65001) {
+      $encoding = [Console]::OutputEncoding
+      [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
+    }
+  } catch { $encoding = $null }
+  try {
+    $shell = [powershell]::Create()
+    [void]$shell.AddScript('param($exe, $list) $global:LASTEXITCODE = 0; $o = & $exe @list 2>$null; $LASTEXITCODE; (@($o) -join "`n")')
+    [void]$shell.AddArgument($Exe)
+    [void]$shell.AddArgument($NativeArgs)
+    $handle = $shell.BeginInvoke()
+    if ($handle.AsyncWaitHandle.WaitOne($Seconds * 1000)) {
+      $back = @($shell.EndInvoke($handle))
+      if ($back.Count -ge 2) { $result.Ok = ("$($back[0])" -eq '0'); $result.Out = "$($back[1])".Trim() }
+      $shell.Dispose()
+    } else {
+      $result.TimedOut = $true
+      [void]$shell.BeginStop($null, $null)
+    }
+  } catch { $result.Ok = $false }
+  finally {
+    if ($null -ne $encoding) { try { [Console]::OutputEncoding = $encoding } catch { $encoding = $null } }
+  }
+  return $result
+}
+
+# The errors GitHub reports in the CODEOWNERS file of the default branch, read with the GitHub CLI, as
+# an object with Errors, or with TimedOut when GitHub did not answer in $GhLimit seconds. $null when
+# gh is not installed or not signed in to the host of origin, origin is not a GitHub repository, or
+# the call fails (offline).
 function Get-CodeownersGithubErrors([string]$Dir) {
   if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { return $null }
   $origin = Invoke-Git @('-C', $Dir, 'remote', 'get-url', 'origin')
@@ -719,12 +757,12 @@ function Get-CodeownersGithubErrors([string]$Dir) {
   if ($url -cmatch '^[a-z+]+://(?:[^@/]+@)?([^/:]+)(?::[0-9]+)?/([^/]+/[^/]+)$' -or $url -cmatch '^[^@/:]+@([^/:]+):([^/]+/[^/]+)$') {
     $ghHost = $Matches[1]; $slug = $Matches[2]
   } else { return $null }
-  if (-not (Invoke-Native 'gh' @('auth', 'status', '--hostname', $ghHost)).Ok) { return $null }
-  $res = Invoke-Native 'gh' @('api', '--hostname', $ghHost, "repos/$slug/codeowners/errors")
+  # One call: without a sign-in to that host gh fails at once, with no request made.
+  $res = Invoke-NativeLimited 'gh' @('api', '--hostname', $ghHost, "repos/$slug/codeowners/errors") $GhLimit
+  if ($res.TimedOut) { return [pscustomobject]@{ TimedOut = $true; Errors = @() } }
   if (-not $res.Ok) { return $null }
   try { $errors = @((ConvertFrom-Json $res.Out).errors) } catch { return $null }
-  # The comma keeps an empty list a list: no error is an answer, unlike $null.
-  return , @($errors | ForEach-Object { "$($_.path) on the default branch: $(($_.message -split "`n")[0])" })
+  return [pscustomobject]@{ TimedOut = $false; Errors = @($errors | ForEach-Object { "$($_.path) on the default branch: $(($_.message -split "`n")[0])" }) }
 }
 
 # Is the project set up? The files espec needs, the two files the team fills in, and the pieces that
@@ -860,8 +898,9 @@ function Invoke-Doctor([string]$Dir) {
     else { foreach ($p in $problems) { Add-Warning "$owners $p" } }
     $github = Get-CodeownersGithubErrors $Dir
     if ($null -ne $github) {
-      if ($github.Count -eq 0) { Add-Pass 'GitHub finds no error in the CODEOWNERS file of the default branch' }
-      else { foreach ($e in $github) { Add-Warning "GitHub finds an error in $e" } }
+      if ($github.TimedOut) { Add-Warning "GitHub did not answer (waited $GhLimit s): the CODEOWNERS file of the default branch was not checked" }
+      elseif (@($github.Errors).Count -eq 0) { Add-Pass 'GitHub finds no error in the CODEOWNERS file of the default branch' }
+      else { foreach ($e in @($github.Errors)) { Add-Warning "GitHub finds an error in $e" } }
     }
   }
   Write-Output ''
@@ -1293,6 +1332,29 @@ function Get-HubNameProblem([string]$Id) {
   return "names '$Id', which is not a repository under repos: in config.yaml ($($script:HubIds -join ', '))"
 }
 
+# The repository each ### Repo: sub-section names, in all the lines or in one ## section, once each. A
+# heading inside a code block is text: it names no repository and ends no section.
+function Get-RepoNames([string[]]$Lines, [string]$Heading = '') {
+  $names = New-Object System.Collections.Generic.List[string]
+  $fence = ''; $on = $false
+  foreach ($l in $Lines) {
+    if (Test-Fenced $l ([ref]$fence)) { continue }
+    if ($l -cmatch '^## ') { $on = ($l.TrimEnd() -ceq $Heading) }
+    if (($Heading -eq '' -or $on) -and $l -cmatch '^### Repo:[ \t]*([^ \t]*)' -and $Matches[1] -and -not $names.Contains($Matches[1])) { $names.Add($Matches[1]) }
+  }
+  return $names.ToArray()
+}
+
+# True when the lines hold that ## heading outside a code block.
+function Test-Section([string[]]$Lines, [string]$Heading) {
+  $fence = ''
+  foreach ($l in $Lines) {
+    if (Test-Fenced $l ([ref]$fence)) { continue }
+    if ($l.TrimEnd() -ceq $Heading) { return $true }
+  }
+  return $false
+}
+
 # Every task group but QA verification and Security starts with [<repository>], and Context, Approach,
 # Architecture (full form) and Test strategy of the tech proposal each have a ### Repo: sub-section for
 # every repository the change touches. Groups out of the order of repos:, whose repositories others
@@ -1322,11 +1384,8 @@ function Test-Hub([string]$Change) {
   $proposal = Join-Path $Change 'tech-proposal.md'
   if (-not (Test-Path -LiteralPath $proposal -PathType Leaf)) { return }
   $lines = @(Get-Lines $proposal)
-  $before = $script:Fails; $named = New-Object System.Collections.Generic.List[string]
-  foreach ($l in $lines) {
-    if ($l -cmatch '^### Repo:[ \t]*([^ \t]*)' -and $Matches[1] -and -not $named.Contains($Matches[1])) { $named.Add($Matches[1]) }
-  }
-  foreach ($id in $named) {
+  $before = $script:Fails
+  foreach ($id in @(Get-RepoNames $lines)) {
     $problem = Get-HubNameProblem $id
     if ($problem) { Add-Fail "tech-proposal.md: '### Repo: $id' $problem" }
     elseif (-not $touched.Contains($id)) { $touched.Add($id) }
@@ -1342,8 +1401,8 @@ function Test-Hub([string]$Change) {
     return
   }
   foreach ($h in $headings) {
-    if (@($lines | Where-Object { $_.TrimEnd() -ceq $h }).Count -eq 0) { continue }
-    $present = @(Get-Section $lines $h | ForEach-Object { if ($_ -cmatch '^### Repo:[ \t]*([^ \t]*)') { $Matches[1] } })
+    if (-not (Test-Section $lines $h)) { continue }
+    $present = @(Get-RepoNames $lines $h)
     $missing = @($touched | Where-Object { $present -cnotcontains $_ })
     if ($missing.Count -gt 0) { Add-Fail "tech-proposal.md: '$h' has no '### Repo:' sub-section for: $($missing -join ' ')" }
   }

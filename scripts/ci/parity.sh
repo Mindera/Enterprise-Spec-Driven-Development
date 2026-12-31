@@ -291,13 +291,27 @@ step "validate, a spec hub whose change names no repository" validate bill-176-r
 for p in "$A" "$B"; do
   { sed 's/^## 1\. Label$/## 1. [web] Label/' "$p/tasks.bak"
     printf '\n## 2. [shared-ui] Plural helper\n\n- [x] 2.1 Add the helper and verify `npm test`\n'; } > "$p/$H/tasks.md"
-  awk '/^## (Context|Approach|Test strategy)$/ { print; print ""; print "### Repo: web"; print ""; print "### Repo: shared-ui"; next }
+  # A code block under Context holds two headings, which are text.
+  awk '/^## Context$/ { print; print ""; print "```markdown"; print "## Approach"; print "### Repo: nowhere"; print "```" }
+    /^## (Context|Approach|Test strategy)$/ { if ($0 != "## Context") print; print ""; print "### Repo: web"; print ""; print "### Repo: shared-ui"; next }
     { print }' "$p/proposal.bak" > "$p/$H/tech-proposal.md"
 done
 step "validate, a spec hub with task groups out of order" validate bill-176-rename-export-button
 for p in "$A" "$B"; do mv "$p/tasks.bak" "$p/$H/tasks.md"; mv "$p/proposal.bak" "$p/$H/tech-proposal.md"; done
 for p in "$A" "$B"; do rm -rf "$p/repos"; mv "$p/config.bak" "$p/espec/config.yaml"; done
 files "repos in flow style"
+
+# doctor: an entry of CODEOWNERS that owns every file, then GitHub that does not answer. The stand-in
+# for the GitHub CLI never returns, so both CLIs stop waiting after the limit.
+mkdir -p "$WORK/bin"
+printf '#!/usr/bin/env bash\nexec sleep 8\n' > "$WORK/bin/gh"; chmod +x "$WORK/bin/gh"
+for p in "$A" "$B"; do mkdir -p "$p/.github"; printf '* @acme/everyone\n' > "$p/.github/CODEOWNERS"; done
+step "doctor, an owner of every file" doctor
+both git remote add origin https://github.com/example/slow.git
+ESPEC_GH_TIMEOUT=1 PATH="$WORK/bin:$PATH" step "doctor, GitHub does not answer" doctor
+both git remote remove origin
+for p in "$A" "$B"; do rm "$p/.github/CODEOWNERS"; done
+files "doctor"
 
 toolkit "update" update
 toolkit "update a second time" update
